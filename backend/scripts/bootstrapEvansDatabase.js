@@ -10,6 +10,8 @@ const { auditProductionSchemaReadiness } = require("../services/productionSchema
 const { pool } = require("../config/db");
 const { provisionFirstAdmin } = require("./evansFirstAdmin");
 const { runEvansReleaseAudit } = require("./evansReleaseAudit");
+const { applyAndVerify: applyBlindCountSchema } = require("./runBlindCountPrivacyMigration");
+const { runOperationalApprovalCentreStartup } = require("./runOperationalApprovalCentreStartup");
 
 const project = "19f299f3-2987-4a59-9548-48b99e7a269d";
 const expectedDb = "evans_business";
@@ -95,6 +97,21 @@ async function configureVerification(c) {
   ) ENGINE=InnoDB`);
 }
 
+async function ensureTradingReadiness(c) {
+  assertTarget();
+  const [[db]]=await c.query("SELECT DATABASE() AS name");
+  if(db.name!==expectedDb)throw Error("Trading readiness refused outside Evans.");
+  const version="evans_trade_readiness_20261229_v1";
+  const [[done]]=await c.query("SELECT COUNT(*) AS n FROM evans_bootstrap_progress WHERE filename=?",[version]);
+  if(done.n)return;
+  // The release's Railway volume backup has been verified. Both existing
+  // migration helpers only create tables or add missing columns and indexes.
+  await applyBlindCountSchema(c,expectedDb);
+  await runOperationalApprovalCentreStartup();
+  await c.query("INSERT INTO evans_bootstrap_progress(filename) VALUES (?)",[version]);
+  console.log("Evans trading schema verified: stock count and operational approval modules.");
+}
+
 async function main() {
   assertTarget();
   const c=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:expectedDb,ssl:{rejectUnauthorized:false},multipleStatements:true});
@@ -109,7 +126,7 @@ async function main() {
     if(!present)await c.query("CREATE TABLE evans_bootstrap_progress (filename VARCHAR(255) PRIMARY KEY, completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const [completed]=await c.query("SELECT filename FROM evans_bootstrap_progress");
     const done=new Set(completed.map(x=>x.filename));
-    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await configureVerification(c);await verifyStorage();await provisionFirstAdmin(c);await runEvansReleaseAudit(c);return;}
+    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await configureVerification(c);await verifyStorage();await provisionFirstAdmin(c);await ensureTradingReadiness(c);await runEvansReleaseAudit(c);return;}
     // Resuming an incomplete bootstrap is allowed only while the new business DB contains no user records.
     const [[{users}]]=await c.query("SELECT COUNT(*) AS users FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'");
     if(users){const [[row]]=await c.query("SELECT COUNT(*) AS n FROM users");if(row.n>0)throw Error("Refusing to replay bootstrap with existing users.");}
@@ -129,6 +146,7 @@ async function main() {
     await configureTrade(c);await configureVerification(c);
     await verifyStorage();
     await provisionFirstAdmin(c);
+    await ensureTradingReadiness(c);
     await runEvansReleaseAudit(c);
   } finally { try{await c.query("SELECT RELEASE_LOCK('evans_initial_schema_v1')");}catch{} await c.end(); }
 }

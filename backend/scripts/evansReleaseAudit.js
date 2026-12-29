@@ -6,7 +6,7 @@
 const crypto = require("node:crypto");
 const bcrypt = require("bcryptjs");
 const ORIGIN = "https://evans-frontend-production.up.railway.app";
-const MARKER = "evans_release_audit_20261229_v1";
+const MARKER = "evans_release_audit_20261229_v2";
 async function runEvansReleaseAudit(c,env=process.env) {
   if(env.EVANS_RELEASE_AUDIT!==MARKER)return;
   if(env.EVANS_RAILWAY_ONLY!=="true"||env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||env.DB_NAME!=="evans_business")throw Error("Release audit refused outside Evans.");
@@ -21,7 +21,8 @@ async function runEvansReleaseAudit(c,env=process.env) {
   if(branches.length!==2||!branches.some(b=>b.name==="Takyikrom")||!branches.some(b=>b.name==="Besease"))throw Error("Unexpected branch directory.");
   const [[trade]]=await c.query("SELECT id FROM business_units WHERE code='spare_parts' AND is_enabled=1");
   if(!trade)throw Error("Trade workspace not available.");
-  const username="evans-release-audit-"+crypto.randomBytes(10).toString("hex");
+  const [[prior]]=await c.query("SELECT id,username FROM users WHERE id=2 AND full_name='Release audit (temporary)' AND username LIKE 'evans-release-audit-%' AND is_active=0 AND phone IS NULL");
+  const username=prior?.username||"evans-release-audit-"+crypto.randomBytes(10).toString("hex");
   const temporary="Ev!1-"+crypto.randomBytes(24).toString("base64url");
   const replacement="Ev!2-"+crypto.randomBytes(24).toString("base64url");
   const hash=await bcrypt.hash(temporary,12);
@@ -40,10 +41,16 @@ async function runEvansReleaseAudit(c,env=process.env) {
   const login=(branch,password,label)=>request("/api/auth/login",{body:{identifier:username,username,password,workspace_code:"spare_parts",branch_id:branch.id},label});
   const assertState=(condition,label)=>{console.log("EVANS AUDIT "+label+" "+(condition?"PASS":"FAIL"));if(!condition)failures++;return Boolean(condition);};
   try {
+    if(prior){
+      const [updated]=await c.query("UPDATE users SET password_hash=?,is_active=1,must_change_password=1,token_version=token_version+1,failed_login_attempts=0,locked_until=NULL WHERE id=? AND username=? AND is_active=0",[hash,prior.id,username]);
+      if(updated.affectedRows!==1)throw Error("Prior audit account no longer inactive.");
+      userId=prior.id;
+    } else {
     const [insert]=await c.query("INSERT INTO users (full_name,username,password_hash,role,default_branch_id,can_access_all_branches,is_active,must_change_password,primary_workspace_code,category_assignment_status,category_assignment_reviewed_at) VALUES (?,?,?,'admin',?,1,1,1,'spare_parts','assigned',NOW())",["Release audit (temporary)",username,hash,branches[0].id]);
     userId=insert.insertId;
-    for(const b of branches)await c.query("INSERT INTO user_branch_access(user_id,branch_id,access_role,is_primary,can_access) VALUES (?,?,'admin',?,1)",[userId,b.id,b.id===branches[0].id?1:0]);
-    await c.query("INSERT INTO user_business_access(user_id,business_unit_id,access_role,can_access,is_default) VALUES (?,?,'admin',1,1)",[userId,trade.id]);
+    }
+    for(const b of branches)await c.query("INSERT INTO user_branch_access(user_id,branch_id,access_role,is_primary,can_access) VALUES (?,?,'admin',?,1) ON DUPLICATE KEY UPDATE can_access=1",[userId,b.id,b.id===branches[0].id?1:0]);
+    await c.query("INSERT INTO user_business_access(user_id,business_unit_id,access_role,can_access,is_default) VALUES (?,?,'admin',1,1) ON DUPLICATE KEY UPDATE can_access=1",[userId,trade.id]);
     const first=await login(branches[0],temporary,"temporary sign-in");
     if(!assertState(first?.token&&first?.user?.must_change_password===true,"first-login password requirement"))return;
     await request("/api/products",{token:first.token,expected:403,code:"PASSWORD_CHANGE_REQUIRED",label:"temporary session denied inventory"});
@@ -54,7 +61,7 @@ async function runEvansReleaseAudit(c,env=process.env) {
     for(const branch of branches){
       const signed=await login(branch,replacement,branch.name+" new-password login");
       if(!assertState(signed?.token&&signed?.user?.must_change_password===false&&Number(signed?.user?.branch_id)===Number(branch.id),branch.name+" selected branch profile"))continue;
-      const routes=["/products","/products/low-stock","/sales","/purchases","/purchases/suppliers","/returns","/stock-transfers","/stock-transfers/branches","/spare-parts/stock-counts","/expenses","/reports/summary","/daily-closing/summary","/debts/summary","/audit-signoffs/latest","/settings","/sms/status"];
+      const routes=["/products","/products/low-stock","/sales","/purchases","/purchases/suppliers","/returns","/stock-transfers","/stock-transfers/branches","/spare-parts/stock-counts","/expenses","/reports/summary","/daily-closing/summary","/debts/summary","/audit-signoffs/latest","/settings","/sms/status","/sales/customers","/debt-customers/feature-controls","/settings/user-settings-access","/audit-unlock-requests/operational","/daily-closing","/debts","/sms/logs","/activity-log"];
       for(let i=0;i<routes.length;i+=4)await Promise.all(routes.slice(i,i+4).map(route=>request("/api"+route,{token:signed.token,label:branch.name+" "+route})));
       await request("/api/mining",{token:signed.token,expected:404,label:branch.name+" mining blocked"});
       await request("/api/installments",{token:signed.token,expected:404,label:branch.name+" installments blocked"});

@@ -4,7 +4,7 @@ const {pool}=require("../config/db");
 const {requireRole}=require("../middleware/roleMiddleware");
 const {requirePermission}=require("../middleware/permissionMiddleware");
 const countAccess=require("../services/sparePartsBlindCountAccess");
-const {SCHEMA}=require("../services/sparePartsBlindCountSchema");
+const {SCHEMA,TABLES}=require("../services/sparePartsBlindCountSchema");
 const {COUNT_PERMISSION,COUNT_ROLES,ownsCount,isSubmitted,hasCountAccess}=countAccess;
 const {analyzeLines,exportCount,validInt}=require("../services/sparePartsBlindCountAnalysis");
 const {isSelfReview,canReviewBlindCount,storedReviewMode}=require("../services/sparePartsBlindCountReviewPolicy");
@@ -19,7 +19,10 @@ router.use(requirePermission(COUNT_PERMISSION));
 let schemaPromise;
 function ready(){
   if(!schemaPromise) schemaPromise=(async()=>{
-    for(const statement of SCHEMA)await pool.query(statement);
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){
+      const [[row]]=await pool.query("SELECT COUNT(DISTINCT TABLE_NAME) AS ready FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ("+TABLES.map(()=>"?").join(",")+")",TABLES);
+      if(Number(row.ready)!==TABLES.length)throw Error("Stock count schema has not passed Evans predeployment readiness.");
+    }else for(const statement of SCHEMA)await pool.query(statement);
   })().catch(err=>{schemaPromise=null;throw err});
   return schemaPromise;
 }
