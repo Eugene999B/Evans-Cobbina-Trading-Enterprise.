@@ -1027,6 +1027,11 @@ async function listPhaseSixMessageHistory(limit = 100) {
 }
 
 function startEquipmentFinancePhaseSixSchedulers() {
+  // This route is imported before server startup. Keep its timers off while
+  // Evans is an infrastructure-only foundation with business release closed.
+  if (process.env.EVANS_RAILWAY_ONLY === "true" && process.env.EVANS_RELEASE_PUBLIC !== "true") {
+    return { started: false, reason: "evans_foundation_mode" };
+  }
   if (phaseSixSchedulersStarted) return { started: false, reason: "already_started" };
   phaseSixSchedulersStarted = true;
   const testEnvironment =
