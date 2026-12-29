@@ -276,7 +276,7 @@ export function AuthProvider({ children }) {
     return { ...data, user: normalizeUser(normalized) };
   }
 
-  async function logout({ expectedToken = null } = {}) {
+  async function logout({ expectedToken = null, serverAlreadyRevoked = false } = {}) {
     const tokenBeforeLogout = localStorage.getItem(TOKEN_KEY);
 
     // A newer login won the race. Never revoke or clear that newer session.
@@ -292,7 +292,7 @@ export function AuthProvider({ children }) {
     let preservedNewerSession;
 
     try {
-      if (tokenBeforeLogout) {
+      if (tokenBeforeLogout && !serverAlreadyRevoked) {
         await axiosClient.post("/auth/logout");
       }
     } catch {

@@ -2,33 +2,57 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream';
-const port = Number(process.env.PORT || 8080);
-const base = new URL(process.env.BACKEND_INTERNAL_URL || 'http://invalid.railway.internal:5000');
-const key = process.env.GATEWAY_ORIGIN_SECRET || '';
-if (base.protocol !== 'http:' || !base.hostname.endsWith('.railway.internal') || base.username || base.password || base.pathname !== '/' || base.search || base.hash || key.length < 64) throw new Error('Evans gateway requires its private backend and a strong origin key.');
-const release = true; // Public trade landing and staff access; backend retains independent scheduler controls.
-const publicOrigin = new URL(process.env.EVANS_PUBLIC_ORIGIN || 'https://invalid.up.railway.app');
-if (publicOrigin.protocol !== 'https:' || publicOrigin.hostname.includes('chalin03.com')) throw new Error('Evans gateway requires an independent HTTPS origin.');
-const root = path.resolve('dist');
+import { fileURLToPath } from 'node:url';
+export function createGateway({base,key,publicOrigin,root,release=true,upstreamTimeout=90000}) {
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.ico':'image/x-icon','.woff2':'font/woff2'};
 const HOP = new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade','host','x-chalin-origin-key','x-forwarded-host','x-forwarded-proto','x-forwarded-for','forwarded']);
-function json(res,code,body) { res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body)); }
+function json(res,code,body) {
+  if(res.destroyed || res.writableEnded || res.headersSent)return;
+  res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body));
+}
 function proxy(req,res,url) {
-  const headers = Object.fromEntries(Object.entries(req.headers).filter(([k])=>!HOP.has(k)));
-  if(!headers.origin && req.headers['sec-fetch-site']==='same-origin' && ['GET','HEAD'].includes(req.method)) headers.origin=publicOrigin.origin;
-  headers.host=base.host; headers['x-chalin-origin-key']=key; headers['x-forwarded-proto']='https';
-  // Never forward caller-supplied proxy/edge headers or override the validated origin.
-  const upstream=http.request(base,{port:base.port,path:url.pathname+url.search,method:req.method,headers,timeout:90000},r=>{
-    if(!release || ["/api/health","/api/readiness"].includes(url.pathname)) { r.resume(); return json(res,r.statusCode===200?200:503,{status:r.statusCode===200?'ready':'not-ready'}); }
+  const headers=Object.fromEntries(Object.entries(req.headers).filter(([k])=>!HOP.has(k)));
+  // The internal origin key is never taken from the incoming request.
+  if(!headers.origin && req.headers['sec-fetch-site']==='same-origin' && ['GET','HEAD'].includes(req.method))headers.origin=publicOrigin.origin;
+  headers.host=base.host;headers['x-chalin-origin-key']=key;headers['x-forwarded-proto']='https';
+  let incoming;
+  const closed=()=>res.destroyed||res.writableEnded||req.aborted;
+  const upstream=http.request(base,{port:base.port,path:url.pathname+url.search,method:req.method,headers,timeout:url.pathname.startsWith("/api/auth/")?Math.min(upstreamTimeout,25000):upstreamTimeout},r=>{
+    incoming=r;
+    // Mobile browsers cancel navigation requests frequently. A late response must
+    // not be piped into an already-closed client, which can terminate Node.
+    if(closed()){r.destroy();return;}
+    if(!release || ["/api/health","/api/readiness"].includes(url.pathname)){
+      r.on('error',()=>{});r.resume();return json(res,r.statusCode===200?200:503,{status:r.statusCode===200?'ready':'not-ready'});
+    }
     const safe=Object.fromEntries(Object.entries(r.headers).filter(([k])=>!HOP.has(k)));
-    if(safe.location && /^https?:/i.test(safe.location) && new URL(safe.location).origin!==publicOrigin.origin) {r.resume();return json(res,502,{status:'blocked-external-redirect'});}
-    res.writeHead(r.statusCode||502,safe);pipeline(r,res,()=>{});
+    if(safe.location){
+      try{if(new URL(safe.location,publicOrigin).origin!==publicOrigin.origin){r.resume();return json(res,502,{status:'blocked-external-redirect'});}}
+      catch{r.resume();return json(res,502,{status:'invalid-upstream-redirect'});}
+    }
+    try {
+      if(closed()){r.destroy();return;}
+      res.writeHead(r.statusCode||502,safe);
+      pipeline(r,res,error=>{if(error&&!res.destroyed)res.destroy();});
+    } catch(error) {
+      r.destroy();
+      if(!closed()){if(!res.headersSent)json(res,502,{status:'upstream-response-error'});else res.destroy();}
+    }
   });
-  upstream.on('error',()=>{if(!res.headersSent)json(res,503,{status:'backend-unavailable'});else res.destroy();});
-  upstream.on('timeout',()=>upstream.destroy());req.on('aborted',()=>upstream.destroy());pipeline(req,upstream,()=>{});
+  const cancel=()=>{if(incoming&&!incoming.destroyed)incoming.destroy();if(!upstream.destroyed)upstream.destroy();};
+  res.once('close',()=>{if(!res.writableFinished)cancel();});
+  res.once('error',cancel);
+  req.once('aborted',cancel);
+  req.once('error',cancel);
+  upstream.on('error',()=>{if(closed())return;if(!res.headersSent)json(res,503,{status:'backend-unavailable'});else res.destroy();});
+  upstream.on('timeout',()=>{if(!closed()&&!res.headersSent)json(res,504,{status:'backend-timeout'});cancel();});
+  // Do not pipeline a client request into the upstream: pipeline destroys the
+  // client socket on upstream failure and prevents a controlled error response.
+  if(closed()){cancel();return;}
+  req.pipe(upstream);
 }
 const holding='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Evans Cobbina Trading Enterprise</title><body style="font:16px system-ui;max-width:38rem;margin:12vh auto;padding:24px;color:#162333"><h1>Evans Cobbina Trading Enterprise</h1><p>System setup in progress. The business portal is not yet open to users.</p></body></html>';
-http.createServer((req,res)=>{
+return http.createServer((req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Robots-Tag','noindex,nofollow,noarchive');res.setHeader('Cache-Control','no-store');
   if (!req.url?.startsWith('/') || req.url.startsWith('//')) return json(res,400,{status:'invalid-path'});
   let url;try{url=new URL(req.url,publicOrigin);}catch{return json(res,400,{status:'invalid-path'});}
@@ -64,5 +88,24 @@ http.createServer((req,res)=>{
   } else {
     selected=path.join(root,'index.html');
   }
-  res.setHeader('content-type',mime[path.extname(selected)]||'application/octet-stream');if(req.method==='HEAD')return res.end();fs.createReadStream(selected).pipe(res);
-}).listen(port,'::',()=>console.log('Evans Railway gateway listening on '+port+(release?' (released)':' (foundation mode)')));
+  res.setHeader('content-type',mime[path.extname(selected)]||'application/octet-stream');
+  if(req.method==='HEAD')return res.end();
+  try {
+    if(res.destroyed||res.writableEnded)return;
+    const file=fs.createReadStream(selected);
+    pipeline(file,res,error=>{if(error&&!res.destroyed)res.destroy();});
+  } catch(error){if(!res.destroyed)res.destroy();}
+});
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url)===path.resolve(process.argv[1])) {
+  const port=Number(process.env.PORT||8080);
+const base = new URL(process.env.BACKEND_INTERNAL_URL || 'http://invalid.railway.internal:5000');
+const key = process.env.GATEWAY_ORIGIN_SECRET || '';
+if (base.protocol !== 'http:' || !base.hostname.endsWith('.railway.internal') || base.username || base.password || base.pathname !== '/' || base.search || base.hash || key.length < 64) throw new Error('Evans gateway requires its private backend and a strong origin key.');
+const release = true; // Public trade landing and staff access; backend retains independent scheduler controls.
+const publicOrigin = new URL(process.env.EVANS_PUBLIC_ORIGIN || 'https://invalid.up.railway.app');
+if (publicOrigin.protocol !== 'https:' || publicOrigin.hostname.includes('chalin03.com')) throw new Error('Evans gateway requires an independent HTTPS origin.');
+const root = path.resolve('dist');
+  createGateway({base,key,publicOrigin,root,release}).listen(port,'::',()=>console.log('Evans Railway gateway listening on '+port+(release?' (released)':' (foundation mode)')));
+}

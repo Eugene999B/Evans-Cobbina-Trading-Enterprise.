@@ -16,7 +16,8 @@ export default function EvansPasswordChange(){
   try{
    await axios.post("/auth/change-password",{current_password:current,new_password:next,confirm_password:confirm});
    setCurrent("");setNext("");setConfirm("");setChanged(true);
-   await auth.logout();
+   const cleared=await auth.logout({expectedToken:auth.token,serverAlreadyRevoked:true});
+   if(!cleared)return;
    navigate("/login",{replace:true,state:{passwordChanged:true}});
   }catch(e){setError(e.response?.data?.message||"Unable to change your password. Please try again.");}
   finally{setBusy(false);}
