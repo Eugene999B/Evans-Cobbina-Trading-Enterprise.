@@ -436,7 +436,8 @@ app.use(
 );
 app.use("/api/maintenance", requireAuth, sparePartsBoundary, maintenanceRoutes);
 app.use("/api/audit-signoffs", requireAuth, sparePartsBoundary, auditSignoffRoutes);
-app.use("/api/audit-unlock-requests", requireAuth, sparePartsBoundary, auditUnlockRequestRoutes);
+// Register the operational approvals before the older generic unlock routes.
+app.use("/api/audit-unlock-requests", requireAuth, sparePartsBoundary, require("./routes/operationalApprovalRoutes"), auditUnlockRequestRoutes);
 const {createTeamSmsRouter}=require("./routes/teamSmsRoutes");
 app.use("/api/team-sms/spare-parts",requireAuth,sparePartsBoundary,requireSparePartsBranchContext,createTeamSmsRouter("spare_parts"));
 app.use("/api/team-sms/finance",requireAuth,hireBoundary,createTeamSmsRouter("finance"));

@@ -101,15 +101,26 @@ async function ensureTradingReadiness(c) {
   assertTarget();
   const [[db]]=await c.query("SELECT DATABASE() AS name");
   if(db.name!==expectedDb)throw Error("Trading readiness refused outside Evans.");
-  const version="evans_trade_readiness_20261229_v1";
+  const version="evans_trade_readiness_20261229_v2";
   const [[done]]=await c.query("SELECT COUNT(*) AS n FROM evans_bootstrap_progress WHERE filename=?",[version]);
   if(done.n)return;
   // The release's Railway volume backup has been verified. Both existing
   // migration helpers only create tables or add missing columns and indexes.
   await applyBlindCountSchema(c,expectedDb);
   await runOperationalApprovalCentreStartup();
+  // Apply the existing create-only customer feature-controls migration. Its
+  // per-branch upsert preserves any previously configured controls.
+  const featureFile="migrations/20260828_customer_feature_controls.sql";
+  await executeSqlScript(c,fs.readFileSync(path.join(root,featureFile),"utf8"),featureFile);
+  const [[setting]]=await c.query("SELECT COUNT(*) AS n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='settings' AND COLUMN_NAME='user_settings_system_admin_only'");
+  if(!setting.n){
+    const settingsFile="migrations/20260901_spare_parts_user_settings_access_control.sql";
+    await executeSqlScript(c,fs.readFileSync(path.join(root,settingsFile),"utf8"),settingsFile);
+  }
+  const [[controls]]=await c.query("SELECT COUNT(*) AS n FROM customer_feature_controls f JOIN branches b ON b.id=f.branch_id WHERE b.is_active=1");
+  if(Number(controls.n)!==2)throw Error("Evans customer feature controls missing for a branch.");
   await c.query("INSERT INTO evans_bootstrap_progress(filename) VALUES (?)",[version]);
-  console.log("Evans trading schema verified: stock count and operational approval modules.");
+  console.log("Evans trading schema verified: stock count, operational approvals and customer feature controls.");
 }
 
 async function main() {

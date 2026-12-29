@@ -6,7 +6,7 @@
 const crypto = require("node:crypto");
 const bcrypt = require("bcryptjs");
 const ORIGIN = "https://evans-frontend-production.up.railway.app";
-const MARKER = "evans_release_audit_20261229_v2";
+const MARKER = "evans_release_audit_20261229_v3";
 async function runEvansReleaseAudit(c,env=process.env) {
   if(env.EVANS_RELEASE_AUDIT!==MARKER)return;
   if(env.EVANS_RAILWAY_ONLY!=="true"||env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||env.DB_NAME!=="evans_business")throw Error("Release audit refused outside Evans.");
@@ -61,8 +61,11 @@ async function runEvansReleaseAudit(c,env=process.env) {
     for(const branch of branches){
       const signed=await login(branch,replacement,branch.name+" new-password login");
       if(!assertState(signed?.token&&signed?.user?.must_change_password===false&&Number(signed?.user?.branch_id)===Number(branch.id),branch.name+" selected branch profile"))continue;
-      const routes=["/products","/products/low-stock","/sales","/purchases","/purchases/suppliers","/returns","/stock-transfers","/stock-transfers/branches","/spare-parts/stock-counts","/expenses","/reports/summary","/daily-closing/summary","/debts/summary","/audit-signoffs/latest","/settings","/sms/status","/sales/customers","/debt-customers/feature-controls","/settings/user-settings-access","/audit-unlock-requests/operational","/daily-closing","/debts","/sms/logs","/activity-log"];
+      const routes=["/products","/products/low-stock","/sales","/purchases","/purchases/suppliers","/returns","/stock-transfers","/stock-transfers/branches","/spare-parts/stock-counts","/expenses","/reports/summary","/daily-closing/summary","/debts/summary","/audit-signoffs/latest","/settings","/sms/status","/sales/customers","/debt-customers/feature-controls","/settings/user-settings-access","/audit-unlock-requests/operational","/daily-closing","/debts","/sms/logs"];
       for(let i=0;i<routes.length;i+=4)await Promise.all(routes.slice(i,i+4).map(route=>request("/api"+route,{token:signed.token,label:branch.name+" "+route})));
+      // This disposable administrator is not the protected owner and has no
+      // delegated audit authority. The access restriction must stay intact.
+      await request("/api/activity-log",{token:signed.token,expected:403,code:"DELEGATED_ADMIN_AUTHORITY_REQUIRED",label:branch.name+" restricted audit log denied"});
       await request("/api/mining",{token:signed.token,expected:404,label:branch.name+" mining blocked"});
       await request("/api/installments",{token:signed.token,expected:404,label:branch.name+" installments blocked"});
       await request("/api/auth/logout",{token:signed.token,body:{},label:branch.name+" logout"});
