@@ -3,6 +3,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const mysql = require("mysql2/promise");
+const crypto = require("node:crypto");
+const storage = require("../services/objectStorageService");
 const { executeSqlScript } = require("./sqlScriptRunner");
 const { auditProductionSchemaReadiness } = require("../services/productionSchemaReadinessService");
 const { pool } = require("../config/db");
@@ -42,6 +44,19 @@ function assertTarget(env=process.env) {
       env.DB_NAME !== expectedDb || !/^[a-z0-9-]+\.railway\.internal$/i.test(env.DB_HOST || "") ||
       env.DB_SSL !== "true") throw Error("Refusing schema bootstrap outside the isolated Evans Railway database.");
 }
+async function verifyStorage() {
+  if (!storage.status().enabled || !storage.status().configured) throw Error("Evans Railway object storage is not configured.");
+  const key = "infrastructure-verification/" + crypto.randomUUID();
+  const bytes = crypto.randomBytes(32);
+  let uploaded = false;
+  try {
+    await storage.uploadObject({key,buffer:bytes,contentType:"application/octet-stream"});
+    uploaded = true;
+    const stored = await storage.getObject(key);
+    if (!stored.buffer.equals(bytes)) throw Error("Evans object storage read-back mismatch.");
+  } finally { if (uploaded) await storage.deleteObject(key); }
+  console.log("Evans Railway object storage write, read and cleanup verified.");
+}
 async function main() {
   assertTarget();
   const c=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:expectedDb,ssl:{rejectUnauthorized:false},multipleStatements:true});
@@ -56,7 +71,7 @@ async function main() {
     if(!present)await c.query("CREATE TABLE evans_bootstrap_progress (filename VARCHAR(255) PRIMARY KEY, completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const [completed]=await c.query("SELECT filename FROM evans_bootstrap_progress");
     const done=new Set(completed.map(x=>x.filename));
-    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");return;}
+    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await verifyStorage();return;}
     // Resuming an incomplete bootstrap is allowed only while the new business DB contains no user records.
     const [[{users}]]=await c.query("SELECT COUNT(*) AS users FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'");
     if(users){const [[row]]=await c.query("SELECT COUNT(*) AS n FROM users");if(row.n>0)throw Error("Refusing to replay bootstrap with existing users.");}
@@ -73,6 +88,7 @@ async function main() {
     if(audit.errors.length)throw Error(audit.errors.join("; "));
     await c.query("INSERT INTO evans_bootstrap_progress(filename) VALUES (?)",[marker]);
     console.log("Evans baseline passed strict schema readiness; "+audit.checked_tables.length+" tables checked.");
+    await verifyStorage();
   } finally { try{await c.query("SELECT RELEASE_LOCK('evans_initial_schema_v1')");}catch{} await c.end(); }
 }
 main().catch(error=>{console.error("Evans schema bootstrap stopped:",error.message);process.exitCode=1;}).finally(()=>pool.end().catch(()=>{}));
