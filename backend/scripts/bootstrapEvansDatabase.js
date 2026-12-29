@@ -1,0 +1,78 @@
+"use strict";
+// Initial schema only: no restoration, live customer repairs, or default account.
+const fs = require("node:fs");
+const path = require("node:path");
+const mysql = require("mysql2/promise");
+const { executeSqlScript } = require("./sqlScriptRunner");
+const { auditProductionSchemaReadiness } = require("../services/productionSchemaReadinessService");
+const { pool } = require("../config/db");
+
+const project = "19f299f3-2987-4a59-9548-48b99e7a269d";
+const expectedDb = "evans_business";
+const marker = "evans_fresh_baseline_v1";
+const migrations = [
+  "20260716_release2_final_security_backup_workers_executive.sql",
+  "20260716_release2a1_one_active_session.sql",
+  "20260716_release2a2_account_lock_otp.sql",
+  "20260716_release2d_worker_profile_expansion.sql",
+  "20260716_release2f_worker_print_pack.sql",
+  "20260716_release3_group_command_configuration.sql",
+  "20260716_release3_owner_mfa_security.sql",
+  "20260717_release3b_mining_operations_control.sql",
+  "20260717_release3c_hire_commercial_completion.sql",
+  "20260718_release3d_notifications_group_alerts.sql",
+  "20260718_release3e_shared_reports_documents_roles_audit.sql",
+  "20260718_release3fa_authentication_sessions_ux.sql",
+  "20260718_release3fc_user_permissions_security_messages.sql",
+  "20260718_release3fc2_category_isolation_guides_receipts_workers.sql",
+  "20260718_release3fc3_mobile_id_expense_funding.sql",
+  "20260718_release3fd2_worker_identity_cards.sql",
+  "20260719_worker_hr_letters.sql",
+  "20260719_standalone_employment_documents_signature.sql",
+  "20260722_command_gate_passkeys.sql",
+  "20260722_equipment_sales_installments_foundation.sql",
+  "20260722_retire_spare_parts_installments.sql",
+  "20260725_phase1_financial_control_hardening.sql",
+  "20260725_post_phase1_audit_signoff_readiness.sql"
+].map(name => "migrations/" + name);
+const files = ["schema.sql", ...migrations, "seed_reference_data.sql"];
+const root = path.resolve(__dirname,"../../database");
+function assertTarget(env=process.env) {
+  if (env.EVANS_RAILWAY_ONLY !== "true" || env.RAILWAY_PROJECT_ID !== project ||
+      env.DB_NAME !== expectedDb || !/^[a-z0-9-]+\.railway\.internal$/i.test(env.DB_HOST || "") ||
+      env.DB_SSL !== "true") throw Error("Refusing schema bootstrap outside the isolated Evans Railway database.");
+}
+async function main() {
+  assertTarget();
+  const c=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:expectedDb,ssl:{rejectUnauthorized:false},multipleStatements:true});
+  try {
+    const [[selected]]=await c.query("SELECT DATABASE() AS name");
+    if(selected.name!==expectedDb)throw Error("Unexpected database selected.");
+    const [[lock]]=await c.query("SELECT GET_LOCK('evans_initial_schema_v1',30) AS acquired");
+    if(lock.acquired!==1)throw Error("Unable to lock Evans schema initialization.");
+    const [[{total}]]=await c.query("SELECT COUNT(*) AS total FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()");
+    const [[{present}]]=await c.query("SELECT COUNT(*) AS present FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='evans_bootstrap_progress'");
+    if(total>0&&!present)throw Error("Refusing an existing database without Evans bootstrap evidence.");
+    if(!present)await c.query("CREATE TABLE evans_bootstrap_progress (filename VARCHAR(255) PRIMARY KEY, completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const [completed]=await c.query("SELECT filename FROM evans_bootstrap_progress");
+    const done=new Set(completed.map(x=>x.filename));
+    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");return;}
+    // Resuming an incomplete bootstrap is allowed only while the new business DB contains no user records.
+    const [[{users}]]=await c.query("SELECT COUNT(*) AS users FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'");
+    if(users){const [[row]]=await c.query("SELECT COUNT(*) AS n FROM users");if(row.n>0)throw Error("Refusing to replay bootstrap with existing users.");}
+    for(const file of files) {
+      if(done.has(file))continue;
+      let sql=fs.readFileSync(path.join(root,file),"utf8");
+      if(file==="schema.sql")sql=sql.replace(/^CREATE TABLE (?!IF NOT EXISTS)/gm,"CREATE TABLE IF NOT EXISTS ");
+      if(/(^|\n)\s*(?:DROP\s+(?:DATABASE|SCHEMA|TABLE)|TRUNCATE\s+TABLE|USE\s+[\x60\w])/i.test(sql))throw Error("Unsafe bootstrap SQL in "+file);
+      console.log("Evans initial schema: "+file);
+      await executeSqlScript(c,sql,file);
+      await c.query("INSERT INTO evans_bootstrap_progress (filename) VALUES (?)",[file]);
+    }
+    const audit=await auditProductionSchemaReadiness({connection:c,env:process.env});
+    if(audit.errors.length)throw Error(audit.errors.join("; "));
+    await c.query("INSERT INTO evans_bootstrap_progress(filename) VALUES (?)",[marker]);
+    console.log("Evans baseline passed strict schema readiness; "+audit.checked_tables.length+" tables checked.");
+  } finally { try{await c.query("SELECT RELEASE_LOCK('evans_initial_schema_v1')");}catch{} await c.end(); }
+}
+main().catch(error=>{console.error("Evans schema bootstrap stopped:",error.message);process.exitCode=1;}).finally(()=>pool.end().catch(()=>{}));

@@ -182,7 +182,16 @@ function auditStartupSecurity({
     }
 
     const trustedHostSet = new Set(normalizedHosts(env.TRUSTED_API_HOSTS));
-    if (!trustedHostSet.has("api.chalin03.com")) {
+    if (booleanValue(env.EVANS_RAILWAY_ONLY, false)) {
+      const privateHost = normalizeHostEntry(env.RAILWAY_PRIVATE_DOMAIN);
+      if (!privateHost || !privateHost.endsWith(".railway.internal") ||
+          trustedHostSet.size !== 1 || !trustedHostSet.has(privateHost)) {
+        errors.push("Evans must trust only its Railway private API hostname");
+      }
+      if (!origins.length || origins.some(origin => !origin.startsWith("https://") || /chalin03\.com/i.test(origin))) {
+        errors.push("Evans must use only its own HTTPS frontend origin");
+      }
+    } else if (!trustedHostSet.has("api.chalin03.com")) {
       errors.push("TRUSTED_API_HOSTS must include api.chalin03.com in production");
     }
     if ([...trustedHostSet].some((host) => host.endsWith(".railway.app"))) {

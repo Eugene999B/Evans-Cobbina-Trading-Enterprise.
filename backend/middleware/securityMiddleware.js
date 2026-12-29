@@ -62,7 +62,7 @@ function getTrustedApiHosts() {
     .split(",")
     .map(normalizeHost)
     .filter(Boolean);
-  const defaults = ["api.chalin03.com"];
+  const defaults = process.env.EVANS_RAILWAY_ONLY === "true" ? [] : ["api.chalin03.com"];
   if (!isProductionEnvironment()) {
     defaults.push("localhost", "127.0.0.1", "::1");
   }
@@ -73,7 +73,7 @@ function getTrustedFrontendOrigins() {
   const configured = [process.env.FRONTEND_URL, process.env.FRONTEND_URL_ALT]
     .map(normalizeOrigin)
     .filter(Boolean);
-  const origins = new Set([...OFFICIAL_FRONTEND_ORIGINS, ...configured]);
+  const origins = new Set(process.env.EVANS_RAILWAY_ONLY === "true" ? configured : [...OFFICIAL_FRONTEND_ORIGINS, ...configured]);
   if (!isProductionEnvironment()) {
     origins.add("http://localhost:5173");
     origins.add("http://localhost:3000");

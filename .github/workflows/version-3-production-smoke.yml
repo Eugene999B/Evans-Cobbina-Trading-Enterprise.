@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   live-production:
+    if: github.repository == 'Eugene999B/chalin03-system-2'
     name: Post-deployment API and Cloudflare checks
     runs-on: ubuntu-latest
     timeout-minutes: 15

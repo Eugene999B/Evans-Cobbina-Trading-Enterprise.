@@ -133,7 +133,7 @@ const app = express();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 
-const allowedOrigins = [
+const allowedOrigins = (process.env.EVANS_RAILWAY_ONLY === "true" ? [process.env.FRONTEND_URL, process.env.FRONTEND_URL_ALT] : [
   "http://localhost:5173",
   "http://localhost:3000",
   "https://chalin03.com",
@@ -152,7 +152,7 @@ const allowedOrigins = [
   "https://staff.chalin03.com",
   process.env.FRONTEND_URL,
   process.env.FRONTEND_URL_ALT,
-]
+])
   .filter(Boolean)
   .map((origin) => String(origin).trim())
   .filter((origin, index, array) => array.indexOf(origin) === index);
@@ -510,13 +510,19 @@ async function startServer() {
     try { await require("./services/financeStaffInvitationService").prepareConfiguredFinanceAdmin(); }
     catch (error) { console.warn("Finance administrator preparation unavailable:",error.code||error.name); }
 
-    try { await require("./services/equipmentFinanceProfessionalService").initialiseBossPaymentAlertCutover(); }
-    catch (error) { console.warn("Finance payment SMS recovery initialization unavailable:",error.code||error.name); }
+    if (process.env.EVANS_RAILWAY_ONLY !== "true" || process.env.EVANS_RELEASE_PUBLIC === "true") {
+      try { await require("./services/equipmentFinanceProfessionalService").initialiseBossPaymentAlertCutover(); }
+      catch (error) { console.warn("Finance payment SMS recovery initialization unavailable:",error.code||error.name); }
+    }
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
       console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
       console.log(`Allowed frontend origins: ${allowedOrigins.join(", ")}`);
+      if (process.env.EVANS_RAILWAY_ONLY === "true" && process.env.EVANS_RELEASE_PUBLIC !== "true") {
+        console.log("Evans foundation mode: business schedulers are paused until release.");
+        return;
+      }
       startSmsDeliveryStatusSync();
       require("./services/teamSmsQueueService").startTeamSmsQueue();
       startInstallmentReminderScheduler();

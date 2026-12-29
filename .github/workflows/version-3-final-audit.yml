@@ -165,7 +165,7 @@ jobs:
 
   production-passive-checks:
     name: Manual production passive security checks
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'Eugene999B/chalin03-system-2'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -1,12 +1,5 @@
 {
-  "$schema": "https://railway.com/railway.schema.json",
-  "build": {
-    "builder": "RAILPACK"
-  },
-  "deploy": {
-    "preDeployCommand": [
-      "node scripts/runPublicCommerceProductionPredeploy.js"
-    ],
-    "startCommand": "node -r ./services/runtimeCostControlBootstrap.js -r ./services/exportWorkbookSafetyBootstrap.js -r ./services/equipmentFinanceBossAlertDeliveryBootstrap.js -r ./services/equipmentFinancePortfolioResilience.js -r ./services/equipmentMediaVaultBootstrap.js server.js"
-  }
+  "$schema":"https://railway.com/railway.schema.json",
+  "build":{"dockerfilePath":"/backend/Dockerfile.evans"},
+  "deploy":{"preDeployCommand":["node scripts/bootstrapEvansDatabase.js"],"startCommand":"node -r ./services/runtimeCostControlBootstrap.js server.js","healthcheckPath":"/api/health","healthcheckTimeout":180,"restartPolicyType":"ON_FAILURE","restartPolicyMaxRetries":3}
 }
