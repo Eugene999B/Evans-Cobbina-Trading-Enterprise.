@@ -1,11 +1,11 @@
-import {lazy,Suspense} from "react";
-import {BrowserRouter,Routes,Route,Navigate,Link,NavLink,Outlet} from "react-router";
+import {lazy,Suspense,useEffect,useState} from "react";
+import {BrowserRouter,Routes,Route,Navigate,Link,NavLink,Outlet,useLocation} from "react-router";
 import {AuthProvider,useAuth} from "./context/AuthContext";
 import {WorkspaceContextProvider} from "./context/WorkspaceContext";
 import RoleRoute from "./components/RoleRoute";
 import PermissionRoute from "./components/PermissionRoute";
 import PageErrorBoundary from "./components/PageErrorBoundary";
-import EvansHome,{Brand} from "./EvansHome";
+import EvansHome,{Brand,Pin,Lock,Arrow} from "./EvansHome";
 import EvansLogin from "./EvansLogin";
 const all=["admin","manager","cashier","auditor","staff"], ops=["admin","manager","auditor","staff"], audit=["admin","manager","auditor"], management=["admin","manager"];
 const pages=[
@@ -33,6 +33,22 @@ const Security=lazy(()=>import("./pages/StaffAccountSecurityPage"));
 const Dashboard=lazy(()=>import("./pages/DashboardPage"));
 const ChangePassword=lazy(()=>import("./pages/ChangePasswordPage"));
 function Safe({children}){return <PageErrorBoundary><Suspense fallback={<p className="ev-loading" role="status">Loading your trading workspace…</p>}>{children}</Suspense></PageErrorBoundary>}
-function Shell(){const auth=useAuth();if(auth.loading)return <p className="ev-loading" role="status">Restoring your session…</p>;if(!auth.isLoggedIn||auth.workspaceCode!=="spare_parts"||!auth.branchId)return <Navigate to="/login" replace/>;if(auth.mustChangePassword&&!["/account-security","/change-password"].includes(window.location.pathname))return <Navigate to="/account-security" replace/>;return <div className="ev-work"><aside className="ev-sidebar"><Brand/><h2>Trade & Stock</h2><div className="ev-active-branch"><span>Current branch</span><strong>{auth.branchName}</strong></div><nav aria-label="Workspace navigation"><NavLink to="/workspace">Overview</NavLink>{pages.filter(p=>p[2]?.includes(auth.role)||(!p[2]&&auth.hasPermission(p[4]))).map(p=><NavLink key={p[0]} to={"/"+p[0]}>{p[1]}</NavLink>)}</nav><Link to="/account-security">Account security</Link><button onClick={async()=>{await auth.logout();window.location.assign("/login")}}>Sign out</button></aside><main className="ev-work-content"><header className="ev-work-header"><span>Evans Trade & Stock / {auth.branchName}</span><strong>{auth.user?.full_name||auth.user?.username}</strong></header><Safe><Outlet/></Safe></main></div>}
+const groups=[
+ ["Trading",["new-sale","sales-history","returns","debts","customer-statement"]],
+ ["Stock",["products","purchases","low-stock","stock-transfers","stock-count"]],
+ ["Finance & reporting",["expenses","daily-closing","reports","audit-accounting"]],
+ ["Administration",["users-settings","sms","user-permissions","activity-log","backup"]]
+];
+function Shell(){
+ const auth=useAuth(),location=useLocation(),[menu,setMenu]=useState(false);
+ useEffect(()=>setMenu(false),[location.pathname]);
+ if(auth.loading)return <p className="ev-loading" role="status">Restoring your session…</p>;
+ if(!auth.isLoggedIn||auth.workspaceCode!=="spare_parts"||!auth.branchId)return <Navigate to="/login" replace/>;
+ if(auth.mustChangePassword&&!["/account-security","/change-password"].includes(location.pathname))return <Navigate to="/account-security" replace/>;
+ const visible=pages.filter(p=>p[2]?.includes(auth.role)||(!p[2]&&auth.hasPermission(p[4])));
+ const current=pages.find(p=>"/"+p[0]===location.pathname)?.[1]||(location.pathname==="/account-security"?"Account security":location.pathname==="/change-password"?"Change password":"Overview");
+ const displayName=auth.user?.full_name||auth.user?.username||"Staff";
+ return <div className="ev-work"><aside className={"ev-sidebar "+(menu?"ev-sidebar-open":"")}><div className="ev-sidebar-top"><Brand/><button className="ev-sidebar-close" type="button" aria-label="Close workspace menu" onClick={()=>setMenu(false)}>×</button></div><h2>Trade & Stock</h2><div className="ev-active-branch"><Pin/><div><span>Current branch</span><strong>{auth.branchName}</strong></div></div><nav aria-label="Workspace navigation"><NavLink to="/workspace"><span className="ev-nav-dot"/>Overview</NavLink>{groups.map(([title,keys])=>{const items=keys.map(key=>visible.find(p=>p[0]===key)).filter(Boolean);return items.length?<div className="ev-nav-group" key={title}><h3>{title}</h3>{items.map(p=><NavLink key={p[0]} to={"/"+p[0]}><span className="ev-nav-dot"/>{p[1]}</NavLink>)}</div>:null})}</nav><div className="ev-sidebar-footer"><Link to="/account-security"><Lock/> Account security</Link><button onClick={async()=>{await auth.logout();window.location.assign("/login")}}>Sign out <Arrow direction="up"/></button></div></aside>{menu&&<button className="ev-menu-backdrop" aria-label="Close workspace menu" onClick={()=>setMenu(false)}/>}<main className="ev-work-content"><header className="ev-work-header"><div className="ev-work-heading"><button type="button" className="ev-work-menu" onClick={()=>setMenu(true)} aria-label="Open workspace menu" aria-expanded={menu}>☰</button><div><span>Trade & Stock / {auth.branchName}</span><h1>{current}</h1></div></div><div className="ev-profile"><span className="ev-avatar" aria-hidden="true">{displayName.trim().slice(0,1).toUpperCase()}</span><div><strong>{displayName}</strong><small>{auth.role}</small></div></div></header><div className="ev-work-body"><Safe><Outlet/></Safe></div></main></div>
+}
 function Overview(){const auth=useAuth();if(auth.role==="auditor")return <Navigate to="/audit-accounting" replace/>;return <Dashboard/>}
 export default function EvansApp(){return <AuthProvider><WorkspaceContextProvider><BrowserRouter><Routes><Route path="/" element={<EvansHome/>}/><Route path="/shop" element={<Navigate to="/#supplies" replace/>}/><Route path="/login" element={<EvansLogin/>}/><Route element={<Shell/>}><Route path="/workspace" element={<Overview/>}/>{pages.map(([path,name,roles,Page,permission])=><Route key={path} path={"/"+path} element={roles?<RoleRoute allowedRoles={roles}><Page/></RoleRoute>:<PermissionRoute permissions={[permission]}><Page/></PermissionRoute>}/>)}<Route path="/account-security" element={<Security/>}/><Route path="/change-password" element={<ChangePassword/>}/></Route><Route path="*" element={<div className="ev-not-found"><Brand/><h1>Page not available</h1><p>This address is not part of Evans Trade & Stock.</p><Link to="/">Return to homepage</Link></div>}/></Routes></BrowserRouter></WorkspaceContextProvider></AuthProvider>}
