@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { isStaleAssetError, recoverStaleAsset } from "../utils/recoverStaleAsset";
 
 export default class PageErrorBoundary extends Component {
   constructor(props) {
@@ -19,6 +20,7 @@ export default class PageErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("Page error boundary caught an error:", error, errorInfo);
+    if (isStaleAssetError(error)) recoverStaleAsset();
   }
 
   handleReload = () => {
@@ -104,9 +106,8 @@ export default class PageErrorBoundary extends Component {
               }}
             >
               The system stopped this page from making the whole app blank.
-              Please copy the error below and fix the page file. If this
-              happened after changing store/login details, clear the session and
-              login again with the correct store.
+              Reload the page to get the latest version. If the problem
+              continues, contact your branch administrator.
             </p>
 
             <pre

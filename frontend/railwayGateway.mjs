@@ -44,7 +44,25 @@ http.createServer((req,res)=>{
   if(!['GET','HEAD'].includes(req.method))return json(res,405,{status:'method-not-allowed'});
   let selected;try{selected=path.resolve(root,'.'+decodeURIComponent(url.pathname));}catch{return json(res,400,{status:'invalid-path'});}
   if(selected!==root&&!selected.startsWith(root+path.sep))return json(res,400,{status:'invalid-path'});
-  if(!fs.existsSync(selected)||!fs.statSync(selected).isFile())selected=path.join(root,'index.html');
-  else if(!/^\/(?:assets\/|images\/(?:business|catalogue)\/|evans-(?:brand|mark)\.svg$)/.test(url.pathname)) selected=path.join(root,'index.html');
+  const staticAsset=/^\/(?:assets\/|images\/(?:business|catalogue)\/|evans-(?:brand|mark)\.svg$)/.test(url.pathname);
+  if(staticAsset) {
+    if(!fs.existsSync(selected)||!fs.statSync(selected).isFile()) {
+      // Recover the specific retired account-security chunk requested by pre-upgrade clients.
+      // Reload the existing route, preserving the session and letting current authorization decide the destination.
+      if(url.pathname==='/assets/StaffAccountSecurityPage-D79dnl67.js') {
+        res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});
+        return res.end(req.method==='HEAD'?undefined:`const target=new URL(window.location.href);const now=Date.now();if(now-Number(target.searchParams.get('_evans_refresh')||0)<60000)throw new Error('Updated portal: please reload the page.');target.searchParams.set('_evans_refresh',String(now));window.location.replace(target.href);export default function RetiredAccountSecurity(){return null;}`);
+      }
+      res.writeHead(404,{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'});
+      return res.end(req.method==='HEAD'?undefined:'Asset not found');
+    }
+    // Hashed Vite assets are immutable; HTML remains uncacheable to avoid stale chunk references.
+    if(/^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$/.test(url.pathname))res.setHeader('Cache-Control','public, max-age=31536000, immutable');
+  } else if(path.extname(url.pathname)&&!url.pathname.startsWith('/verify/')) {
+    res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});
+    return res.end(req.method==='HEAD'?undefined:'Asset not found');
+  } else {
+    selected=path.join(root,'index.html');
+  }
   res.setHeader('content-type',mime[path.extname(selected)]||'application/octet-stream');if(req.method==='HEAD')return res.end();fs.createReadStream(selected).pipe(res);
 }).listen(port,'::',()=>console.log('Evans Railway gateway listening on '+port+(release?' (released)':' (foundation mode)')));

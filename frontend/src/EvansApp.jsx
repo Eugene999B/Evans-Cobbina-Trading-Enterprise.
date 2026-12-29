@@ -7,6 +7,7 @@ import PermissionRoute from "./components/PermissionRoute";
 import PageErrorBoundary from "./components/PageErrorBoundary";
 import EvansHome,{Brand,Pin,Lock,Arrow} from "./EvansHome";
 import EvansLogin from "./EvansLogin";
+import ChangePassword from "./EvansPasswordChange";
 import EvansVerify from "./EvansVerify";
 const all=["admin","manager","cashier","auditor","staff"], ops=["admin","manager","auditor","staff"], audit=["admin","manager","auditor"], management=["admin","manager"];
 const pages=[
@@ -32,7 +33,7 @@ const pages=[
 ];
 const Security=lazy(()=>import("./pages/StaffAccountSecurityPage"));
 const Dashboard=lazy(()=>import("./pages/DashboardPage"));
-const ChangePassword=lazy(()=>import("./EvansPasswordChange"));
+
 function Safe({children}){return <PageErrorBoundary><Suspense fallback={<p className="ev-loading" role="status">Loading your trading workspace…</p>}>{children}</Suspense></PageErrorBoundary>}
 const groups=[
  ["Trading",["new-sale","sales-history","returns","debts","customer-statement"]],
