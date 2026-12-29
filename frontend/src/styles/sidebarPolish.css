@@ -1,0 +1,349 @@
+/* Desktop sidebar polish: preserve mobile behaviour while giving navigation more room. */
+@media (min-width: 921px) {
+  .premium-sidebar {
+    width: 270px !important;
+    grid-template-rows: auto auto minmax(0, 1fr) auto !important;
+  }
+
+  .premium-brand {
+    padding: 13px 14px !important;
+    gap: 10px !important;
+  }
+
+  .premium-brand-logo {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 15px !important;
+  }
+
+  .premium-brand h2 {
+    font-size: 20px !important;
+  }
+
+  .premium-brand p {
+    margin-top: 3px !important;
+    font-size: 10px !important;
+  }
+
+  .premium-sidebar-tools {
+    padding: 9px 10px !important;
+  }
+
+  .premium-store-card-compact {
+    margin: 0 !important;
+    padding: 9px 10px !important;
+    border-radius: 15px !important;
+    box-shadow: none !important;
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 9px;
+    align-items: center;
+  }
+
+  .premium-store-card-compact > label {
+    grid-row: 1 / span 2;
+    width: 54px;
+    min-height: 45px;
+    display: grid !important;
+    place-items: center;
+    border-radius: 12px;
+    background: rgba(224, 186, 40, 0.18);
+    color: #f5d84a !important;
+    font-size: 12px !important;
+  }
+
+  .premium-store-card-compact h3 {
+    margin: 0 !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .premium-store-card-compact p {
+    margin: 2px 0 0 !important;
+    font-size: 10px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .premium-store-card-compact p:last-child {
+    display: none;
+  }
+
+  .premium-nav-scroll {
+    padding: 8px 9px 10px !important;
+    scrollbar-gutter: stable;
+  }
+
+  .premium-nav-link {
+    grid-template-columns: 30px minmax(0, 1fr) !important;
+    gap: 8px !important;
+    min-height: 40px !important;
+    padding: 6px 8px !important;
+    margin-bottom: 4px !important;
+    border-radius: 12px !important;
+    font-size: 12px !important;
+  }
+
+  .premium-nav-icon {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 10px !important;
+    font-size: 14px !important;
+  }
+
+  .premium-nav-text {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .premium-user-panel {
+    padding: 8px 9px 10px !important;
+  }
+}
+
+.compact-sidebar-navigation {
+  display: grid;
+  gap: 7px;
+}
+
+.compact-nav-section {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.compact-nav-section.active-section {
+  border-color: rgba(224, 186, 40, 0.22);
+  background: rgba(224, 186, 40, 0.04);
+}
+
+.compact-nav-section-button {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 7px;
+  align-items: center;
+  border: 0;
+  padding: 8px 9px;
+  background: rgba(7, 24, 44, 0.96);
+  color: rgba(255, 255, 255, 0.72);
+  text-align: left;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 950;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.compact-nav-section-button small {
+  min-width: 22px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.65);
+  text-align: center;
+  font-size: 9px;
+}
+
+.compact-nav-section-button b {
+  color: #e0ba28;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.compact-nav-items {
+  padding: 5px;
+}
+
+/* Private account controls: one compact identity trigger and a bounded,
+   in-flow menu. The navigation above remains independently scrollable. */
+.compact-account-shell {
+  --account-ink: #f5f7fb;
+  --account-muted: #bac8db;
+  --account-border: #ffffff18;
+  display: grid;
+  grid-template-areas: "profile";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+}
+.compact-account-shell.is-open {grid-template-areas: "actions" "profile";}
+.compact-account-trigger {
+  grid-area: profile;
+  width: 100%;
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 20px;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--account-border);
+  border-radius: 13px;
+  padding: 8px 10px;
+  background: #ffffff0b;
+  color: var(--account-ink);
+  cursor: pointer;
+  text-align: left;
+}
+.compact-account-trigger:hover,.compact-account-trigger.open {
+  border-color: #d9b63d65;
+  background: #e0ba2810;
+}
+.compact-account-trigger .premium-avatar {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 11px !important;
+  font-size: 13px !important;
+  box-shadow: none;
+}
+.compact-account-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.compact-account-copy strong,.compact-account-copy small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.compact-account-copy strong {font-size: 13px;font-weight: 750;color:var(--account-ink)}
+.compact-account-copy small {font-size: 10px;font-weight: 650;letter-spacing:.025em;color:var(--account-muted)}
+.compact-account-chevron {display:grid;place-items:center;color:#e1c65e}
+.compact-account-chevron svg,.compact-account-action-arrow svg{width:16px;height:16px}
+
+.compact-account-menu {
+  grid-area: actions;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  max-height: min(44dvh, 350px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 10px;
+  border: 1px solid #d5b74345;
+  border-radius: 14px;
+  background: #0b1e34;
+  box-shadow: 0 5px 20px #00000026;
+  color:var(--account-ink);
+}
+.compact-account-menu[hidden] {display:none}
+.compact-account-heading {
+  padding: 1px 4px 3px;
+  font-size: 11px;
+  color:#e6ce77;
+  font-weight: 750;
+  letter-spacing: .05em;
+}
+.compact-account-actions {
+  display:grid;
+  gap: 2px;
+  min-width:0;
+}
+.compact-account-menu .compact-account-action {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 49px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 15px;
+  gap: 9px;
+  align-items: center;
+  margin: 0;
+  padding: 7px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  text-decoration: none;
+  color: var(--account-ink);
+  cursor: pointer;
+  font: inherit;
+  transition: background .15s,border-color .15s;
+}
+.compact-account-menu .compact-account-action:hover {
+  background: #ffffff09;
+  border-color: var(--account-border);
+}
+.compact-account-menu .compact-account-action:focus-visible,
+.compact-account-trigger:focus-visible {
+  outline: 2px solid #e1c65e;
+  outline-offset: 2px;
+}
+.compact-account-icon {
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border-radius:9px;
+  color:#e2c96d;
+  background:#e4c75e13;
+}
+.compact-account-icon svg {width:19px;height:19px}
+.compact-account-action-copy {display:grid;gap:3px;min-width:0}
+.compact-account-action-copy strong,.compact-account-action-copy small {
+  display:block;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.compact-account-action-copy strong {font-size:13px;font-weight:730;color:inherit}
+.compact-account-action-copy small {font-size:10px;color:var(--account-muted);font-weight:450}
+.compact-account-action-arrow {display:grid;place-items:center;color:#a7b7cb}
+.compact-account-menu .compact-account-action:disabled {opacity:.64;cursor:default}
+.compact-account-menu .compact-account-action.logout {
+  background:#cf52510b;
+  border-color:#f18b8d29;
+  color:#ffb9b9;
+}
+.compact-account-menu .compact-account-action.logout:hover {background:#cc47451f;border-color:#f18b8d55}
+.compact-account-action.logout .compact-account-icon {background:#da656715;color:#ffb9b9}
+.compact-account-action.logout .compact-account-action-arrow {color:#e9a6a6}
+.compact-account-install {min-width:0}
+.compact-account-install-note {
+  font-size:11px;
+  font-weight:400;
+  color:var(--account-muted);
+  line-height:1.5;
+  margin:4px 4px 6px;
+  padding:8px;
+  border:1px solid var(--account-border);
+  border-radius:8px;
+  background:#ffffff08;
+  overflow-wrap:anywhere;
+}
+
+/* The sidebar's legacy mobile button rule adds margin and removes the minimum
+   height. Preserve a consistent, comfortable touch target for account rows. */
+.premium-user-panel .compact-account-shell button.compact-account-trigger {
+  margin:0;
+  min-height:54px;
+  padding:8px 10px;
+}
+.premium-user-panel .compact-account-menu button.compact-account-action {
+  margin:0;
+  min-height:49px;
+  padding:7px 6px;
+}
+
+@media (max-width: 920px) {
+  .premium-store-card-compact {margin-top: 0 !important;}
+  .compact-account-menu {max-height:min(44dvh,350px);padding:9px;}
+  .premium-sidebar.mobile .premium-user-panel {padding-bottom:max(8px,env(safe-area-inset-bottom)) !important;}
+  .compact-account-action-copy strong {font-size:14px;}
+  .compact-account-action-copy small {font-size:11px;}
+  .compact-account-menu .compact-account-action {min-height:52px;}
+}
+@media(max-height:550px) {
+  .compact-account-menu {max-height: min(42dvh,220px);}
+}
