@@ -125,7 +125,7 @@ export default function EquipmentDivisionGatewayPage() {
     <main className="equipment-command">
       <header className="equipment-command__topbar">
         <div className="equipment-command__brand">
-          <img src="/chalin03-logo.png" alt="Chalin 03 Company Limited" />
+          <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" />
           <span>
             <small>Chalin 03 Company Limited</small>
             <strong>Equipment Business</strong>

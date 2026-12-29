@@ -143,7 +143,7 @@ export default function StaffAccountSecurityPage() {
       <section className="gate4__shell">
         <header className="gate4__topbar">
           <div className="gate4__brand"><div className="gate4__logo">
-            <img src="/evans-mark.svg" width="48" height="48" alt="" /></div>
+            <img src="/images/business/evans-trading-logo.webp" width="80" height="54" style={{objectFit:"contain",background:"#fff"}} alt="Evans official logo" /></div>
             <div><small>Evans Cobbina Trading Enterprise</small><strong>Business Operating System</strong></div>
           </div>
           <div className="gate4__status"><span className="gate4__version">{APP_RELEASE_LABEL}</span>

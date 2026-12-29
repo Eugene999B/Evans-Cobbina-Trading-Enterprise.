@@ -69,7 +69,7 @@ export default function PublicEnquiryPage(){
   <PublicPageMeta title="Excavators, Cars, Gold Sector, Haulage & More | CHALIN03"
    description="Ask CHALIN03 about excavator sales, heavy equipment, motorcycles, cars, machine lifting and transport, or gold-sector services in Ghana."
    canonicalPath="/enquire"/>
-  <header className="pc-header"><Link to="/" className="pc-logo"><img src="/chalin03-logo.png" alt=""/>
+  <header className="pc-header"><Link to="/" className="pc-logo"><img src="/images/business/evans-trading-logo.webp" alt=""/>
     <span><b>CHALIN<span>03</span></b><small>Business Enquiries</small></span></Link>
    <nav aria-label="Enquiry navigation"><Link to="/">Home</Link><Link to="/shop">Shop spare parts</Link><Link to="/excavators">Excavators</Link><Link to="/customer-help">Help</Link><Link to="/login">Staff login</Link></nav>
   </header>

@@ -706,8 +706,8 @@ export default function DashboardPage() {
           <div style={{ ...styles.heroTop, ...mobileHeroTop }}>
             <div style={{ ...styles.brandCluster, ...mobileBrandCluster }}>
               <img
-                src="/evans-mark.svg"
-                alt="Evans Cobbina logo"
+                src="/images/business/evans-trading-logo.webp"
+                alt="Evans Trading Enterprise official logo"
                 style={{ ...styles.heroLogo, ...mobileHeroLogo }}
               />
 
@@ -1604,20 +1604,21 @@ const styles = {
   },
 
   heroLogo: {
-    width: "86px",
-    height: "86px",
-    objectFit: "cover",
-    borderRadius: "22px",
+    width: "154px",
+    height: "104px",
+    objectFit: "contain",
+    borderRadius: "12px",
     border: "3px solid rgba(224, 186, 40, 0.8)",
     boxShadow: "0 14px 30px rgba(0, 0, 0, 0.3)",
-    background: "#000",
+    background: "#fff",
+    padding: "4px",
     flexShrink: 0,
   },
 
   heroLogoMobile: {
-    width: "78px",
-    height: "78px",
-    borderRadius: "26px",
+    width: "158px",
+    height: "106px",
+    borderRadius: "12px",
   },
 
   eyebrow: {

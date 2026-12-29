@@ -500,19 +500,21 @@ function configureDownload(res, contentType, filename, disposition = "attachment
 
 function pdfHeader(doc, report, title) {
   const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  doc.rect(doc.page.margins.left, 28, width, 58).fill("#07182c");
+  doc.rect(doc.page.margins.left, 28, width, 73).fill("#092552");
+  doc.image(require("../services/evansDocumentProof").logo,doc.page.margins.left+8,34,{fit:[94,62],align:"center",valign:"center"});
   doc.fillColor("#f5d84a").font("Helvetica-Bold").fontSize(9);
-  doc.text("EVANS COBBINA TRADING ENTERPRISE", doc.page.margins.left + 12, 39, { width: width - 24 });
+  doc.text("EVANS COBBINA TRADING ENTERPRISE", doc.page.margins.left + 112, 39, { width: width - 124 });
   doc.fillColor("#ffffff").fontSize(16);
-  doc.text(title, doc.page.margins.left + 12, 53, { width: width - 24 });
+  doc.text(title, doc.page.margins.left + 112, 53, { width: width - 124 });
   doc.font("Helvetica").fontSize(8.5);
   doc.text(
     `${report.branch.code} — ${report.branch.name}${report.branch.location ? ` • ${report.branch.location}` : ""}`,
-    doc.page.margins.left + 12,
+    doc.page.margins.left + 112,
     72,
-    { width: width - 24 }
+    { width: width - 124 }
   );
-  doc.y = 100;
+  doc.x=doc.page.margins.left;
+  doc.y = 114;
 }
 
 function ensurePdfSpace(doc, report, title, required = 55) {

@@ -1,3 +1,4 @@
+import evansWorkingLogo from "../assets/evans-working-logo.png?inline";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import ExecutiveReportingStudio from "../components/ExecutiveReportingStudio";
@@ -1283,7 +1284,7 @@ export default function AuditAccountingPage() {
         </head>
         <body>
           <div class="header">
-            <div>
+            <div><img src="${evansWorkingLogo}" alt="Evans official logo" width="156" style="height:auto;display:block;margin-bottom:8px" />
               <h1>${escapeHtml(businessName)}</h1>
               <p class="muted">Full Audit & Accounting Intelligence Review</p>
               <p><strong>Store:</strong> ${escapeHtml(getCurrentStoreLabel())}</p>
@@ -1477,6 +1478,7 @@ export default function AuditAccountingPage() {
       </style>
 
       <div class="certificate">
+        <img src="${evansWorkingLogo}" alt="Evans official logo" width="180" style="height:auto;display:block;margin:0 auto 10px" />
         <h1>${escapeHtml(businessName)}</h1>
         <p class="muted">Full Audit Sign-Off & Accounting Approval Certificate</p>
 

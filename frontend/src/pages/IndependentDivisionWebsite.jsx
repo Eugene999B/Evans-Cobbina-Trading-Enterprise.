@@ -146,7 +146,7 @@ const divisionData={
  }
 };
 function Brand(){
- return <a className="bd-brand" href={siteHref("company")}><img src="/chalin03-logo.png" alt="" width="44" height="44"/><span><strong>CHALIN<span>03</span></strong><small>BUSINESS DIVISIONS</small></span></a>;
+ return <a className="bd-brand" href={siteHref("company")}><img src="/images/business/evans-trading-logo.webp" alt="" width="44" height="44"/><span><strong>CHALIN<span>03</span></strong><small>BUSINESS DIVISIONS</small></span></a>;
 }
 export default function IndependentDivisionWebsite({sector="excavators"}){
  const data=divisionData[sector]||divisionData.excavators;

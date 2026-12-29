@@ -100,7 +100,7 @@ export default function ActivityLogPage() {
         params: queryParams,
         responseType: "blob",
       });
-      const fallback = `chalin03-audit-${filters.category || "all"}.${format}`;
+      const fallback = `evans-audit-${filters.category || "all"}.${format}`;
       downloadBlob(response, fallback);
     } catch (exportError) {
       setError(exportError.response?.data?.message || `Failed to export audit trail as ${format.toUpperCase()}.`);

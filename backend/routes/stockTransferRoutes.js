@@ -246,6 +246,7 @@ function drawLine(doc, y) {
 
 function drawTransferPdf(doc, transfer) {
   const status = String(transfer.status || "").toUpperCase();
+  require("../services/evansDocumentProof").drawReportLogo(doc,{width:128});
 
   doc.fontSize(18).font("Helvetica-Bold").text("EVANS COBBINA TRADING ENTERPRISE", {
     align: "center",

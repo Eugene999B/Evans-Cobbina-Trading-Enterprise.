@@ -14,7 +14,7 @@ const LOGO_PATH = path.resolve(
   __dirname,
   "..",
   "assets",
-  "chalin03-logo.png"
+  "evans-official-logo.png"
 );
 
 function cleanText(value, maxLength = 500) {

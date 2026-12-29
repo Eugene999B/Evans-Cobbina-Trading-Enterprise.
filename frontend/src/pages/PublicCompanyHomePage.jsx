@@ -91,7 +91,7 @@ export default function PublicCompanyHomePage() {
       </div>
       <header className="ch-home__header">
         <a className="ch-home__brand" href="#top" onClick={closeMenu} aria-label="CHALIN03 homepage">
-          <img src="/chalin03-logo.png" alt="" width="48" height="48" />
+          <img src="/images/business/evans-trading-logo.webp" alt="" width="48" height="48" />
           <span><strong>CHALIN<span>03</span></strong><small>Company Limited</small></span>
         </a>
 

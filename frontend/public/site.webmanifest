@@ -1,11 +1,11 @@
 {
-  "name": "Chalin 03 Group Operations Platform",
-  "short_name": "Chalin 03",
-  "description": "Chalin 03 Company Limited group operations platform for Spare Parts, Mining Operations, Equipment Hire, workers, HR documents, accounting, reporting, security and administration.",
+  "name": "Evans Cobbina Trading Enterprise",
+  "short_name": "Evans Trading",
+  "description": "Industrial and construction supplies \u2014 Takyikrom and Besease",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#07182c",
-  "theme_color": "#07182c",
+  "background_color": "#ffffff",
+  "theme_color": "#092552",
   "icons": [
     {
       "src": "/favicon-192x192.png",

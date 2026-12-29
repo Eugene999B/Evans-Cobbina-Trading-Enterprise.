@@ -153,7 +153,7 @@ export default function CustomerDebtPrintPanel({
       );
       const printWindow = window.open(url, "_blank", "noopener,noreferrer");
       if (!printWindow) {
-        downloadBlob(response, `chalin03-${reportType}-report.pdf`);
+        downloadBlob(response, `evans-${reportType}-report.pdf`);
         setMessage(
           "The browser blocked the print tab, so the PDF was downloaded. Open it and choose Print."
         );
@@ -167,7 +167,7 @@ export default function CustomerDebtPrintPanel({
     const extension = format === "word" ? "doc" : format === "excel" ? "xlsx" : "pdf";
     downloadBlob(
       response,
-      `chalin03-${currentStoreCode.toLowerCase()}-${reportType}-report.${extension}`
+      `evans-${currentStoreCode.toLowerCase()}-${reportType}-report.${extension}`
     );
     setMessage(`${format.toUpperCase()} downloaded using the filters shown here.`);
   }

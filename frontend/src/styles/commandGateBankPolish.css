@@ -21,7 +21,7 @@
   position: absolute;
   inset: 4px;
   border-radius: 12px;
-  background: #ffffff url("/chalin03-logo.png") center / contain no-repeat;
+  background: #ffffff url("/images/business/evans-trading-logo.webp") center / contain no-repeat;
 }
 
 .gate4-intro__logo,
@@ -29,7 +29,7 @@
   border: 0 !important;
   color: transparent !important;
   font-size: 0 !important;
-  background: #ffffff url("/chalin03-logo.png") center / contain no-repeat !important;
+  background: #ffffff url("/images/business/evans-trading-logo.webp") center / contain no-repeat !important;
 }
 
 .gate4__topbar {

@@ -65,7 +65,7 @@ function PhotoDialog({selection,onClose}){
 }
 function MarketBrand(){
  return <a className="pm-brand" href={siteHref("parts")}>
-  <img src="/chalin03-logo.png" width="42" height="42" alt=""/>
+  <img src="/images/business/evans-trading-logo.webp" width="42" height="42" alt=""/>
   <span><strong>CHALIN<span>03</span></strong><small>SPARE PARTS SHOP</small></span></a>;
 }
 export default function IndependentPartsMarket(){

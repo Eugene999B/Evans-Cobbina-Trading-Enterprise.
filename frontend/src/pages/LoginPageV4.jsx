@@ -698,7 +698,7 @@ export default function LoginPageV4() {
           <div className="gate4__brand">
             <div className="gate4__logo">
               <img
-                src="/logo.png"
+                src="/images/business/evans-trading-logo.webp"
                 alt=""
                 onError={(event) => {
                   event.currentTarget.style.display = "none";

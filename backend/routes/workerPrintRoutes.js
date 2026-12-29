@@ -139,7 +139,7 @@ function findLogoPath() {
       "..",
       "frontend",
       "public",
-      "chalin03-logo.png"
+      "evans-official-logo.png"
     ),
 
     path.resolve(
@@ -147,21 +147,21 @@ function findLogoPath() {
       "..",
       "frontend",
       "public",
-      "chalin03-logo.png"
+      "evans-official-logo.png"
     ),
 
     path.resolve(
       process.cwd(),
       "frontend",
       "public",
-      "chalin03-logo.png"
+      "evans-official-logo.png"
     ),
 
     path.resolve(
       __dirname,
       "..",
       "assets",
-      "chalin03-logo.png"
+      "evans-official-logo.png"
     ),
   ];
 

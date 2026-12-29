@@ -1676,8 +1676,8 @@ export default function Layout({reportingSections=null,children=null} = {}) {
       >
         <div className="premium-brand">
           <img
-            src="/chalin03-logo.png"
-            alt="Chalin 03 Logo"
+            src="/images/business/evans-trading-logo.webp"
+            alt="Evans Cobbina Trading Enterprise"
             className="premium-brand-logo"
           />
 

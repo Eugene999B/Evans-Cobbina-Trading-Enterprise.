@@ -140,12 +140,12 @@ function templateFor(document) {
 
 function findOfficialLogoPath() {
   const candidates = [
-    path.resolve(__dirname, "..", "assets", "chalin03-logo.png"),
-    path.resolve(__dirname, "..", "..", "frontend", "public", "chalin03-logo.png"),
-    path.resolve(process.cwd(), "assets", "chalin03-logo.png"),
-    path.resolve(process.cwd(), "..", "frontend", "public", "chalin03-logo.png"),
-    path.resolve(process.cwd(), "frontend", "public", "chalin03-logo.png"),
-    path.resolve(process.cwd(), "public", "chalin03-logo.png"),
+    path.resolve(__dirname, "..", "assets", "evans-official-logo.png"),
+    path.resolve(__dirname, "..", "assets", "evans-official-logo.png"),
+    path.resolve(process.cwd(), "assets", "evans-official-logo.png"),
+    path.resolve(process.cwd(), "..", "frontend", "public", "evans-official-logo.png"),
+    path.resolve(process.cwd(), "frontend", "public", "evans-official-logo.png"),
+    path.resolve(process.cwd(), "public", "evans-official-logo.png"),
   ];
   return candidates.find((candidate) => fs.existsSync(candidate)) || null;
 }

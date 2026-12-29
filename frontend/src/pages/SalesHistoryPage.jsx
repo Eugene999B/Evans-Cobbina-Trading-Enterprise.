@@ -1057,7 +1057,7 @@ export default function SalesHistoryPage() {
 
             <div className="receipt-preview">
               <div className="receipt-center">
-                <img src="/images/business/evans-official-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:105,height:105,objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(selectedReceipt)}</h2>
+                <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(selectedReceipt)}</h2>
                 <p>{getReceiptBusinessAddress(selectedReceipt)}</p>
                 {getReceiptBusinessPhone(selectedReceipt)&&<p>Tel: {getReceiptBusinessPhone(selectedReceipt)}</p>}
 

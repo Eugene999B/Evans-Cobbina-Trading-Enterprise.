@@ -85,7 +85,7 @@ export default function BackupPage() {
   function getDownloadFilename(response) {
     const disposition = response.headers?.["content-disposition"] || "";
     const match = disposition.match(/filename="?([^";]+)"?/i);
-    return match?.[1] || `chalin03-full-system-backup-${Date.now()}.json`;
+    return match?.[1] || `evans-full-system-backup-${Date.now()}.json`;
   }
 
   async function readErrorBlob(requestError) {
@@ -192,7 +192,7 @@ export default function BackupPage() {
         checksum: backup.checksum_sha256 || backup.manifest?.checksum_sha256 || "",
       });
     } catch {
-      setError("Choose a valid Chalin 03 JSON backup file.");
+      setError("Choose a valid Evans JSON backup file.");
     }
   }
 

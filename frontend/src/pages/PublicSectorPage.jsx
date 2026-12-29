@@ -145,7 +145,7 @@ export default function PublicSectorPage({sector="excavators"}){
   <div className="division__topbar"><span>CHALIN03 COMPANY LIMITED · DUNKWA, GHANA</span>
    <div><a href="tel:+233540713654">Call us</a><a href="https://wa.me/233540713654" target="_blank" rel="noopener noreferrer">WhatsApp us</a></div></div>
   <header className="division__nav">
-   <a className="division__logo" href="https://chalin03.com/"><img src="/chalin03-logo.png" width="43" height="43" alt=""/><strong>CHALIN<span>03</span></strong></a>
+   <a className="division__logo" href="https://chalin03.com/"><img src="/images/business/evans-trading-logo.webp" width="43" height="43" alt=""/><strong>CHALIN<span>03</span></strong></a>
    <nav aria-label="Business navigation"><Link to="/shop">Spare parts market</Link><Link to="/excavators">Excavators</Link><Link to="/heavy-machines">Heavy machines</Link><Link to="/customer-help">Help</Link></nav>
    <Link className="division__nav-cta" to={hrefFor(sector)}>Request a quote ↗</Link>
   </header>

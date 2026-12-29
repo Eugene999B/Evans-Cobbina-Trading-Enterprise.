@@ -129,7 +129,7 @@ async function publicResponse(context,url){
  if(!info||path!=="/"){h.set("X-Robots-Tag","noindex, nofollow, noarchive");return new Response(response.body,{status:response.status,headers:h});}
  h.set("X-Robots-Tag","index, follow, max-image-preview:large");
  const canonical=url.origin+"/";
- const structured={"@context":"https://schema.org","@type":"WebSite",name:"CHALIN03 Company Limited",alternateName:"CHALIN03",url:canonical,publisher:{"@type":"Organization",name:"CHALIN03 Company Limited",url:ROOT+"/",logo:ROOT+"/chalin03-logo.png",telephone:"+233249469080",address:{"@type":"PostalAddress",streetAddress:"Dunkwa Police Barrier",addressLocality:"Dunkwa",addressCountry:"GH"}}};
+ const structured={"@context":"https://schema.org","@type":"WebSite",name:"CHALIN03 Company Limited",alternateName:"CHALIN03",url:canonical,publisher:{"@type":"Organization",name:"CHALIN03 Company Limited",url:ROOT+"/",logo:ROOT+"/images/business/evans-trading-logo.webp",telephone:"+233249469080",address:{"@type":"PostalAddress",streetAddress:"Dunkwa Police Barrier",addressLocality:"Dunkwa",addressCountry:"GH"}}};
  if(typeof globalThis.HTMLRewriter==="undefined")return new Response(response.body,{status:response.status,headers:h});
  return new globalThis.HTMLRewriter()
   .on("title",{element(el){el.setInnerContent(info[0]);}})

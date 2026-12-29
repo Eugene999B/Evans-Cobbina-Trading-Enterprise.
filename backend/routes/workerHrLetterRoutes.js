@@ -211,9 +211,9 @@ function formatMoney(value) {
 
 function findLogoPath() {
   const candidates = [
-    path.resolve(__dirname, "..", "..", "frontend", "public", "chalin03-logo.png"),
-    path.resolve(process.cwd(), "..", "frontend", "public", "chalin03-logo.png"),
-    path.resolve(process.cwd(), "frontend", "public", "chalin03-logo.png"),
+    path.resolve(__dirname, "..", "assets", "evans-official-logo.png"),
+    path.resolve(process.cwd(), "..", "frontend", "public", "evans-official-logo.png"),
+    path.resolve(process.cwd(), "frontend", "public", "evans-official-logo.png"),
   ];
   return candidates.find((candidate) => fs.existsSync(candidate)) || null;
 }

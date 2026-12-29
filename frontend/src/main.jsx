@@ -10,3 +10,5 @@ window.addEventListener("vite:preloadError", event => {
 ReactDOM.createRoot(document.getElementById("root")).render(<React.StrictMode><EvansApp /></React.StrictMode>);
 // Retire any inherited service worker on this new origin.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(registrations=>Promise.all(registrations.map(registration=>registration.unregister()))).catch(()=>{});
+
+if (typeof caches !== 'undefined') caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('chalin03-')).map(key=>caches.delete(key)))).catch(()=>{});

@@ -19,18 +19,22 @@ function renderReceipt(res,sale,items,branch,settings,wide=false){
  const infoH=infoRows.reduce((n,[k,v])=>n+Math.max(13,height(v,inner*.62,false,8)+4),0);
  // PDFKit page dimensions cannot be changed after generation. The first page is the receipt;
  // more rows paginate with a repeated title and table heading.
- const maxPage=wide?841.89:Math.min(12000,Math.max(650,510+infoH+rows.reduce((n,r)=>n+r.h,0)));
+ const maxPage=wide?841.89:Math.min(12000,Math.max(680,548+infoH+rows.reduce((n,r)=>n+r.h,0)));
  // Allocate the intended page and discard the measurement instance.
  const out=new PDFDocument({size:[width,maxPage],margin:m,info:{Title:"Receipt "+sale.receipt_number,Author:COMPANY}});
  doc.end();
  const d=out;let y=m;
- const color=wide?"#D99417":"#171717";
+ const color=wide?"#FFC400":"#171717";
  const f=(b=false,s=9)=>d.font(b?"Helvetica-Bold":"Helvetica").fontSize(s).fillColor("#171717");
  const write=(v,x,Y,w,b=false,s=9,a="left")=>f(b,s).text(safe(v),x,Y,{width:w,align:a,lineGap:1});
  const rule=()=>{d.strokeColor("#232323").lineWidth(.55).moveTo(m,y).lineTo(width-m,y).stroke();y+=8;};
  function header(cont=false){
   d.rect(m,y,inner,3).fill(color);y+=9;
-  if(!cont){const side=wide?105:91;d.image(wide?logo:thermalLogo,(width-side)/2,y,{width:side});y+=side+5;}
+  if(!cont){
+   const logoWidth=wide?178:154,logoHeight=logoWidth/(wide?655/440:381/256);
+   d.image(wide?logo:thermalLogo,(width-logoWidth)/2,y,{width:logoWidth,height:logoHeight});y+=logoHeight+7;
+   write(COMPANY,m,y,inner,true,wide?12:8,"center");y+=wide?18:14;
+  }
   write(cont?"SALES RECEIPT / CONTINUED":"SALES RECEIPT",m,y,inner,true,wide?17:12,"center");y+=wide?23:17;
   if(cont){write(sale.receipt_number,m,y,inner,false,8,"center");y+=15;}
   else{

@@ -506,7 +506,7 @@ export default function LoginPageHotfix() {
         <header className="gate2__topbar">
           <div className="gate2__brand">
             <div className="gate2__logo">
-              <img src="/logo.png" alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+              <img src="/images/business/evans-trading-logo.webp" alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />
               <span>C03</span>
             </div>
             <div>

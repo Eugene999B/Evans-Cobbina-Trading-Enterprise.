@@ -687,7 +687,7 @@ function ManagementClosingPage() {
         params: reportParams(),
         responseType: "blob",
       });
-      const fallback = `Chalin03-Daily-Closing-${currentStoreCode}-${closingDate}.xlsx`;
+      const fallback = `Evans-Daily-Closing-${currentStoreCode}-${closingDate}.xlsx`;
       downloadBlob(response.data, getBlobFilename(response, fallback));
       setMessage("Advanced Daily Closing Excel workbook downloaded.");
     } catch (requestError) {
@@ -713,7 +713,7 @@ function ManagementClosingPage() {
       const newWindow = window.open(blobUrl, "_blank", "noopener,noreferrer");
 
       if (!newWindow) {
-        const fallback = `Chalin03-Daily-Closing-${currentStoreCode}-${closingDate}.pdf`;
+        const fallback = `Evans-Daily-Closing-${currentStoreCode}-${closingDate}.pdf`;
         downloadBlob(response.data, getBlobFilename(response, fallback));
       } else {
         window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
@@ -739,7 +739,7 @@ function ManagementClosingPage() {
         params: reportParams(),
         responseType: "blob",
       });
-      const fallback = `Chalin03-Daily-Closing-${currentStoreCode}-${closingDate}.docx`;
+      const fallback = `Evans-Daily-Closing-${currentStoreCode}-${closingDate}.docx`;
       downloadBlob(response.data, getBlobFilename(response, fallback));
       setMessage("Daily Closing Word report downloaded successfully.");
     } catch (requestError) {

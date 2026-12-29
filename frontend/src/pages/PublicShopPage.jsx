@@ -88,7 +88,7 @@ export default function PublicShopPage(){
   <div className="pc-utility"><span>Dunkwa Police Barrier · Ghana</span>
    <div><a href="tel:+233249469080">Call us</a><a href="tel:+233540713654">054 071 3654</a></div></div>
   <header className="pc-header">
-   <Link to="/" className="pc-logo"><img src="/chalin03-logo.png" alt=""/>
+   <Link to="/" className="pc-logo"><img src="/images/business/evans-trading-logo.webp" alt=""/>
     <span><b>CHALIN<span>03</span></b><small>Online Spare Parts Store</small></span></Link>
    <nav aria-label="Store navigation"><Link to="/">Home</Link><Link to="/enquire">Enquire</Link><Link to="/customer-help">Help</Link>
     <Link to="/login">Staff login</Link></nav>

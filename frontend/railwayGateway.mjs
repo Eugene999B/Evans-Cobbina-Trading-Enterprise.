@@ -66,9 +66,17 @@ return http.createServer((req,res)=>{
   }
   if(url.pathname==='/api'||url.pathname.startsWith('/api/'))return proxy(req,res,url);
   if(!['GET','HEAD'].includes(req.method))return json(res,405,{status:'method-not-allowed'});
+  // Serve only the current official artwork. Old URLs are compatibility redirects
+  // for already-open tabs, not stored copies of obsolete branding.
+  if(['/chalin03-logo.png','/chalin03-logo-original.jpg','/logo.png','/evans-brand.svg','/evans-mark.svg','/images/business/evans-icon.png','/images/business/evans-official-logo.webp'].includes(url.pathname)){
+    res.writeHead(302,{'location':'/images/business/evans-trading-logo.webp','cache-control':'no-store'});return res.end();
+  }
+  if(['/chalin03-pwa-192.png','/chalin03-pwa-512.png'].includes(url.pathname)){
+    res.writeHead(302,{'location':url.pathname.includes('192')?'/favicon-192x192.png':'/favicon-512x512.png','cache-control':'no-store'});return res.end();
+  }
   let selected;try{selected=path.resolve(root,'.'+decodeURIComponent(url.pathname));}catch{return json(res,400,{status:'invalid-path'});}
   if(selected!==root&&!selected.startsWith(root+path.sep))return json(res,400,{status:'invalid-path'});
-  const staticAsset=/^\/(?:assets\/|images\/(?:business|catalogue)\/|evans-(?:brand|mark)\.svg$)/.test(url.pathname);
+  const staticAsset=/^\/(?:assets\/|images\/(?:business|catalogue)\/|(?:favicon(?:-\d+x\d+)?\.(?:png|ico)|app-icon-\d+\.png|apple-touch-icon\.png|site\.webmanifest|sw\.js)$)/.test(url.pathname);
   if(staticAsset) {
     if(!fs.existsSync(selected)||!fs.statSync(selected).isFile()) {
       // Recover the specific retired account-security chunk requested by pre-upgrade clients.

@@ -33,7 +33,7 @@
   color: white;
   background:
     linear-gradient(125deg, rgba(4, 35, 76, 0.97), rgba(12, 92, 189, 0.94) 63%, rgba(20, 120, 193, 0.92)),
-    url("/chalin03-logo.png") right 34px center / 112px no-repeat;
+    url("/images/business/evans-trading-logo.webp") right 34px center / 112px no-repeat;
   box-shadow: 0 18px 42px rgba(8, 49, 101, 0.2);
 }
 
@@ -667,7 +667,7 @@
     border-radius: 19px;
     background:
       linear-gradient(135deg, rgba(4, 35, 76, 0.98), rgba(12, 92, 189, 0.96)),
-      url("/chalin03-logo.png") right 16px top 16px / 70px no-repeat;
+      url("/images/business/evans-trading-logo.webp") right 16px top 16px / 70px no-repeat;
   }
 
   .equipment-sales__hero h1 {

@@ -157,3 +157,45 @@ body{margin:0}*{box-sizing:border-box}
 .ev-removal-dialog h2{margin:0 0 12px;font-size:1.45rem}.ev-removal-dialog p{line-height:1.55}.ev-removal-dialog label{display:grid;gap:8px;font-weight:700;margin:14px 0}
 .ev-removal-dialog textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #bbb;border-radius:8px;resize:vertical}.ev-removal-actions{display:flex;justify-content:flex-end;gap:10px}
 .ev-removal-actions button{border:1px solid #ddd;border-radius:8px;background:#fff;padding:10px 14px;font-weight:700;cursor:pointer}.ev-removal-actions button[type=submit]{background:#171717;color:#f8bf56;border-color:#171717}.ev-removal-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Approved Evans identity: genuine supplied artwork, industrial navy and safety yellow. */
+:root{--ev-ink:#102745;--ev-dark:#092552;--ev-amber:#ffc400;--ev-paper:#f7f9fc;--ev-muted:#536780;--ev-line:#d8e1ea}
+.ev-header{background:#fff;border-bottom:1px solid #dce5f0}
+.ev-header-inner{min-height:108px}
+.ev-brand{gap:12px;color:#092552!important;min-width:0}
+.ev-header .ev-brand img,.ev-footer .ev-brand img,.ev-login .ev-brand img,.ev-not-found .ev-brand img,.ev-brand img{width:144px;height:auto;aspect-ratio:1072/720;object-fit:contain;border-radius:0;background:#fff;flex:none}
+.ev-brand-type strong{font-family:var(--ev-font);font-size:20px;letter-spacing:-.04em;font-weight:850;line-height:1.16}
+.ev-brand-type small{color:#365474;font-size:10px;background:transparent;padding:0;text-align:left;letter-spacing:.045em;text-transform:uppercase}
+.ev-sidebar{background:linear-gradient(160deg,#092552,#07182e 94%)}
+.ev-sidebar .ev-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 8px;min-width:0;flex:1;background:#fff;border-radius:9px}
+.ev-sidebar .ev-brand img{width:100%;max-width:190px;height:auto;aspect-ratio:1072/720}
+.ev-sidebar .ev-brand-type{display:block;white-space:normal;text-align:center}
+.ev-sidebar .ev-brand-type strong{display:block;font-size:13px;letter-spacing:0}.ev-sidebar .ev-brand-type small{display:block;font-size:9px;text-align:center;margin-top:2px}
+.ev-sidebar nav a.active{background:#ffca21;color:#092552}
+.ev-sidebar nav a.active .ev-nav-dot{background:#092552}
+.ev-hero{background:linear-gradient(135deg,#061b3b,#123d79)}
+.ev-hero-copy{background:transparent}.ev-hero h1 em,.ev-login-story h1 em{color:#ffcf24}
+.ev-home .ev-amber-btn,.ev-login .ev-amber-btn,.ev-amber-btn{background:#ffc400;color:#092552}
+.ev-home .ev-dark-btn,.ev-login .ev-dark-btn{background:#092552}
+.ev-login-story{background:#092552}.ev-login-story-shade{background:linear-gradient(90deg,#061937dd,#09255287)}
+.ev-login-official{padding:7px;border-radius:10px}.ev-login-official img{width:215px;height:auto;aspect-ratio:1072/720;object-fit:contain}
+.ev-proof-logo{width:220px;max-width:100%;height:auto;aspect-ratio:1072/720}
+.ev-password-brand{background:#092552}.ev-password-brand img{width:180px;height:auto}
+.ev-password-page{background:radial-gradient(ellipse at top,#d9e8ff,#f7f9fc 75%)}
+.ev-work-header{background:#fff;border-bottom:1px solid #dce5f0}.ev-work-menu{background:#e6eefb;color:#092552}.ev-avatar{background:#ffed9d;color:#092552}
+.ev-login-progress .active{border-color:#164781}.ev-login-progress .active b{background:#ffc400;color:#092552}
+.ev-branch-options label.chosen{border-color:#184e91;background:#eff5ff}
+.ev-branches-wrap{background:#092552}.ev-footer{background:#fff}
+.ev-footer-inner .ev-brand img{width:135px;height:auto}
+@media(max-width:800px){
+.ev-header-inner{min-height:86px}.ev-header .ev-brand img,.ev-mobile-login-brand .ev-brand img{width:112px;height:auto;aspect-ratio:1072/720}
+.ev-brand-type strong{font-size:17px}.ev-brand-type small{font-size:9px}
+.ev-mobile-login-brand{gap:8px}.ev-mobile-login-brand .ev-brand{gap:8px}
+.ev-header .ev-brand{gap:7px}.ev-sidebar .ev-brand img{width:100%;max-width:166px;height:auto}
+.ev-password-brand img{width:124px;height:auto}
+}
+@media(max-width:400px){
+.ev-header .ev-brand img,.ev-mobile-login-brand .ev-brand img{width:92px;height:auto}
+.ev-brand-type strong{font-size:15px}.ev-brand-type small{font-size:8px}
+}
+@media(max-width:350px){.ev-header .ev-brand img,.ev-mobile-login-brand .ev-brand img{width:82px;height:auto}.ev-brand-type strong{font-size:14px}}

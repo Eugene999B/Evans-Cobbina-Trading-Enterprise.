@@ -24,7 +24,7 @@ const divisions=[
 ];
 function Brand({inverse=false}){
  return <a className={"ce-brand"+(inverse?" ce-brand--light":"")} href={siteHref("company")} aria-label="CHALIN03 main homepage">
-  <img src="/chalin03-logo.png" width="50" height="50" alt=""/>
+  <img src="/images/business/evans-trading-logo.webp" width="50" height="50" alt=""/>
   <span><strong>CHALIN<span>03</span></strong><small>COMPANY LIMITED · GHANA</small></span></a>;
 }
 export default function CompanyExperienceV3(){

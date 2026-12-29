@@ -1615,7 +1615,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
         <section style={styles.receiptPanel}>
           <div style={styles.receiptPreview}>
             <div style={styles.receiptCenter}>
-              <img src="/images/business/evans-official-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:105,height:105,objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(receipt)}</h2>
+              <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(receipt)}</h2>
               <p>{getReceiptBusinessAddress(receipt)}</p>
               {getReceiptBusinessPhone(receipt)&&<p>Tel: {getReceiptBusinessPhone(receipt)}</p>}
 

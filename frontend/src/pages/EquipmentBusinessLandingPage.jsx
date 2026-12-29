@@ -36,7 +36,7 @@ export default function EquipmentBusinessLandingPage() {
 
       <header className="equipment-business-public__topbar">
         <a className="equipment-business-public__brand" href="/company/">
-          <img src="/chalin03-logo.png" alt="Chalin 03 Company Limited" />
+          <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" />
           <span>
             <small>Chalin 03 Company Limited</small>
             <strong>Equipment Business</strong>

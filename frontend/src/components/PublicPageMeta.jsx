@@ -85,7 +85,7 @@ export default function PublicPageMeta({
     setMeta("property", "og:description", pageDescription);
     setMeta("property", "og:type", "website");
     setMeta("property", "og:url", canonicalUrl);
-    setMeta("property", "og:image", "https://homepage.chalin03.com/chalin03-logo.png");
+    setMeta("property", "og:image", "/images/business/evans-trading-logo.webp");
     setMeta("name", "twitter:card", "summary_large_image");
     setMeta("name", "twitter:title", pageTitle);
     setMeta("name", "twitter:description", pageDescription);

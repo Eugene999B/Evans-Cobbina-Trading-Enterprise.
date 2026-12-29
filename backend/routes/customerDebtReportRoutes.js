@@ -405,10 +405,11 @@ function configurePdfResponse(res, filename) {
 function addPageHeader(doc, branch, title, subtitle) {
   const width =
     doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  doc.rect(doc.page.margins.left, 28, width, 50).fill("#171717");
+  doc.rect(doc.page.margins.left, 28, width, 70).fill("#092552");
+  doc.image(require("../services/evansDocumentProof").logo,doc.page.margins.left+7,33,{fit:[94,60],align:"center",valign:"center"});
   doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(14);
-  doc.text("EVANS COBBINA TRADING ENTERPRISE", doc.page.margins.left + 10, 39, {
-    width: width - 20,
+  doc.text("EVANS COBBINA TRADING ENTERPRISE", doc.page.margins.left + 112, 43, {
+    width: width - 122,
     align: "center",
   });
   doc.font("Helvetica").fontSize(8.5);
@@ -416,11 +417,12 @@ function addPageHeader(doc, branch, title, subtitle) {
     `${branch.branch_code} - ${branch.name}${
       branch.location ? ` | ${branch.location}` : ""
     }`,
-    doc.page.margins.left + 10,
-    59,
-    { width: width - 20, align: "center" }
+    doc.page.margins.left + 112,
+    67,
+    { width: width - 122, align: "center" }
   );
-  doc.y = 92;
+  doc.x=doc.page.margins.left;
+  doc.y = 112;
   doc.fillColor("#173b68").font("Helvetica-Bold").fontSize(15);
   doc.text(title, { align: "center" });
   doc.fillColor("#475569").font("Helvetica").fontSize(8.5);

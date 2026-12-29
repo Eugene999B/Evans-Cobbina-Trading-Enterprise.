@@ -104,8 +104,8 @@ export default function LoginPageBank() {
         <div className="bank-bio" role="status" aria-live="polite">
           <div className={`bank-bio__sheet is-${biometricState}`}>
             <img
-              src="/chalin03-logo.png"
-              alt="Chalin 03 Company Limited"
+              src="/images/business/evans-trading-logo.webp"
+              alt="Evans Cobbina Trading Enterprise"
             />
 
             <div className="bank-bio__fingerprint">

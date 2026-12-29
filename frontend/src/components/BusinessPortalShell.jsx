@@ -34,8 +34,8 @@ export default function BusinessPortalShell({ workspace }) {
         <a className="business-preview-brand" href="/company/">
           <span className="business-preview-logo">
             <img
-              src="/chalin03-logo.png"
-              alt="Chalin 03 Company Limited logo"
+              src="/images/business/evans-trading-logo.webp"
+              alt="Evans Cobbina Trading Enterprise"
               onError={(event) => {
                 event.currentTarget.style.display = "none";
               }}

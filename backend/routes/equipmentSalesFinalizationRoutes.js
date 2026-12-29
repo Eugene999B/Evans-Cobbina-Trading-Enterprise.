@@ -14,7 +14,7 @@ const router = express.Router();
 const COMPANY_NAME = "CHALIN 03 COMPANY LIMITED";
 const COMPANY_ADDRESS = "Dunkwa Police Barrier";
 const COMPANY_PHONE = "0249469080 / 0249995510";
-const LOGO_PATH = path.resolve(__dirname, "../../frontend/public/chalin03-logo.png");
+const LOGO_PATH = path.resolve(__dirname, "../assets/evans-official-logo.png");
 const DOCUMENT_TYPES = new Set([
   "agreement",
   "statement",

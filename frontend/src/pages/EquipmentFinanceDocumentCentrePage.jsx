@@ -432,7 +432,7 @@ export default function EquipmentFinanceDocumentCentrePage() {
   return (
     <main className="finance-docs finance-simplified" data-testid="finance-document-centre">
       <header className="finance-docs__hero">
-        <img className="finance-simplified__brand-logo" src="/chalin03-logo.png" alt="Chalin 03 Company Limited" />
+        <img className="finance-simplified__brand-logo" src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" />
         <div>
           <p>Search, select, then issue</p>
           <h1>Finance Document Centre</h1>

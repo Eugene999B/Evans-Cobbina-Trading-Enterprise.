@@ -1012,6 +1012,7 @@ function drawPdfDocumentHeader(doc,meta,sectionTitle){
  const left=doc.page.margins.left,width=doc.page.width-left-doc.page.margins.right;
  doc.rect(left,doc.y,width,4).fill("#805300");
  doc.y+=10;
+ require("../services/evansDocumentProof").drawReportLogo(doc,{width:124,align:"left"});
  doc.fillColor("#805300").font("Helvetica-Bold").fontSize(11).text("EVANS COBBINA TRADING ENTERPRISE",{width});
  doc.fontSize(17).text(pdfSafeText(sectionTitle),{width});
  doc.font("Helvetica").fontSize(9).fillColor("#526779").text(pdfSafeText(meta.branch.code+" - "+meta.branch.name+" | "+(meta.branch.location||"")),{width});

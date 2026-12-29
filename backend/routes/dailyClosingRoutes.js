@@ -2017,6 +2017,7 @@ function ensurePdfSpace(doc, requiredHeight = 45) {
 
 function drawPdfHeader(doc, reportData) {
   const { summary, status } = reportData;
+  require("../services/evansDocumentProof").drawReportLogo(doc,{width:128});
   doc
     .font("Helvetica-Bold")
     .fontSize(17)

@@ -55,7 +55,7 @@ export default function IndependentQuotePage(){
  return <main className="iq-site">
   <PublicPageMeta title={"Contact CHALIN03 · "+active.label} description="Send a verified quotation or customer enquiry to the CHALIN03 team. No online payments or instant availability claims." canonicalPath="/enquire"/>
   <div className="iq-top"><span>CHALIN03 COMPANY LIMITED · CUSTOMER ENQUIRIES</span><a href="https://wa.me/233540713654" target="_blank" rel="noopener noreferrer">WHATSAPP US</a></div>
-  <header className="iq-header"><a className="iq-logo" href={siteHref("company")}><img src="/chalin03-logo.png" width="44" height="44" alt=""/><strong>CHALIN<span>03</span></strong></a>
+  <header className="iq-header"><a className="iq-logo" href={siteHref("company")}><img src="/images/business/evans-trading-logo.webp" width="44" height="44" alt=""/><strong>CHALIN<span>03</span></strong></a>
    <nav><a href={siteHref(divisionSite)}>Back to {active.label}</a><a href={siteHref("parts")}>Spare-parts shop</a><a href={siteHref("help")}>Customer help</a></nav></header>
   <section className="iq-layout"><div className="iq-intro"><span>DIRECT TO OUR TEAM</span><h1>Tell us what<br/><em>you need.</em></h1>
     <p>Send the model, part, vehicle, service or project details. A CHALIN03 staff member will review the request and follow up using your contact information.</p>

@@ -51,7 +51,7 @@ function GroupOperationsMap() {
         <path d="M180 118 L82 58" /><path d="M180 118 L278 58" /><path d="M180 118 L180 210" />
       </svg>
       <div className="group-operations-map__centre">
-        <img src="/chalin03-logo.png" alt="" /><strong>CHALIN 03</strong><small>GROUP</small>
+        <img src="/images/business/evans-trading-logo.webp" alt="" /><strong>CHALIN 03</strong><small>GROUP</small>
       </div>
       <div className="group-operations-map__node is-parts">
         <span>🧰</span><strong>Spare Parts</strong><small>Sales & inventory</small>
@@ -275,7 +275,7 @@ export default function StaffPasswordlessLogin({ allowSignedInSetup = false, tur
       <section className="gate4__shell">
         <header className="gate4__topbar">
           <div className="gate4__brand">
-            <div className="gate4__logo"><img src="/chalin03-logo.png" width="48" height="48" alt="" /></div>
+            <div className="gate4__logo"><img src="/images/business/evans-trading-logo.webp" width="48" height="48" alt="" /></div>
             <div><small>Chalin 03 Company Limited</small><strong>Business Operating System</strong></div>
           </div>
           <div className="gate4__status">

@@ -6,7 +6,7 @@ const path = require("node:path");
 const { publicPayslipVerification } = require("../services/payrollPayslipService");
 
 const router = express.Router();
-const LOGO_PATH = path.resolve(__dirname, "..", "assets", "chalin03-logo.png");
+const LOGO_PATH = path.resolve(__dirname, "..", "assets", "evans-official-logo.png");
 
 const verificationLimiter = rateLimit({
   windowMs: Math.max(1, Number(process.env.VERIFICATION_RATE_LIMIT_WINDOW_MINUTES) || 15) * 60 * 1000,

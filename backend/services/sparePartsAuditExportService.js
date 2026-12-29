@@ -532,6 +532,7 @@ async function sendAuditExport(res, config) {
     const doc=new PDFDocument({size:"A4",layout:"landscape",margin:36,bufferPages:true});
     doc.pipe(res);
     const {drawPrintTable}=require("./printReadyPdfTable");
+    require("./evansDocumentProof").drawReportLogo(doc,{width:124,align:"left"});
     doc.fillColor("#805300").font("Helvetica-Bold").fontSize(10).text("EVANS  |  SPARE PARTS");
     doc.fontSize(18).text(clean(title));
     doc.font("Helvetica").fontSize(9).fillColor("#526779").text(clean(branch)+"  |  "+clean(period||"Current snapshot"));
