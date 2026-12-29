@@ -607,10 +607,10 @@ export default function OperationalApprovalLauncher() {
           right: 18px;
           bottom: 18px;
           z-index: 2450;
-          border: 1px solid #7c5d00 !important;
-          border-radius: 999px;
-          background: linear-gradient(135deg, #f3cf4f, #d9a90e) !important;
-          color: #07182c !important;
+          border: 1px solid #e8a223 !important;
+          border-radius: 12px;
+          background: #171717 !important;
+          color: #f5bd52 !important;
           box-shadow: 0 18px 48px rgba(7, 24, 44, .30);
           padding: 12px 17px;
           font-weight: 950;
@@ -652,7 +652,7 @@ export default function OperationalApprovalLauncher() {
         .approval-header {
           padding: 19px 21px;
           color: white;
-          background: linear-gradient(135deg, #07182c, #0d2f55 62%, #111827);
+          background: linear-gradient(135deg, #171717, #383020);
           display: flex;
           justify-content: space-between;
           gap: 14px;
@@ -701,7 +701,7 @@ export default function OperationalApprovalLauncher() {
         .approval-summary-card strong { display:block; margin-top:5px; font-size:20px; color:#07182c; }
         .approval-view-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px; margin:0 0 16px; }
         .approval-view-filter { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:5px; min-width:0; min-height:66px; background:white; color:#153452; padding:11px 12px; border:1px solid #dbe3ef; border-radius:13px; text-align:left; cursor:pointer; font:inherit; font-weight:800; font-size:13px; }
-        .approval-view-filter[aria-pressed="true"] { background:#0d2f55; border-color:#0d2f55; color:white; box-shadow:0 4px 12px rgba(13,47,85,.15); }
+        .approval-view-filter[aria-pressed="true"] { background:#171717; border-color:#d99419; color:#f5bd52; box-shadow:0 4px 12px rgba(13,47,85,.15); }
         .approval-view-filter strong { font-size:22px; line-height:1; font-variant-numeric:tabular-nums; }
         .approval-view-filter small { font-size:11px; color:#6b4b0a; background:#fef3c7; border-radius:7px; padding:3px 6px; font-weight:750; }
         .approval-view-heading { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; gap:10px; }
@@ -727,7 +727,7 @@ export default function OperationalApprovalLauncher() {
         .approval-actions button, .approval-primary, .approval-secondary, .approval-danger {
           border-radius:12px; padding:9px 12px; font-weight:900; cursor:pointer;
         }
-        .approval-primary { border:1px solid #07182c; background:#07182c; color:white; }
+        .approval-primary { border:1px solid #07182c; background:#171717; color:white; }
         .approval-secondary { border:1px solid #cbd5e1; background:white; color:#07182c; }
         .approval-danger { border:1px solid #b91c1c; background:#b91c1c; color:white; }
         .approval-form-card { background:white; border:1px solid #dbe3ef; border-radius:18px; padding:15px; }
@@ -764,7 +764,7 @@ export default function OperationalApprovalLauncher() {
         onClick={() => showCentre("requests")}
         aria-label="Open Approval Centre" title="Open protected pricing and financial approvals"
       >
-        <span className="approval-launcher-icon" aria-hidden="true">🔐</span><span className="approval-launcher-label">Approval Centre</span>
+        <span className="approval-launcher-icon" aria-hidden="true">🔐</span><span className="approval-launcher-label">Trade approvals</span>
         {pendingCount > 0 ? (
           <span className="approval-launcher-count">{pendingCount}</span>
         ) : null}
@@ -778,9 +778,9 @@ export default function OperationalApprovalLauncher() {
             <header className="approval-header">
               <div>
                 <small style={{ color: "#f3cf4f", fontWeight: 950 }}>
-                  CHALIN 03 PROTECTED WORKFLOW
+                  EVANS TRADE & STOCK
                 </small>
-                <h2>Approval Centre</h2>
+                <h2>Trade approvals</h2>
                 <p>
                   Managers and administrators can review staff expenses, purchases, customer returns, daily closings and price changes. Auditors can monitor decisions.
                 </p>
