@@ -681,10 +681,11 @@ function failedLoginMessage(failure) {
 function strongPasswordError(password) {
   const text = String(password || "");
 
-  if (text.length < 8) {
-    return "Password must be at least 8 characters long.";
+  if (text.length < (process.env.EVANS_RAILWAY_ONLY==="true"?12:8)) {
+    return process.env.EVANS_RAILWAY_ONLY==="true"?"Password must be at least 12 characters long.":"Password must be at least 8 characters long.";
   }
 
+  if (process.env.EVANS_RAILWAY_ONLY==="true" && Buffer.byteLength(text,"utf8")>72) return "Password must be no more than 72 UTF-8 bytes.";
   if (!/[a-z]/.test(text) || !/[A-Z]/.test(text)) {
     return "Password must include both uppercase and lowercase letters.";
   }
@@ -1191,7 +1192,7 @@ router.post("/change-password", requireAuth, async (req, res) => {
       });
     }
 
-    const newPasswordHash = await bcrypt.hash(new_password, 10);
+    const newPasswordHash = await bcrypt.hash(new_password, process.env.EVANS_RAILWAY_ONLY==="true" ? 12 : 10);
     const userColumns = await getTableColumns("users");
 
     await changePasswordAtomically({

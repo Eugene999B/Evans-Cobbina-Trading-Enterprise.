@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {Link,Navigate,useNavigate} from "react-router";
+import {Link,Navigate,useNavigate,useLocation} from "react-router";
 import {browserSupportsWebAuthn,startAuthentication} from "@simplewebauthn/browser";
 import axios from "./api/axiosClient";
 import {useAuth} from "./context/AuthContext";
@@ -8,7 +8,7 @@ import StaffTurnstile from "./components/StaffTurnstile";
 const API="/auth/passwordless";
 const messages={branch:"Select your branch",identify:"Identify your account",identity:"Confirm your identity",sms:"Verify your phone",setup:"Connect your authenticator",authenticator:"Enter your access code",backup:"Keep your recovery codes"};
 export default function EvansLogin(){
- const auth=useAuth(),navigate=useNavigate();
+ const auth=useAuth(),navigate=useNavigate(),location=useLocation();
  const [invite]=useState(()=>new URLSearchParams(window.location.hash.slice(1)).get("invite")||"");
  const [branch,setBranch]=useState(()=>new URLSearchParams(window.location.hash.slice(1)).get("branch")||"");
  const [branches,setBranches]=useState([]),[mode,setMode]=useState(null),[step,setStep]=useState("branch");
@@ -28,11 +28,12 @@ export default function EvansLogin(){
   if(step==="backup"&&saved&&pending)finish(pending);
  })}
  async function passkey(){return request(async()=>{const {data}=await axios.post(API+"/passkeys/discover/options",{workspace_code:"spare_parts",branch_id:Number(branch),...(mode.turnstile_site_key?{turnstile_token:captcha}:{})});const response=await startAuthentication({optionsJSON:data.options});const result=await axios.post(API+"/passkeys/discover/verify",{grant:data.grant,response});finish(result.data);})}
- if(auth.isLoggedIn&&step!=="backup")return <Navigate to="/workspace" replace/>;
+ if(auth.isLoggedIn&&step!=="backup")return <Navigate to={auth.mustChangePassword?"/change-password":"/workspace"} replace/>;
  const branchName=branches.find(b=>String(b.id||b.branch_id)===branch)?.name||branches.find(b=>String(b.id||b.branch_id)===branch)?.branch_name;
  const valid=mode&&!busy&&!blocked&&(step==="branch"?Boolean(branchName):step==="identify"?(Boolean(invite||identifier.trim())&&(mode.pilot||Boolean(password))&&(!mode.turnstile_site_key||captcha)):step==="identity"?Boolean(password):step==="backup"?saved:backup&&step==="authenticator"?code.trim().length>=10:/^\d{6}$/.test(code));
  return <main className="ev-login"><aside className="ev-login-story"><div className="ev-login-story-image" aria-hidden="true"/><div className="ev-login-story-shade" aria-hidden="true"/><div className="ev-login-story-top"><Link to="/" className="ev-login-official"><img src="/images/business/evans-official-logo.webp" alt="Evans Cobbina Trading Enterprise"/></Link><span className="ev-portal-tag"><Lock/> Staff portal</span></div><div className="ev-login-story-copy"><p className="ev-kicker"><span/> Evans Trade & Stock</p><h1>Good work<br/>starts <em>here.</em></h1><p>Your branch. Your responsibilities. One place to manage the day's trading operations.</p><div className="ev-login-locations"><Pin/><span>Takyikrom</span><i/><span>Besease</span></div></div><Link to="/" className="ev-back"><Arrow direction="left"/> Return to company website</Link></aside><section className="ev-login-content"><div className="ev-login-form"><div className="ev-mobile-login-brand"><Brand/><Link to="/" aria-label="Return to homepage"><Arrow direction="left"/></Link></div><div className="ev-login-progress" aria-label="Sign-in progress"><span className={step==="branch"?"active":"complete"} aria-current={step==="branch"?"step":undefined}><b>1</b> Branch</span><span className={step==="identify"?"active":step==="branch"?"":"complete"} aria-current={step==="identify"?"step":undefined}><b>2</b> Account</span>{mode?.pilot!==false&&<span className={["identity","sms","setup","authenticator","backup"].includes(step)?"active":""} aria-current={["identity","sms","setup","authenticator","backup"].includes(step)?"step":undefined}><b>3</b> Verification</span>}</div><div className="ev-login-heading"><p className="ev-kicker">Employee sign-in</p><h2>{messages[step]}</h2><p className="ev-muted">{step==="branch"?"Choose the location where you will work today.":step==="identify"?"Use your assigned staff credentials.":step==="backup"?"Save these private, one-time codes before entering your workspace.":"Complete the security check to protect your account."}</p></div>
  {branchName&&step!=="branch"&&<div className="ev-selected"><span><Pin/> Your branch</span><strong>{branchName}</strong></div>}
+ {location.state?.passwordChanged&&<p className="ev-login-success" role="status">Password changed successfully. Sign in with your new password.</p>}
  {error&&<div className="ev-error" role="alert">{error}{!mode&&<button type="button" onClick={load}>Retry connection</button>}{blocked&&<button type="button" onClick={restart}>Restart sign-in</button>}</div>}
  <form onSubmit={proceed}>
  {step==="branch"&&<div className="ev-branch-options">{branches.map(b=>{const id=String(b.id||b.branch_id);return <label key={id} className={branch===id?"chosen":""}><span className="ev-choice-icon"><Pin/></span><span className="ev-choice-text"><strong>{b.name||b.branch_name}</strong><small>Trading branch</small></span><input name="branch" type="radio" value={id} checked={branch===id} onChange={()=>setBranch(id)} /></label>})}{!branches.length&&<p role="status">{mode?"No trading branches are currently available.":"Connecting to branch directory…"}</p>}</div>}

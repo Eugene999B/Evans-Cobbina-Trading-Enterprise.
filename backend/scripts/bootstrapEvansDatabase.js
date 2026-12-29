@@ -8,6 +8,7 @@ const storage = require("../services/objectStorageService");
 const { executeSqlScript } = require("./sqlScriptRunner");
 const { auditProductionSchemaReadiness } = require("../services/productionSchemaReadinessService");
 const { pool } = require("../config/db");
+const { provisionFirstAdmin } = require("./evansFirstAdmin");
 
 const project = "19f299f3-2987-4a59-9548-48b99e7a269d";
 const expectedDb = "evans_business";
@@ -107,7 +108,7 @@ async function main() {
     if(!present)await c.query("CREATE TABLE evans_bootstrap_progress (filename VARCHAR(255) PRIMARY KEY, completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const [completed]=await c.query("SELECT filename FROM evans_bootstrap_progress");
     const done=new Set(completed.map(x=>x.filename));
-    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await configureVerification(c);await verifyStorage();return;}
+    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await configureVerification(c);await verifyStorage();await provisionFirstAdmin(c);return;}
     // Resuming an incomplete bootstrap is allowed only while the new business DB contains no user records.
     const [[{users}]]=await c.query("SELECT COUNT(*) AS users FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'");
     if(users){const [[row]]=await c.query("SELECT COUNT(*) AS n FROM users");if(row.n>0)throw Error("Refusing to replay bootstrap with existing users.");}
@@ -126,6 +127,7 @@ async function main() {
     console.log("Evans baseline passed strict schema readiness; "+audit.checked_tables.length+" tables checked.");
     await configureTrade(c);await configureVerification(c);
     await verifyStorage();
+    await provisionFirstAdmin(c);
   } finally { try{await c.query("SELECT RELEASE_LOCK('evans_initial_schema_v1')");}catch{} await c.end(); }
 }
 main().catch(error=>{console.error("Evans schema bootstrap stopped:",error.message);process.exitCode=1;}).finally(()=>pool.end().catch(()=>{}));

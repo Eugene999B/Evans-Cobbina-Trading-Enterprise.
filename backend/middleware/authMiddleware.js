@@ -15,6 +15,13 @@ const { isOriginalSystemAdministrator } = require("../security/systemAdminIdenti
 const { installProductCostPrivacy, restrictedProductCostRoute } = require("../security/productCostPrivacy");
 
 const tableColumnCache = new Map();
+// A temporary-password session can only inspect its own profile, rotate the
+// password or sign out. Exact path and method matching prevents bypasses.
+function passwordChangeOnlyRoute(req){
+ const path=String(req.originalUrl||"").split("?")[0].replace(/\/$/,"");
+ return (req.method==="GET"&&path==="/api/auth/me")||
+   (req.method==="POST"&&["/api/auth/change-password","/api/auth/logout"].includes(path));
+}
 
 async function hasColumn(tableName, columnName) {
   const cacheKey = `${tableName}.${columnName}`;
@@ -49,6 +56,7 @@ async function loadUserSecurityState(userId) {
   const hasPrimaryWorkspace = await hasColumn("users", "primary_workspace_code");
   const hasCategoryStatus = await hasColumn("users", "category_assignment_status");
   const hasCategoryConflict = await hasColumn("users", "category_conflict_reason");
+  const hasMustChangePassword = await hasColumn("users", "must_change_password");
 
   const [rows] = await pool.query(
     `SELECT
@@ -56,6 +64,7 @@ async function loadUserSecurityState(userId) {
        username,
        role,
        ${hasActive ? "is_active" : "TRUE AS is_active"},
+       ${hasMustChangePassword ? "must_change_password" : "0 AS must_change_password"},
        ${hasTokenVersion ? "token_version" : "0 AS token_version"},
        ${hasPrimaryWorkspace ? "primary_workspace_code" : "NULL AS primary_workspace_code"},
        ${hasCategoryStatus ? "category_assignment_status" : "'assigned' AS category_assignment_status"},
@@ -190,8 +199,12 @@ async function requireAuth(req, res, next) {
       category_conflict_reason: state.category_conflict_reason || null,
       is_original_system_administrator: isOriginalSystemAdministrator({ ...decoded, ...state }),
       token_version: currentTokenVersion,
+      must_change_password: Number(state.must_change_password||0)===1,
       session_id: sessionState.session.session_id,
     };
+    if(process.env.EVANS_RAILWAY_ONLY==="true" && req.user.must_change_password && !passwordChangeOnlyRoute(req)) {
+      return res.status(403).json({status:"error",code:"PASSWORD_CHANGE_REQUIRED",message:"Change your temporary password before accessing Evans Trade & Stock."});
+    }
     req.user.effective_permissions = await resolveEffectivePermissions(req.user);
     installProductCostPrivacy(req, res);
     if (restrictedProductCostRoute(req)) {
@@ -219,6 +232,7 @@ async function requireAuth(req, res, next) {
 
 module.exports = {
   loadUserSecurityState,
+  passwordChangeOnlyRoute,
   requireAuth,
   requiresExportStoreContext,
 };

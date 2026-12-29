@@ -32,7 +32,7 @@ const pages=[
 ];
 const Security=lazy(()=>import("./pages/StaffAccountSecurityPage"));
 const Dashboard=lazy(()=>import("./pages/DashboardPage"));
-const ChangePassword=lazy(()=>import("./pages/ChangePasswordPage"));
+const ChangePassword=lazy(()=>import("./EvansPasswordChange"));
 function Safe({children}){return <PageErrorBoundary><Suspense fallback={<p className="ev-loading" role="status">Loading your trading workspace…</p>}>{children}</Suspense></PageErrorBoundary>}
 const groups=[
  ["Trading",["new-sale","sales-history","returns","debts","customer-statement"]],
@@ -45,7 +45,8 @@ function Shell(){
  useEffect(()=>setMenu(false),[location.pathname]);
  if(auth.loading)return <p className="ev-loading" role="status">Restoring your session…</p>;
  if(!auth.isLoggedIn||auth.workspaceCode!=="spare_parts"||!auth.branchId)return <Navigate to="/login" replace/>;
- if(auth.mustChangePassword&&!["/account-security","/change-password"].includes(location.pathname))return <Navigate to="/account-security" replace/>;
+ if(auth.mustChangePassword&&location.pathname!=="/change-password")return <Navigate to="/change-password" replace/>;
+ if(location.pathname==="/change-password")return <Safe><Outlet/></Safe>;
  const visible=pages.filter(p=>p[2]?.includes(auth.role)||(!p[2]&&auth.hasPermission(p[4])));
  const current=pages.find(p=>"/"+p[0]===location.pathname)?.[1]||(location.pathname==="/account-security"?"Account security":location.pathname==="/change-password"?"Change password":"Overview");
  const displayName=auth.user?.full_name||auth.user?.username||"Staff";
