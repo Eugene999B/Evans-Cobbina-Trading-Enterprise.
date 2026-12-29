@@ -22,6 +22,6 @@ function verifyStaffInvitation(token,{id,phone,version,now=Date.now(),env=proces
  return safeEqualHex(p.signature,signature(p.id,p.expires,phone,version,env));
 }
 function invitationUrl(token,branchId,workspace="spare_parts"){
- return "https://work.chalin03.com/login#invite="+encodeURIComponent(token)+"&branch="+encodeURIComponent(String(branchId||""))+(workspace==="spare_parts"?"":"&workspace="+encodeURIComponent(workspace));
+ return (process.env.EVANS_RAILWAY_ONLY==="true"?new URL(process.env.FRONTEND_URL).origin:"https://work.chalin03.com")+"/login#invite="+encodeURIComponent(token)+"&branch="+encodeURIComponent(String(branchId||""))+(workspace==="spare_parts"?"":"&workspace="+encodeURIComponent(workspace));
 }
 module.exports={INVITATION_TTL_SECONDS,payloadOf,issueStaffInvitation,verifyStaffInvitation,invitationUrl};

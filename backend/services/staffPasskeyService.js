@@ -10,7 +10,7 @@ const {writeAuditEvent}=require("./auditTrailService");
 const {digestChallenge}=require("./staffPasswordlessCrypto");
 const {issueStaffSession}=require("./staffCookieSession");
 const {tableExists}=require("./passkeySchemaService");
-const ORIGINS=new Set(["https://work.chalin03.com","https://staff.chalin03.com"]);
+const ORIGINS=new Set(process.env.EVANS_RAILWAY_ONLY==="true"?[process.env.FRONTEND_URL].filter(Boolean):["https://work.chalin03.com","https://staff.chalin03.com"]);
 const REGISTER="staff_v2_register",LOGIN="staff_v2_login",DISCOVER="staff_v2_discover";
 const {verifyStaffTurnstile}=require("./staffTurnstile");
 function relyingParty(origin){
@@ -59,7 +59,8 @@ function accountPortalHandles(u){
 }
 async function accountPortalKeys(db,u){
  const portals=accountPortalHandles(u);
- const [rows]=await db.query("SELECT id,webauthn_user_id,display_name,device_type,backed_up,created_at,last_used_at FROM user_passkeys WHERE user_id=? AND (BINARY webauthn_user_id=BINARY ? OR BINARY webauthn_user_id=BINARY ?) AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 20",[u.id,...portals.map(p=>p.handle)]);
+ if(!portals.length)return [];
+ const [rows]=await db.query("SELECT id,webauthn_user_id,display_name,device_type,backed_up,created_at,last_used_at FROM user_passkeys WHERE user_id=? AND ("+portals.map(()=> "BINARY webauthn_user_id=BINARY ?").join(" OR ")+") AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 20",[u.id,...portals.map(p=>p.handle)]);
  return rows.map(({webauthn_user_id,...key})=>({...key,portal:portals.find(p=>p.handle===webauthn_user_id)?.origin}));
 }
 async function newGrant(db,purpose,id,challenge,context){
@@ -111,7 +112,7 @@ function mountStaffPasskeys(router,{challengeRow,digest,sessionFor,tooManyCodeFa
    if(!await liveRotationRow(db,req.user))throw fault("SESSION_CHANGED","Sign in again before adding a passkey.");
    const handle=userHandle(u.id,u.token_version,rp.rpID),existing=await keys(db,u.id,handle);
    if(existing.length>=10)throw fault("PASSKEY_LIMIT","Remove an old passkey before adding another.",409);
-   const options=await webauthn.generateRegistrationOptions({rpName:"CHALIN03",rpID:rp.rpID,userID:Buffer.from(handle,"base64url"),userName:u.username,userDisplayName:u.full_name||u.username,attestationType:"none",timeout:120000,excludeCredentials:existing.map(k=>({id:k.credential_id})),authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"required",userVerification:"required"}});
+   const options=await webauthn.generateRegistrationOptions({rpName:process.env.EVANS_RAILWAY_ONLY==="true"?"Evans Cobbina":"CHALIN03",rpID:rp.rpID,userID:Buffer.from(handle,"base64url"),userName:u.username,userDisplayName:u.full_name||u.username,attestationType:"none",timeout:120000,excludeCredentials:existing.map(k=>({id:k.credential_id})),authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"required",userVerification:"required"}});
    const grant=await newGrant(db,REGISTER,u.id,options.challenge,{origin:rp.origin,session:req.user.session_id,version:Number(u.token_version||0),handle});
    return {options,grant};
   });

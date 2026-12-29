@@ -1,15 +1,16 @@
 "use strict";
 const crypto=require("node:crypto");
-const STAFF_ORIGINS=new Set(["https://work.chalin03.com","https://staff.chalin03.com"]);
+const EVANS=process.env.EVANS_RAILWAY_ONLY==="true";
+const STAFF_ORIGINS=new Set(EVANS?[process.env.FRONTEND_URL].filter(Boolean):["https://work.chalin03.com","https://staff.chalin03.com"]);
 const API_HOST="api.chalin03.com";
-const COOKIE="__Host-chalin03-staff-session";
+const COOKIE=EVANS?"__Host-evans-staff-session":"__Host-chalin03-staff-session";
 const PORTAL_COOKIE="__Host-chalin03-reporting-session";
 function cookieName(req){return req.headers?.origin==="https://staff.chalin03.com"?PORTAL_COOKIE:COOKIE;}
 const MARKER="c03-cookie-v1.";
 const MAX_SECONDS=8*60*60;
 const JWT_PATTERN=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 function enabled(env=process.env){return env.STAFF_COOKIE_SESSIONS_ENABLED==="true";}
-function staffRequest(req){return STAFF_ORIGINS.has(req.headers?.origin)&&String(req.headers?.host||"").toLowerCase()===API_HOST;}
+function staffRequest(req){return STAFF_ORIGINS.has(req.headers?.origin)&&(EVANS?/^[a-z0-9-]+\.railway\.internal(?::[0-9]+)?$/i.test(String(req.headers?.host||"")):String(req.headers?.host||"").toLowerCase()===API_HOST);}
 function markerFor(jwt){return MARKER+crypto.createHash("sha256").update("CHALIN03-cookie-session-v1:"+jwt).digest("hex");}
 function equal(a,b){const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y);}
 function getCookie(raw,name){

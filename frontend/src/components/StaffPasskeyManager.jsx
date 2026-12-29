@@ -6,7 +6,7 @@ import axiosClient from "../api/axiosClient";
 import "../styles/staffPasskey.css";
 
 const API="/auth/passwordless/passkeys";
-const official=()=>["work.chalin03.com","staff.chalin03.com"].includes(window.location.hostname)&&window.isSecureContext;
+const official=()=>window.location.hostname==="evans-frontend-production.up.railway.app"&&window.isSecureContext;
 const suggestedName=()=>{
  const ua=navigator.userAgent||"";
  if(/iPhone/i.test(ua))return "iPhone";

@@ -10,7 +10,7 @@ import "../styles/groupOperationsLogin.css";
 import "../styles/loginPasswordlessClassic.css";
 
 const API = "/auth/passwordless";
-const HOME = { spare_parts: "/", mining: "/mining", equipment_hire: "/equipment-hire-operations" };
+const HOME = { spare_parts: "/workspace", mining: "/mining", equipment_hire: "/equipment-hire-operations" };
 
 function saveBackupPicture(codes) {
   const canvas = document.createElement("canvas");
@@ -19,7 +19,7 @@ function saveBackupPicture(codes) {
   if (!ctx) throw new Error("Image saving is unavailable on this device.");
   ctx.fillStyle = "#f6f7fa"; ctx.fillRect(0, 0, 1080, 1120);
   ctx.fillStyle = "#0c2343"; ctx.fillRect(0, 0, 1080, 176);
-  ctx.fillStyle = "#fff"; ctx.font = "800 48px system-ui"; ctx.fillText("CHALIN 03", 60, 78);
+  ctx.fillStyle = "#fff"; ctx.font = "800 48px system-ui"; ctx.fillText("EVANS COBBINA", 60, 78);
   ctx.font = "25px system-ui"; ctx.fillText("Private one-time backup codes", 60, 135);
   ctx.fillStyle = "#1e4064"; ctx.font = "23px system-ui";
   ctx.fillText("Keep this picture private. Each recovery code works once.", 60, 240);
@@ -32,7 +32,7 @@ function saveBackupPicture(codes) {
   ctx.fillText("Do not share your codes or save this picture to a shared folder.", 60, 1030);
   const a = document.createElement("a");
   a.href = canvas.toDataURL("image/png");
-  a.download = "CHALIN03-private-backup-codes.png";
+  a.download = "Evans-private-backup-codes.png";
   document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -143,8 +143,8 @@ export default function StaffAccountSecurityPage() {
       <section className="gate4__shell">
         <header className="gate4__topbar">
           <div className="gate4__brand"><div className="gate4__logo">
-            <img src="/chalin03-logo.png" width="48" height="48" alt="" /></div>
-            <div><small>Chalin 03 Company Limited</small><strong>Business Operating System</strong></div>
+            <img src="/evans-mark.svg" width="48" height="48" alt="" /></div>
+            <div><small>Evans Cobbina Trading Enterprise</small><strong>Business Operating System</strong></div>
           </div>
           <div className="gate4__status"><span className="gate4__version">{APP_RELEASE_LABEL}</span>
             <span className="gate4__online"><i /> Online</span></div>

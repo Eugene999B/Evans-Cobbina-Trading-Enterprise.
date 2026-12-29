@@ -57,6 +57,29 @@ async function verifyStorage() {
   } finally { if (uploaded) await storage.deleteObject(key); }
   console.log("Evans Railway object storage write, read and cleanup verified.");
 }
+async function configureTrade(c) {
+  const version="evans_trade_branches_v1";
+  const [[existing]]=await c.query("SELECT COUNT(*) AS n FROM evans_bootstrap_progress WHERE filename=?",[version]);
+  if(existing.n) return;
+  await c.beginTransaction();
+  try {
+    const [branches]=await c.query("SELECT id,code,branch_code,name FROM branches FOR UPDATE");
+    if(branches.some(b=>!["TAKYIKROM","BESEASE"].includes(String(b.code).toUpperCase()))) throw Error("Unexpected existing branch; refusing destructive changes.");
+    const [units]=await c.query("SELECT id FROM business_units WHERE code='spare_parts' FOR UPDATE");
+    if(units.length!==1)throw Error("Evans trading unit is missing.");
+    await c.query("UPDATE business_units SET name='Evans Trade & Stock', description='Trading, inventory and branch operations', is_enabled=1 WHERE code='spare_parts'");
+    await c.query("UPDATE business_units SET is_enabled=0 WHERE code<>'spare_parts'");
+    for(const name of ["Takyikrom","Besease"]){
+      const code=name.toUpperCase();
+      await c.query("INSERT INTO branches (code,branch_code,name,location,is_active) VALUES (?,?,?,?,1) ON DUPLICATE KEY UPDATE name=VALUES(name),is_active=1",[code,code,name,name]);
+      await c.query("INSERT INTO business_locations (business_unit_id, code, name, location_type, address,is_active) VALUES (?,?,?,'store',?,1) ON DUPLICATE KEY UPDATE name=VALUES(name),is_active=1",[units[0].id,code,name,name]);
+    }
+    await c.query("INSERT INTO evans_bootstrap_progress(filename) VALUES (?)",[version]);
+    await c.commit();
+    console.log("Evans Trade & Stock: Takyikrom and Besease configured; other business units disabled.");
+  } catch(error) { await c.rollback(); throw error; }
+}
+
 async function main() {
   assertTarget();
   const c=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:expectedDb,ssl:{rejectUnauthorized:false},multipleStatements:true});
@@ -71,7 +94,7 @@ async function main() {
     if(!present)await c.query("CREATE TABLE evans_bootstrap_progress (filename VARCHAR(255) PRIMARY KEY, completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const [completed]=await c.query("SELECT filename FROM evans_bootstrap_progress");
     const done=new Set(completed.map(x=>x.filename));
-    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await verifyStorage();return;}
+    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await verifyStorage();return;}
     // Resuming an incomplete bootstrap is allowed only while the new business DB contains no user records.
     const [[{users}]]=await c.query("SELECT COUNT(*) AS users FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'");
     if(users){const [[row]]=await c.query("SELECT COUNT(*) AS n FROM users");if(row.n>0)throw Error("Refusing to replay bootstrap with existing users.");}
@@ -88,6 +111,7 @@ async function main() {
     if(audit.errors.length)throw Error(audit.errors.join("; "));
     await c.query("INSERT INTO evans_bootstrap_progress(filename) VALUES (?)",[marker]);
     console.log("Evans baseline passed strict schema readiness; "+audit.checked_tables.length+" tables checked.");
+    await configureTrade(c);
     await verifyStorage();
   } finally { try{await c.query("SELECT RELEASE_LOCK('evans_initial_schema_v1')");}catch{} await c.end(); }
 }

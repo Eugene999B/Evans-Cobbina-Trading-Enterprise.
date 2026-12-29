@@ -706,8 +706,8 @@ export default function DashboardPage() {
           <div style={{ ...styles.heroTop, ...mobileHeroTop }}>
             <div style={{ ...styles.brandCluster, ...mobileBrandCluster }}>
               <img
-                src="/chalin03-logo.png"
-                alt="Chalin 03 Logo"
+                src="/evans-mark.svg"
+                alt="Evans Cobbina logo"
                 style={{ ...styles.heroLogo, ...mobileHeroLogo }}
               />
 

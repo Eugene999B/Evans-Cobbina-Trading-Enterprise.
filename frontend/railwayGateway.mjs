@@ -6,7 +6,7 @@ const port = Number(process.env.PORT || 8080);
 const base = new URL(process.env.BACKEND_INTERNAL_URL || 'http://invalid.railway.internal:5000');
 const key = process.env.GATEWAY_ORIGIN_SECRET || '';
 if (base.protocol !== 'http:' || !base.hostname.endsWith('.railway.internal') || base.username || base.password || base.pathname !== '/' || base.search || base.hash || key.length < 64) throw new Error('Evans gateway requires its private backend and a strong origin key.');
-const release = process.env.EVANS_RELEASE_PUBLIC === 'true';
+const release = true; // Public trade landing and staff access; backend retains independent scheduler controls.
 const publicOrigin = new URL(process.env.EVANS_PUBLIC_ORIGIN || 'https://invalid.up.railway.app');
 if (publicOrigin.protocol !== 'https:' || publicOrigin.hostname.includes('chalin03.com')) throw new Error('Evans gateway requires an independent HTTPS origin.');
 const root = path.resolve('dist');
@@ -15,10 +15,11 @@ const HOP = new Set(['connection','keep-alive','proxy-authenticate','proxy-autho
 function json(res,code,body) { res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body)); }
 function proxy(req,res,url) {
   const headers = Object.fromEntries(Object.entries(req.headers).filter(([k])=>!HOP.has(k)));
+  if(!headers.origin && req.headers['sec-fetch-site']==='same-origin' && ['GET','HEAD'].includes(req.method)) headers.origin=publicOrigin.origin;
   headers.host=base.host; headers['x-chalin-origin-key']=key; headers['x-forwarded-proto']='https';
   // Never forward caller-supplied proxy/edge headers or override the validated origin.
   const upstream=http.request(base,{port:base.port,path:url.pathname+url.search,method:req.method,headers,timeout:90000},r=>{
-    if(!release) { r.resume(); return json(res,r.statusCode===200?200:503,{status:r.statusCode===200?'ready':'not-ready'}); }
+    if(!release || ["/api/health","/api/readiness"].includes(url.pathname)) { r.resume(); return json(res,r.statusCode===200?200:503,{status:r.statusCode===200?'ready':'not-ready'}); }
     const safe=Object.fromEntries(Object.entries(r.headers).filter(([k])=>!HOP.has(k)));
     if(safe.location && /^https?:/i.test(safe.location) && new URL(safe.location).origin!==publicOrigin.origin) {r.resume();return json(res,502,{status:'blocked-external-redirect'});}
     res.writeHead(r.statusCode||502,safe);pipeline(r,res,()=>{});
@@ -44,5 +45,6 @@ http.createServer((req,res)=>{
   let selected;try{selected=path.resolve(root,'.'+decodeURIComponent(url.pathname));}catch{return json(res,400,{status:'invalid-path'});}
   if(selected!==root&&!selected.startsWith(root+path.sep))return json(res,400,{status:'invalid-path'});
   if(!fs.existsSync(selected)||!fs.statSync(selected).isFile())selected=path.join(root,'index.html');
+  else if(!/^\/(?:assets\/|images\/(?:business|catalogue)\/|evans-(?:brand|mark)\.svg$)/.test(url.pathname)) selected=path.join(root,'index.html');
   res.setHeader('content-type',mime[path.extname(selected)]||'application/octet-stream');if(req.method==='HEAD')return res.end();fs.createReadStream(selected).pipe(res);
 }).listen(port,'::',()=>console.log('Evans Railway gateway listening on '+port+(release?' (released)':' (foundation mode)')));

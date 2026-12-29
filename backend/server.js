@@ -206,6 +206,7 @@ const bodyLimit = process.env.API_BODY_LIMIT || "10mb";
 app.use(express.json({ limit: bodyLimit }));
 app.use(express.urlencoded({ extended: true, limit: bodyLimit }));
 app.use(safeErrorResponseMiddleware);
+if (process.env.EVANS_RAILWAY_ONLY === "true") app.use("/api", require("./middleware/evansTradeBoundary").evansTradeBoundary);
 
 app.get("/", (req, res) => {
   res.json({
@@ -321,6 +322,7 @@ app.use("/api", systemRoutes);
 app.use("/api/auth", blockLegacySignInWhenEnforced);
 app.use("/api/auth", authRoutes);
 // Pilot is OFF by default and never changes current password authentication.
+if (process.env.EVANS_RAILWAY_ONLY === "true" && process.env.STAFF_PASSWORDLESS_PILOT !== "true") app.get("/api/auth/passwordless/mode", (req,res)=>res.json({pilot:false,enforced:false}));
 if (process.env.STAFF_PASSWORDLESS_PILOT === "true") {
   app.use("/api/auth/passwordless", loginLimiter, staffPasswordlessRoutes);
   app.use("/api/auth/passwordless/google", loginLimiter, staffGoogleLinkRoutes);

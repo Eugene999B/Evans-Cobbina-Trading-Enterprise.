@@ -1,7 +1,7 @@
 // Credentials are only sent to the exact configured API origin. This also
 // accommodates development without trusting an arbitrary absolute URL.
-const STAFF_ORIGINS=new Set(["https://work.chalin03.com","https://staff.chalin03.com"]);
-const API_ORIGIN="https://api.chalin03.com";
+const STAFF_ORIGINS=new Set(["https://evans-frontend-production.up.railway.app"]);
+const API_ORIGIN="https://evans-frontend-production.up.railway.app";
 export function staffCookieCredentials(target,pageOrigin=globalThis.location?.origin){
  try{return STAFF_ORIGINS.has(pageOrigin)&&new URL(target,pageOrigin).origin===API_ORIGIN;}catch{return false;}
 }

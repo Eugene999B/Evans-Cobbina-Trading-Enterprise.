@@ -52,7 +52,7 @@ function matchedCounter(secret,code,time=Date.now()){
 }
 function newAuthenticator(username){
  const secret=generateTotpSecret();
- return {secret,uri:buildOtpAuthUri({secret,username,issuer:"CHALIN03"})};
+ return {secret,uri:buildOtpAuthUri({secret,username,issuer:process.env.EVANS_RAILWAY_ONLY==="true"?"Evans Cobbina":"CHALIN03"})};
 }
 function newBackupCodes(userId,env=process.env){
  return generateRecoveryCodes(10).map(code=>({code,digest:recoveryDigest(userId,code,env)}));

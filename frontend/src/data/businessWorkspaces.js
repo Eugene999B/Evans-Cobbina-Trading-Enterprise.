@@ -1,15 +1,15 @@
 export const businessWorkspaces = [
   {
     code: "spare_parts",
-    name: "Spare Parts",
-    shortName: "Spare Parts",
+    name: "Evans Trade & Stock",
+    shortName: "Trade & Stock",
     icon: "🧰",
     route: "/login",
-    openRoute: "/",
+    openRoute: "/workspace",
     requiresBranch: true,
-    loginContextTitle: "Choose Spare Parts Store",
+    loginContextTitle: "Choose your trading branch",
     loginContextMessage:
-      "Select Main Store or Second Store. These stores belong only to the Spare Parts business.",
+      "Select Takyikrom or Besease.",
     status: "Live",
     statusTone: "live",
     description:

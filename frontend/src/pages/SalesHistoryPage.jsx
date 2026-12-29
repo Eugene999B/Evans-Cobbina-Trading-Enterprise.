@@ -814,7 +814,7 @@ export default function SalesHistoryPage() {
 
             <div class="policy">${policyText}</div>
 
-            <div class="powered">Powered by Chalin 03 System</div>
+            <div class="powered">Evans Cobbina Trading Enterprise</div>
           </div>
 
           <script>

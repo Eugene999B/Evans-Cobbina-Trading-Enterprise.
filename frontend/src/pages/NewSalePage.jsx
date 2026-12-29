@@ -486,46 +486,6 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
   }, [branchId]);
 
   useEffect(() => {
-    let active = true;
-
-    async function loadInstallmentDefaults() {
-      try {
-        const response = await axiosClient.get("/installments/settings");
-        const value = response.data.settings || {};
-
-        if (!active || !value) return;
-
-        setInstallmentApprovalRequired(Boolean(value.require_manager_approval));
-
-        setInstallmentPlan((current) => ({
-          ...current,
-          frequency: value.default_frequency || current.frequency,
-          installment_count:
-            Number(value.default_installment_count || 0) ||
-            current.installment_count,
-          grace_days:
-            Number(value.default_grace_days ?? current.grace_days) ||
-            0,
-          delivery_policy:
-            value.default_delivery_policy || current.delivery_policy,
-          late_charge_type:
-            value.late_charge_type || current.late_charge_type,
-          late_charge_value:
-            Number(value.late_charge_value ?? current.late_charge_value) || 0,
-        }));
-      } catch {
-        // Installment defaults are optional while the page is used for ordinary sales.
-      }
-    }
-
-    loadInstallmentDefaults();
-
-    return () => {
-      active = false;
-    };
-  }, [branchId]);
-
-  useEffect(() => {
     function checkScreenSize() {
       setIsMobile(window.innerWidth <= 760);
     }
@@ -812,7 +772,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
       !cleanCustomerName &&
       !cleanCustomerPhone
     ) {
-      setError("Customer name or phone is required for credit, mixed or installment sales.");
+      setError("Customer name or phone is required for credit or mixed-payment sales.");
       return;
     }
 
@@ -1324,7 +1284,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
             <div class="policy">${escapeHtml(policyText)}</div>
 
-            <div class="powered">Powered by Chalin 03 System</div>
+            <div class="powered">Evans Cobbina Trading Enterprise</div>
           </div>
 
           <script>
@@ -1661,7 +1621,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
                   <p style={styles.eyebrowDark}>Step 2</p>
                   <h2 style={styles.panelTitle}>Customer & Payment</h2>
                   <p style={styles.panelSubtitle}>
-                    Credit, mixed and installment sales require customer details.
+                    Credit and mixed-payment sales require customer details.
                   </p>
                 </div>
               </div>
@@ -1779,7 +1739,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
               <label>Payment Type</label>
               <div style={styles.paymentTypeGrid}>
-                {["cash", "momo", "bank", "credit", "mixed", "installment"].map((method) => (
+                {["cash", "momo", "bank", "credit", "mixed"].map((method) => (
                   <button
                     key={method}
                     type="button"
@@ -1872,260 +1832,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
                 </div>
               )}
 
-              {paymentType === "installment" ? (
-                <div
-                  style={{
-                    marginTop: "16px",
-                    padding: "16px",
-                    borderRadius: "14px",
-                    border: "1px solid #d6c084",
-                    background: "#fffaf0",
-                    display: "grid",
-                    gap: "10px",
-                  }}
-                >
-                  <div>
-                    <strong>Installment Agreement</strong>
-                    <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "13px" }}>
-                      The amount paid now becomes the deposit. The remaining balance is divided into a controlled payment schedule.
-                    </p>
-                  </div>
 
-                  {installmentApprovalRequired ? (
-                    <div
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: "10px",
-                        background: "#fff4d6",
-                        border: "1px solid #e7bd55",
-                        color: "#713f12",
-                        fontWeight: 700,
-                      }}
-                    >
-                      Manager approval is required before any deposit is collected.
-                      Leave all payment channels at zero, save the agreement, then
-                      collect the first payment from Installment Sales after approval.
-                    </div>
-                  ) : null}
-
-                  <label>Payment Frequency</label>
-                  <select
-                    value={installmentPlan.frequency}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        frequency: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="weekly">Weekly</option>
-                    <option value="fortnightly">Every Two Weeks</option>
-                    <option value="monthly">Monthly</option>
-                    <option value="custom">Custom Dates</option>
-                  </select>
-
-                  <label>Number of Payments</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="120"
-                    value={installmentPlan.installment_count}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        installment_count: event.target.value,
-                      }))
-                    }
-                  />
-
-                  {installmentPlan.frequency === "custom" ? (
-                    <>
-                      <label>Custom Due Dates</label>
-                      <textarea
-                        rows="4"
-                        value={installmentPlan.custom_due_dates_text}
-                        onChange={(event) =>
-                          setInstallmentPlan((current) => ({
-                            ...current,
-                            custom_due_dates_text: event.target.value,
-                          }))
-                        }
-                        placeholder={"2026-08-01, 2026-08-15, 2026-09-01"}
-                      />
-                      <small>
-                        Enter one YYYY-MM-DD date per payment, separated by commas or new lines.
-                      </small>
-                    </>
-                  ) : null}
-
-                  <label>First Payment Date</label>
-                  <input
-                    type="date"
-                    value={installmentPlan.first_due_date}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        first_due_date: event.target.value,
-                      }))
-                    }
-                  />
-
-                  <label>Grace Days</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="60"
-                    value={installmentPlan.grace_days}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        grace_days: event.target.value,
-                      }))
-                    }
-                  />
-
-                  <label>Item Delivery Policy</label>
-                  <select
-                    value={installmentPlan.delivery_policy}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        delivery_policy: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="immediate">Deliver immediately</option>
-                    <option value="after_full_payment">
-                      Reserve now, deliver after full payment
-                    </option>
-                  </select>
-
-                  <label>Late Charge Policy</label>
-                  <select
-                    value={installmentPlan.late_charge_type}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        late_charge_type: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="none">No late charge</option>
-                    <option value="fixed">Fixed amount after grace period</option>
-                    <option value="percentage">Percentage after grace period</option>
-                  </select>
-
-                  {installmentPlan.late_charge_type !== "none" ? (
-                    <>
-                      <label>
-                        Late Charge{" "}
-                        {installmentPlan.late_charge_type === "percentage"
-                          ? "Percentage"
-                          : "Amount"}
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={installmentPlan.late_charge_value}
-                        onChange={(event) =>
-                          setInstallmentPlan((current) => ({
-                            ...current,
-                            late_charge_value: event.target.value,
-                          }))
-                        }
-                      />
-                    </>
-                  ) : null}
-
-                  <label>Guarantor Name (Optional)</label>
-                  <input
-                    value={installmentPlan.guarantor_name}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        guarantor_name: event.target.value,
-                      }))
-                    }
-                    placeholder="Guarantor or reference person"
-                  />
-
-                  <label>Guarantor Phone (Optional)</label>
-                  <input
-                    value={installmentPlan.guarantor_phone}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        guarantor_phone: event.target.value,
-                      }))
-                    }
-                    placeholder="0240000000"
-                  />
-
-                  <label>Agreement Notes</label>
-                  <textarea
-                    value={installmentPlan.notes}
-                    onChange={(event) =>
-                      setInstallmentPlan((current) => ({
-                        ...current,
-                        notes: event.target.value,
-                      }))
-                    }
-                    rows="3"
-                    placeholder="Special terms, collector instructions or customer notes"
-                  />
-
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: "10px",
-                      fontWeight: 700,
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={installmentPlan.terms_accepted}
-                      onChange={(event) =>
-                        setInstallmentPlan((current) => ({
-                          ...current,
-                          terms_accepted: event.target.checked,
-                        }))
-                      }
-                      style={{ width: "18px", height: "18px", marginTop: "2px" }}
-                    />
-                    Customer has reviewed and accepted the installment payment and delivery terms.
-                  </label>
-
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
-                      gap: "10px",
-                      padding: "12px",
-                      borderRadius: "10px",
-                      background: "#fff",
-                    }}
-                  >
-                    <span>Deposit</span>
-                    <strong style={{ textAlign: "right" }}>
-                      GHS {formatMoney(liveAppliedPayment)}
-                    </strong>
-                    <span>Financed Balance</span>
-                    <strong style={{ textAlign: "right" }}>
-                      GHS {formatMoney(expectedBalance)}
-                    </strong>
-                    <span>Estimated Payment</span>
-                    <strong style={{ textAlign: "right" }}>
-                      GHS{" "}
-                      {formatMoney(
-                        expectedBalance /
-                          Math.max(Number(installmentPlan.installment_count || 1), 1)
-                      )}
-                    </strong>
-                  </div>
-                </div>
-              ) : null}
             </div>
 
             <div style={styles.totalPanel}>

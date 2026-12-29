@@ -44,14 +44,7 @@ function resolveApiBaseUrl({
 } = {}) {
   const normalizedHostname = normalizeHost(hostname);
 
-  // Production uses the official Chalin 03 API hostname directly. This avoids
-  // the Cloudflare same-origin Pages proxy becoming a second failure point while
-  // keeping Railway's API host/origin protections authoritative.
-  if (OFFICIAL_FRONTEND_HOSTS.has(normalizedHostname)) {
-    return "https://api.chalin03.com/api";
-  }
-
-  return normalizeApiBaseUrl(configured || developmentFallback);
+  return normalizeApiBaseUrl(configured || (normalizedHostname && !["localhost","127.0.0.1"].includes(normalizedHostname) ? "/api" : developmentFallback));
 }
 
 const API_BASE_URL = resolveApiBaseUrl();
