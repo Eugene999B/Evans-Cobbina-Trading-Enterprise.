@@ -506,7 +506,7 @@ function buildClosingSmsMessage({
   const branchCode = summary.branch?.code || "STORE";
 
   return [
-    `CHALIN03 Daily Closing ${closingDate}`,
+    `EVANS Daily Closing ${closingDate}`,
     `${branchName} (${branchCode})`,
     `Sales GHS ${toMoney(summary.sales_total).toFixed(2)}`,
     `Received at sale GHS ${toMoney(summary.sales_received).toFixed(2)}`,
@@ -1322,8 +1322,8 @@ function createDailyClosingWorkbook(reportData) {
   } = reportData;
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Chalin 03 Group Operations Platform";
-  workbook.company = "Chalin 03 Company Limited";
+  workbook.creator = "Evans Trade & Stock";
+  workbook.company = "Evans Cobbina Trading Enterprise";
   workbook.created = new Date();
 
   const summarySheet = workbook.addWorksheet("Executive Summary", {
@@ -1348,7 +1348,7 @@ function createDailyClosingWorkbook(reportData) {
   styleWorkbookTitle(
     summarySheet,
     "A1:E1",
-    "CHALIN 03 COMPANY LIMITED - DAILY CLOSING REPORT"
+    "EVANS COBBINA TRADING ENTERPRISE - DAILY CLOSING REPORT"
   );
   summarySheet.mergeCells("A2:E2");
   summarySheet.getCell("A2").value = `${summary.branch.code} - ${summary.branch.name}`;
@@ -2002,7 +2002,7 @@ function createDailyClosingWorkbook(reportData) {
 
   [summarySheet, groupedSheet, collectionsSheet, expensesSheet, returnsSheet, exceptionsSheet, riskSheet, revisionSheet].forEach((sheet) => {
     sheet.properties.defaultRowHeight = 18;
-    sheet.headerFooter.oddFooter = "Chalin 03 Daily Closing | Page &P of &N";
+    sheet.headerFooter.oddFooter = "Evans Daily Closing | Page &P of &N";
   });
 
   return workbook;
@@ -2021,7 +2021,7 @@ function drawPdfHeader(doc, reportData) {
     .font("Helvetica-Bold")
     .fontSize(17)
     .fillColor("#0B1F35")
-    .text("CHALIN 03 COMPANY LIMITED", { align: "center" });
+    .text("EVANS COBBINA TRADING ENTERPRISE", { align: "center" });
   doc
     .font("Helvetica-Bold")
     .fontSize(11)
@@ -2111,8 +2111,8 @@ function createDailyClosingPdf(reportData, res) {
     margin: 30,
     bufferPages: true,
     info: {
-      Title: `Chalin 03 Daily Closing - ${summary.branch.code} - ${summary.closing_date}`,
-      Author: "Chalin 03 Group Operations Platform",
+      Title: `Evans Daily Closing - ${summary.branch.code} - ${summary.closing_date}`,
+      Author: "Evans Trade & Stock",
       Subject: "Daily closing, grouped sales and reconciliation report",
     },
   });
@@ -2408,7 +2408,7 @@ function createDailyClosingPdf(reportData, res) {
     const originalBottomMargin = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
     doc.font("Helvetica").fontSize(7).fillColor("#64748B").text(
-      `Chalin 03 Daily Closing | ${summary.branch.code} | ${summary.closing_date} | Page ${index + 1} of ${pageRange.count}`,
+      `Evans Daily Closing | ${summary.branch.code} | ${summary.closing_date} | Page ${index + 1} of ${pageRange.count}`,
       doc.page.margins.left,
       doc.page.height - 18,
       {
@@ -2424,7 +2424,8 @@ function createDailyClosingPdf(reportData, res) {
     doc.page.margins.bottom = originalBottomMargin;
   }
 
-  doc.end();
+  require("../services/evansDocumentProof").pdfSeal(doc);
+    doc.end();
 }
 
 
@@ -2655,7 +2656,7 @@ function createDailyClosingWordHtml(reportData) {
       xmlns="http://www.w3.org/TR/REC-html40">
 <head>
 <meta charset="utf-8">
-<title>Chalin 03 Daily Closing ${escapeHtml(summary.closing_date)}</title>
+<title>Evans Daily Closing ${escapeHtml(summary.closing_date)}</title>
 <!--[if gte mso 9]>
 <xml>
   <w:WordDocument>
@@ -2709,7 +2710,7 @@ function createDailyClosingWordHtml(reportData) {
 </head>
 <body>
 <div class="Section1">
-  <h1>CHALIN 03 COMPANY LIMITED</h1>
+  <h1>EVANS COBBINA TRADING ENTERPRISE</h1>
   <p class="subtitle"><b>ADVANCED DAILY CLOSING REPORT</b></p>
   <p class="subtitle">${escapeHtml(summary.branch.code)} — ${escapeHtml(summary.branch.name)}</p>
   <p class="subtitle">${escapeHtml(summary.branch.location || null)}</p>
@@ -2906,7 +2907,7 @@ router.get(
       );
       const workbook = createDailyClosingWorkbook(reportData);
       const branchCode = safeFilePart(reportData.summary.branch.code, "store");
-      const filename = `Chalin03-Daily-Closing-${branchCode}-${closingDate}.xlsx`;
+      const filename = `Evans-Daily-Closing-${branchCode}-${closingDate}.xlsx`;
 
       res.setHeader(
         "Content-Type",
@@ -2917,6 +2918,7 @@ router.get(
         `attachment; filename="${filename}"`
       );
 
+      require("../services/evansDocumentProof").workbookSeal(workbook);
       await workbook.xlsx.write(res);
       return res.end();
     } catch (error) {
@@ -2958,7 +2960,7 @@ router.get(
         req.query
       );
       const branchCode = safeFilePart(reportData.summary.branch.code, "store");
-      const filename = `Chalin03-Daily-Closing-${branchCode}-${closingDate}.pdf`;
+      const filename = `Evans-Daily-Closing-${branchCode}-${closingDate}.pdf`;
 
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader(
@@ -3013,7 +3015,7 @@ router.get(
         req.query
       );
       const branchCode = safeFilePart(reportData.summary.branch.code, "store");
-      const filename = `Chalin03-Daily-Closing-${branchCode}-${closingDate}.docx`;
+      const filename = `Evans-Daily-Closing-${branchCode}-${closingDate}.docx`;
       const {buildLegacyReportDocx,sendDocx}=require("../services/printReadyReportDocx");
       return sendDocx(res,filename,buildLegacyReportDocx(createDailyClosingWordHtml(reportData)));
     } catch (error) {

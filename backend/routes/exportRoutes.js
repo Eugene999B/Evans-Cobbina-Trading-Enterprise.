@@ -178,7 +178,7 @@ function styleWorksheet(worksheet) {
   worksheet.getRow(1).fill = {
     type: "pattern",
     pattern: "solid",
-    fgColor: { argb: "FF071529" },
+    fgColor: { argb: "FF171717" },
   };
 
   worksheet.getRow(1).alignment = {
@@ -583,7 +583,7 @@ function styleProfessionalHeader(row) {
   row.fill = {
     type: "pattern",
     pattern: "solid",
-    fgColor: { argb: "FF071529" },
+    fgColor: { argb: "FF171717" },
   };
   row.alignment = {
     vertical: "middle",
@@ -626,7 +626,7 @@ function applyDataSheetPresentation(worksheet, meta, analysis, baseName) {
     worksheet.mergeCells(4, 1, 4, lastColumn);
     worksheet.mergeCells(5, 1, 5, lastColumn);
 
-    worksheet.getCell(1, 1).value = "CHALIN 03 COMPANY LIMITED";
+    worksheet.getCell(1, 1).value = "EVANS COBBINA TRADING ENTERPRISE";
     worksheet.getCell(2, 1).value = meta.reportTitle;
     worksheet.getCell(3, 1).value = `${meta.branch.code} - ${meta.branch.name}${
       meta.branch.location ? ` | ${meta.branch.location}` : ""
@@ -642,7 +642,7 @@ function applyDataSheetPresentation(worksheet, meta, analysis, baseName) {
     worksheet.getCell(1, 1).fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: "FF071529" },
+      fgColor: { argb: "FF171717" },
     };
     worksheet.getCell(1, 1).alignment = {
       horizontal: "center",
@@ -653,7 +653,7 @@ function applyDataSheetPresentation(worksheet, meta, analysis, baseName) {
     worksheet.getCell(2, 1).font = {
       bold: true,
       size: 14,
-      color: { argb: "FF173B68" },
+      color: { argb: "FF805300" },
     };
     worksheet.getCell(2, 1).alignment = { horizontal: "center" };
     worksheet.getRow(2).height = 20;
@@ -668,7 +668,7 @@ function applyDataSheetPresentation(worksheet, meta, analysis, baseName) {
     worksheet.getCell(4, 1).font = {
       bold: true,
       size: 13,
-      color: { argb: "FF071529" },
+      color: { argb: "FF171717" },
     };
     worksheet.getCell(4, 1).fill = {
       type: "pattern",
@@ -681,8 +681,8 @@ function applyDataSheetPresentation(worksheet, meta, analysis, baseName) {
       wrapText: true,
     };
     worksheet.getCell(4, 1).border = {
-      top: { style: "medium", color: { argb: "FF071529" } },
-      bottom: { style: "medium", color: { argb: "FF071529" } },
+      top: { style: "medium", color: { argb: "FF171717" } },
+      bottom: { style: "medium", color: { argb: "FF171717" } },
     };
     worksheet.getRow(4).height = 20;
 
@@ -853,7 +853,7 @@ function applyDataSheetPresentation(worksheet, meta, analysis, baseName) {
   }
 
   if(baseName==="products"&&worksheet.name==="Products"){
-    const navy="FF173B68";
+    const navy="FF805300";
     for(let i=1;i<=headerRowIndex;i++)worksheet.getRow(i).eachCell({includeEmpty:false},cell=>{cell.font={...cell.font,name:"Calibri"};});
     worksheet.getRow(1).height=18;worksheet.getRow(2).height=20;worksheet.getRow(3).height=15;worksheet.getRow(4).height=17;worksheet.getRow(5).height=4;worksheet.getRow(6).height=3;
     worksheet.getCell(1,1).font={name:"Calibri",bold:true,size:10,color:{argb:"FFFFFFFF"}};
@@ -891,7 +891,7 @@ function applyDataSheetPresentation(worksheet, meta, analysis, baseName) {
 
   worksheet.headerFooter.oddHeader = baseName==="products"?"":`&C&B${meta.periodBanner}`;
   worksheet.headerFooter.oddFooter =
-    `&LChalin 03 - ${meta.branch.code}&C${meta.reportTitle}&RPage &P of &N`;
+    `&LEvans - ${meta.branch.code}&C${meta.reportTitle}&RPage &P of &N`;
 }
 
 function addExecutiveSummarySheet(workbook, meta, analysis) {
@@ -911,8 +911,8 @@ function addExecutiveSummarySheet(workbook, meta, analysis) {
      if(opts.border)a.border={bottom:{style:"thin",color:{argb:"FFA9BAC8"}}};
      return a;
     };
-    cell(1,1,6,"CHALIN 03 COMPANY LIMITED",{bg:"FF102C45",color:"FFFFFFFF",bold:true,size:12});summary.getRow(1).height=24;
-    cell(2,1,6,meta.reportTitle,{bold:true,size:19,color:"FF102C45"});summary.getRow(2).height=28;
+    cell(1,1,6,"EVANS COBBINA TRADING ENTERPRISE",{bg:"FF25221C",color:"FFFFFFFF",bold:true,size:12});summary.getRow(1).height=24;
+    cell(2,1,6,meta.reportTitle,{bold:true,size:19,color:"FF25221C"});summary.getRow(2).height=28;
     cell(3,1,6,meta.branch.code+" - "+meta.branch.name+"  |  "+meta.periodBanner,{bg:"FFEAF1F7",color:"FF284A61",size:10,bold:true});summary.getRow(3).height=23;
     const metrics=inventoryMetrics(productRegister),kpis=metrics.slice(0,4);
     for(let i=0;i<kpis.length;i++){const [label,value]=kpis[i],row=5+Math.floor(i/2)*3,col=i%2?4:1;
@@ -921,7 +921,7 @@ function addExecutiveSummarySheet(workbook, meta, analysis) {
       summary.getRow(row).height=20;summary.getRow(row+1).height=36;summary.getRow(row+2).height=6;
     }
     let cursor=12;
-    cell(cursor++,1,6,"INVENTORY VALUATION  |  GHS",{bg:"FF173B68",color:"FFFFFFFF",bold:true,size:11});
+    cell(cursor++,1,6,"INVENTORY VALUATION  |  GHS",{bg:"FF805300",color:"FFFFFFFF",bold:true,size:11});
     for(const [label,value] of metrics.slice(4)){
       const isMoney=/GHS/.test(label);cell(cursor,1,4,label,{bg:cursor%2?"FFF5F8FA":"FFFFFFFF",bold:true,border:true});
       cell(cursor,5,6,value,{bg:cursor%2?"FFF5F8FA":"FFFFFFFF",bold:true,size:isMoney?14:10,align:"right",format:isMoney?'#,##0.00;[Red](#,##0.00);0.00':'#,##0',border:true});
@@ -929,22 +929,22 @@ function addExecutiveSummarySheet(workbook, meta, analysis) {
     }
     cell(cursor++,1,6,"Valuation uses evidenced prices only. Selling value is not realised revenue or profit.",{color:"FF526779",size:9});
     summary.getRow(cursor-1).height=28;
-    cell(cursor++,1,6,"WORKSHEETS",{bg:"FF173B68",color:"FFFFFFFF",bold:true});
+    cell(cursor++,1,6,"WORKSHEETS",{bg:"FF805300",color:"FFFFFFFF",bold:true});
     for(const sheet of analysis){const label=cell(cursor,1,4,{text:sheet.name,hyperlink:"#'"+sheet.name.replace(/'/g,"''")+"'!A1"},{color:"FF0F6B67",bold:true,border:true});
       cell(cursor,5,6,sheet.recordCount,{align:"right",format:"#,##0",border:true});summary.getRow(cursor++).height=18;}
     cell(cursor,1,6,"Print the Products worksheet for the full item register; choose Entire Workbook only when supporting sheets are required.",{color:"FF526779",size:9});summary.getRow(cursor).height=29;
     summary.pageSetup={orientation:"portrait",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,printArea:"A1:F"+cursor};
     summary.views=[{state:"frozen",ySplit:3}];
-    summary.headerFooter.oddFooter="&LCHALIN03&CInventory summary&RPage &P of &N";
+    summary.headerFooter.oddFooter="&LEVANS&CInventory summary&RPage &P of &N";
     return;
   }
   summary.columns=[{key:"label",width:43},{key:"value",width:25},{key:"notes",width:47}];
-  const navy="FF173B68",ink="FF20364B",light="FFF2F5F8";
+  const navy="FF805300",ink="FF20364B",light="FFF2F5F8";
   const fill=color=>({type:"pattern",pattern:"solid",fgColor:{argb:color}});
   const band=(row,text,color=navy,size=11)=>{summary.mergeCells(row,1,row,3);const c=summary.getCell(row,1);c.value=text;c.font={name:"Calibri",bold:true,size,color:{argb:"FFFFFFFF"}};c.fill=fill(color);c.alignment={vertical:"middle",wrapText:true};summary.getRow(row).height=size>13?26:20;};
-  band(1,"CHALIN 03 COMPANY LIMITED","FF071529",14);
+  band(1,"EVANS COBBINA TRADING ENTERPRISE","FF171717",14);
   summary.mergeCells("A2:C2");summary.getCell("A2").value=meta.reportTitle;summary.getCell("A2").font={name:"Calibri",bold:true,size:16,color:{argb:navy}};summary.getRow(2).height=24;
-  summary.mergeCells("A3:C3");summary.getCell("A3").value=meta.periodBanner;summary.getCell("A3").font={bold:true,size:10,color:{argb:"FF071529"}};summary.getCell("A3").fill={type:"pattern",pattern:"solid",fgColor: { argb: "FFE6B91E" }};summary.getCell("A3").alignment={wrapText:true,vertical:"middle"};summary.getRow(3).height=21;
+  summary.mergeCells("A3:C3");summary.getCell("A3").value=meta.periodBanner;summary.getCell("A3").font={bold:true,size:10,color:{argb:"FF171717"}};summary.getCell("A3").fill={type:"pattern",pattern:"solid",fgColor: { argb: "FFE6B91E" }};summary.getCell("A3").alignment={wrapText:true,vertical:"middle"};summary.getRow(3).height=21;
   let cursor=4;
   const line=(label,value,note="",i=cursor)=>{
     const r=summary.getRow(cursor++);r.values=[label,value,note];r.height=17;
@@ -962,7 +962,7 @@ function addExecutiveSummarySheet(workbook, meta, analysis) {
   summary.mergeCells(cursor,1,cursor,3);const note=summary.getCell(cursor,1);note.value="Print only the worksheet required, or the whole workbook for supporting records.";note.font={size:9,italic:true,color:{argb:"FF475569"}};note.alignment={wrapText:true,vertical:"middle"};summary.getRow(cursor).height=30;
   summary.views=[{state:"frozen",ySplit:3}];
   summary.pageSetup={orientation:"landscape",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,printArea:"A1:C"+cursor};
-  summary.headerFooter.oddFooter="&LChalin 03 - "+meta.branch.code+"&C"+meta.reportTitle+"&RPage &P of &N";
+  summary.headerFooter.oddFooter="&LEvans - "+meta.branch.code+"&C"+meta.reportTitle+"&RPage &P of &N";
 }
 
 function prepareProfessionalWorkbook(workbook, meta, analysis, baseName) {
@@ -977,13 +977,13 @@ function prepareProfessionalWorkbook(workbook, meta, analysis, baseName) {
     applyDataSheetPresentation(worksheet, meta, sheetAnalysis, baseName);
   });
 
-  workbook.creator = "Chalin 03 Group Operations Platform";
+  workbook.creator = "Evans Trade & Stock";
   workbook.lastModifiedBy = meta.generatedBy;
-  workbook.company = "Chalin 03 Company Limited";
+  workbook.company = "Evans Cobbina Trading Enterprise";
   workbook.subject = meta.reportTitle;
   workbook.title = `${meta.reportTitle} - ${meta.branch.code}`;
   workbook.description = `${meta.reportTitle} for ${meta.branch.code} - ${meta.branch.name}`;
-  workbook.keywords = "Chalin 03, export, business report";
+  workbook.keywords = "Evans, export, business report";
   workbook.modified = new Date();
 }
 
@@ -1010,18 +1010,18 @@ function printableAnalysis(analysis){
 }
 function drawPdfDocumentHeader(doc,meta,sectionTitle){
  const left=doc.page.margins.left,width=doc.page.width-left-doc.page.margins.right;
- doc.rect(left,doc.y,width,4).fill("#173B68");
+ doc.rect(left,doc.y,width,4).fill("#805300");
  doc.y+=10;
- doc.fillColor("#173B68").font("Helvetica-Bold").fontSize(11).text("CHALIN 03 COMPANY LIMITED",{width});
+ doc.fillColor("#805300").font("Helvetica-Bold").fontSize(11).text("EVANS COBBINA TRADING ENTERPRISE",{width});
  doc.fontSize(17).text(pdfSafeText(sectionTitle),{width});
  doc.font("Helvetica").fontSize(9).fillColor("#526779").text(pdfSafeText(meta.branch.code+" - "+meta.branch.name+" | "+(meta.branch.location||"")),{width});
- doc.font("Helvetica-Bold").fontSize(9).fillColor("#173B68").text(pdfSafeText(meta.periodBanner),{width});
+ doc.font("Helvetica-Bold").fontSize(9).fillColor("#805300").text(pdfSafeText(meta.periodBanner),{width});
  doc.moveDown(.4);
 }
 function sendProfessionalPdf(res,analysis,meta,filename){
  const {drawPrintTable}=require("../services/printReadyPdfTable");
  const print=printableAnalysis(analysis),landscape=print.some(sheet=>sheet.columnCount>5);
- const doc=new PDFDocument({size:"A4",layout:landscape?"landscape":"portrait",margins:{top:28,bottom:30,left:26,right:26},bufferPages:true,info:{Title:meta.reportTitle,Author:"CHALIN03"}});
+ const doc=new PDFDocument({size:"A4",layout:landscape?"landscape":"portrait",margins:{top:28,bottom:30,left:26,right:26},bufferPages:true,info:{Title:meta.reportTitle,Author:"EVANS"}});
  res.setHeader("Content-Type","application/pdf");
  res.setHeader("Content-Disposition",'attachment; filename="'+filename+'"');
  doc.pipe(res);
@@ -1042,7 +1042,7 @@ function sendProfessionalPdf(res,analysis,meta,filename){
   for(const [index,ids] of bands.entries()){
    const name=sheet.name+(bands.length>1?" — columns "+(index+1)+"/"+bands.length:"");
    if(doc.y>doc.page.height-doc.page.margins.bottom-65)doc.addPage();
-   doc.font("Helvetica-Bold").fontSize(12).fillColor("#173B68").text(pdfSafeText(name)+" ("+sheet.recordCount+" records)");
+   doc.font("Helvetica-Bold").fontSize(12).fillColor("#805300").text(pdfSafeText(name)+" ("+sheet.recordCount+" records)");
    doc.moveDown(.15);
    const headers=ids.map(i=>pdfSafeText(sheet.headers[i]));
    drawPrintTable(doc,{headers,records:sheet.rows.map(row=>ids.map(i=>pdfSafeText(display(row[i],sheet.headers[i])))),weights:headers.map(columnWeight),aligns:ids.map(i=>sheet.rows.some(row=>typeof row[i]==="number")?"right":"left"),fontSize:9,headerFontSize:8.6,sectionLabel:pdfSafeText(name)});
@@ -1052,10 +1052,11 @@ function sendProfessionalPdf(res,analysis,meta,filename){
  const range=doc.bufferedPageRange();
  for(let i=0;i<range.count;i++){
   doc.switchToPage(i);const bottom=doc.page.margins.bottom;doc.page.margins.bottom=0;
-  doc.font("Helvetica").fontSize(7).fillColor("#64748b").text("CHALIN03 | "+pdfSafeText(meta.branch.code)+" | Page "+(i+1)+" of "+range.count,26,doc.page.height-17,{width,align:"right",lineBreak:false});
+  doc.font("Helvetica").fontSize(7).fillColor("#64748b").text("EVANS | "+pdfSafeText(meta.branch.code)+" | Page "+(i+1)+" of "+range.count,26,doc.page.height-17,{width,align:"right",lineBreak:false});
   doc.page.margins.bottom=bottom;
  }
- doc.end();
+ require("../services/evansDocumentProof").pdfSeal(doc);
+    doc.end();
 }
 
 function sendProfessionalWord(res, analysis, meta, filename) {
@@ -1081,7 +1082,8 @@ async function sendWorkbook(res, workbook, filename) {
 
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
 
-  await workbook.xlsx.write(res);
+  require("../services/evansDocumentProof").workbookSeal(workbook);
+      await workbook.xlsx.write(res);
   res.end();
 }
 
@@ -1117,7 +1119,7 @@ async function sendStoreWorkbook(req, res, workbook, baseName) {
       res,
       analysis,
       meta,
-      `chalin03-${safeBranch}-${safeBase}${periodFilename}.pdf`
+      `evans-${safeBranch}-${safeBase}${periodFilename}.pdf`
     );
   }
 
@@ -1126,7 +1128,7 @@ async function sendStoreWorkbook(req, res, workbook, baseName) {
       res,
       analysis,
       meta,
-      `chalin03-${safeBranch}-${safeBase}${periodFilename}.docx`
+      `evans-${safeBranch}-${safeBase}${periodFilename}.docx`
     );
   }
 
@@ -1135,7 +1137,7 @@ async function sendStoreWorkbook(req, res, workbook, baseName) {
   return sendWorkbook(
     res,
     workbook,
-    `chalin03-${safeBranch}-${safeBase}${periodFilename}.xlsx`
+    `evans-${safeBranch}-${safeBase}${periodFilename}.xlsx`
   );
 }
 
@@ -1177,7 +1179,7 @@ router.get(
       const products=excluded?allProducts.filter(p=>!isEngineOrMotorbike(p)):allProducts;
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const worksheet = workbook.addWorksheet("Products");
@@ -1285,7 +1287,7 @@ router.get(
       );
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const worksheet = workbook.addWorksheet("Low Stock / Restock List");
@@ -1435,7 +1437,7 @@ router.get(
       );
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const worksheet = workbook.addWorksheet("Stock Adjustments");
@@ -1590,7 +1592,7 @@ router.get(
       );
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const worksheet = workbook.addWorksheet("Debt Payments");
@@ -1727,8 +1729,8 @@ router.get(
       );
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 Group Operations Platform";
-      workbook.company = "Chalin 03 Company Limited";
+      workbook.creator = "Evans Trade & Stock";
+      workbook.company = "Evans Cobbina Trading Enterprise";
       workbook.created = new Date();
 
       const money = (value) => {
@@ -1845,7 +1847,7 @@ router.get(
           },
         };
         sheet.headerFooter.oddFooter =
-          `Chalin 03 Daily Closings | &D &T | Page &P of &N`;
+          `Evans Daily Closings | &D &T | Page &P of &N`;
       };
 
       const firstClosing = closings[0] || {};
@@ -1909,7 +1911,7 @@ router.get(
       styleTitle(
         summarySheet,
         "A1:F1",
-        "CHALIN 03 COMPANY LIMITED - DAILY CLOSING PERIOD REPORT"
+        "EVANS COBBINA TRADING ENTERPRISE - DAILY CLOSING PERIOD REPORT"
       );
       summarySheet.mergeCells("A2:F2");
       summarySheet.getCell("A2").value = `${branchCode} - ${branchName}`;
@@ -2464,7 +2466,7 @@ router.get(
         sales[0]?.customer_phone || debts[0]?.customer_phone || phone;
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const summaryWorksheet = workbook.addWorksheet("Customer Summary");
@@ -2696,7 +2698,7 @@ router.get(
       );
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
       const safe = escapeExcelText;
 
@@ -2958,7 +2960,7 @@ router.get(
       const sales=await enrichReceipts(pool,branchId,originalSales,{to});
       const periodReturns=await loadReturnRows(pool,branchId,{from,to});
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const worksheet = workbook.addWorksheet("Sales");
@@ -3171,7 +3173,7 @@ router.get(
       );
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const worksheet = workbook.addWorksheet("Debts");
@@ -3250,7 +3252,7 @@ router.get(
       );
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const worksheet = workbook.addWorksheet("Expenses");
@@ -3397,7 +3399,7 @@ router.get(
       }
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const worksheet = workbook.addWorksheet("Purchases");
@@ -3605,7 +3607,7 @@ router.get(
       );
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const summaryWorksheet = workbook.addWorksheet("Returns Summary");
@@ -3892,7 +3894,7 @@ router.get(
       }
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const transfersWorksheet = workbook.addWorksheet("Stock Transfers");
@@ -4541,7 +4543,7 @@ router.get(
       });
 
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Chalin 03 System";
+      workbook.creator = "Evans Trade & Stock";
       workbook.created = new Date();
 
       const ledgerWorksheet = workbook.addWorksheet("Stock Movement Ledger");

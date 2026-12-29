@@ -9,13 +9,13 @@ function run(value,{bold=false,color="20364B",size=10}={}){
  return '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+Math.round(size*2)+'"/></w:rPr>'+lines.map((line,i)=>(i?'<w:br/>':'')+'<w:t xml:space="preserve">'+xml(line)+'</w:t>').join("")+'</w:r>';
 }
 function paragraph(value,{heading=0,bold=false,align="left",keep=false,size,after=65,breakBefore=false,color}={}){
- return '<w:p><w:pPr>'+(heading?'<w:keepNext/><w:keepLines/><w:outlineLvl w:val="'+Math.max(0,heading-1)+'"/>':'')+(keep?'<w:keepNext/>':'')+(breakBefore?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="'+(heading===1?95:heading?65:0)+'" w:after="'+after+'" w:line="240" w:lineRule="auto"/><w:jc w:val="'+align+'"/></w:pPr>'+run(value,{bold:bold||heading>0,size:size||(heading===1?19:heading?13:10),color:color||(heading?"173B68":"20364B")})+'</w:p>';
+ return '<w:p><w:pPr>'+(heading?'<w:keepNext/><w:keepLines/><w:outlineLvl w:val="'+Math.max(0,heading-1)+'"/>':'')+(keep?'<w:keepNext/>':'')+(breakBefore?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="'+(heading===1?95:heading?65:0)+'" w:after="'+after+'" w:line="240" w:lineRule="auto"/><w:jc w:val="'+align+'"/></w:pPr>'+run(value,{bold:bold||heading>0,size:size||(heading===1?19:heading?13:10),color:color||(heading?"805300":"20364B")})+'</w:p>';
 }
 function sectionProperties(landscape,footer=true){
  const d=landscape?PAGE.landscape:PAGE.portrait;
  return '<w:sectPr>'+(footer?'<w:footerReference w:type="default" r:id="rIdPrintFooter"/>':'')+'<w:pgSz w:w="'+d.w+'" w:h="'+d.h+'"'+(landscape?' w:orient="landscape"':'')+'/><w:pgMar w:top="630" w:bottom="650" w:left="'+MARGIN+'" w:right="'+MARGIN+'" w:header="360" w:footer="360"/></w:sectPr>';
 }
-const footerXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="5" w:color="8797A8"/></w:pBdr><w:jc w:val="right"/></w:pPr>'+run("CHALIN03  |  Page ",{size:8,color:"526A7D"})+'<w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple>'+run(" of ",{size:8,color:"526A7D"})+'<w:fldSimple w:instr="NUMPAGES"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>';
+const footerXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="5" w:color="8797A8"/></w:pBdr><w:jc w:val="right"/></w:pPr>'+run("EVANS  |  Page ",{size:8,color:"526A7D"})+'<w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple>'+run(" of ",{size:8,color:"526A7D"})+'<w:fldSimple w:instr="NUMPAGES"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>';
 const footerRel='<Relationship Id="rIdPrintFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>';
 const footerType='<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>';
 function display(v,col={}){
@@ -43,7 +43,7 @@ function gridTable(rows,{landscape=false,weights,headerCount=1}={}){
   const cells=row.cells.map(c=>{
    const span=Math.min(totalCols-index,Math.max(1,c.span||1));if(span<1)return "";
    const cellW=widths.slice(index,index+span).reduce((a,b)=>a+b,0);index+=span;
-   const shade=header?"173B68":highlight?"E0EAF3":rowIndex%2?"F2F6F9":"FFFFFF";
+   const shade=header?"805300":highlight?"E0EAF3":rowIndex%2?"F2F6F9":"FFFFFF";
    return '<w:tc><w:tcPr><w:tcW w:w="'+cellW+'" w:type="dxa"/>'+(span>1?'<w:gridSpan w:val="'+span+'"/>':'')+'<w:shd w:val="clear" w:fill="'+shade+'"/><w:vAlign w:val="center"/></w:tcPr>'+
     '<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="'+(c.numeric?"right":"left")+'"/></w:pPr>'+run(c.value,{bold:header||highlight||c.bold,color:header?"FFFFFF":"20364B",size:fontSize})+'</w:p></w:tc>';
   });

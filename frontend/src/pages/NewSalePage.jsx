@@ -83,15 +83,15 @@ export default function NewSalePage() {
   const [sendingReceiptSms, setSendingReceiptSms] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  const businessName = "CHALIN 03 COMPANY LIMITED";
-  const businessAddress = "Dunkwa Police Barrier";
-  const businessPhone = "0249469080 / 0249995510";
+  const businessName = "EVANS COBBINA TRADING ENTERPRISE";
+  const businessAddress = "Ghana";
+  const businessPhone = "";
   const momoNumber = businessPhone;
   const receiptFooter = "Thank You For Coming";
   const policyText = "QUALITY PARTS. RELIABLE SERVICE. BUILT ON TRUST.";
 
   function getReceiptBusinessName(receiptData) {
-    return receiptData?.business_name || businessName;
+    return businessName;
   }
 
   function getReceiptBusinessAddress(receiptData) {
@@ -1024,289 +1024,20 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
     }
   }
 
-  function printReceipt() {
+  async function printReceipt(paper="thermal") {
     if (!receipt) return;
-
-    const receiptDiscount = Number(receipt.discount_amount || 0);
-    const receiptCustomerName = getReceiptCustomerName(receipt);
-    const receiptCustomerPhone = getReceiptCustomerPhone(receipt);
-    const receiptBusinessName = getReceiptBusinessName(receipt);
-    const receiptBusinessAddress = getReceiptBusinessAddress(receipt);
-    const receiptBusinessPhone = getReceiptBusinessPhone(receipt);
-    const receiptMomoNumber = getReceiptMomoNumber(receipt);
-    const receiptStoreCode = getReceiptStoreCode(receipt);
-    const receiptStoreName = getReceiptStoreName(receipt);
-
-    const itemsHtml = receipt.items
-      .map(
-        (item) => `
-          <tr>
-            <td class="item-name">${escapeHtml(
-              String(item.product_name || "").toUpperCase()
-            )}</td>
-            <td class="right">${formatMoney(item.unit_price)}</td>
-            <td class="right">${escapeHtml(item.quantity)}</td>
-            <td class="right">${formatMoney(item.line_total)}</td>
-          </tr>
-        `
-      )
-      .join("");
-
-    const receiptHtml = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Receipt ${escapeHtml(receipt.receipt_number)}</title>
-
-          <style>
-            @page {
-              size: 80mm auto;
-              margin: 4mm;
-            }
-
-            html,
-            body {
-              font-family: "Courier New", monospace;
-              margin: 0;
-              padding: 0;
-              color: #000;
-              background: #fff;
-            }
-
-            .receipt {
-              width: 72mm;
-              margin: 0 auto;
-              font-size: 12px;
-              font-weight: 700;
-            }
-
-            .center {
-              text-align: center;
-            }
-
-            h1 {
-              font-size: 15px;
-              margin: 0 0 6px;
-              text-align: center;
-              font-weight: 900;
-            }
-
-            p {
-              margin: 4px 0;
-            }
-
-            .dash {
-              border-top: 1px dashed #000;
-              margin: 8px 0;
-            }
-
-            .details-row {
-              display: grid;
-              grid-template-columns: 32mm 1fr;
-              gap: 4px;
-              margin: 4px 0;
-            }
-
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              font-size: 12px;
-            }
-
-            th,
-            td {
-              padding: 3px 0;
-              vertical-align: top;
-            }
-
-            th {
-              text-align: left;
-            }
-
-            .item-name {
-              width: 34mm;
-              word-break: break-word;
-            }
-
-            .right {
-              text-align: right;
-            }
-
-            .totals-row {
-              display: flex;
-              justify-content: space-between;
-              gap: 8px;
-              margin: 6px 0;
-            }
-
-            .big {
-              font-size: 13px;
-              font-weight: 900;
-            }
-
-            .footer {
-              text-align: center;
-              margin-top: 18px;
-              font-weight: 900;
-            }
-
-            .policy {
-              text-align: center;
-              font-style: italic;
-              margin-top: 10px;
-              font-weight: 900;
-            }
-
-            .powered {
-              margin-top: 12px;
-              text-align: center;
-              font-size: 9px;
-              font-weight: 500;
-            }
-          </style>
-        </head>
-
-        <body>
-          <div class="receipt">
-            <h1>${escapeHtml(receiptBusinessName)}</h1>
-
-            <div class="center">
-              <p>${escapeHtml(receiptBusinessAddress)}</p>
-              <p>Tel: ${escapeHtml(receiptBusinessPhone)}</p>
-              <p>MOMO #: ${escapeHtml(receiptMomoNumber)}</p>
-              <p>Store: ${escapeHtml(receiptStoreCode)} - ${escapeHtml(
-      receiptStoreName
-    )}</p>
-            </div>
-
-            <div class="dash"></div>
-
-            <div class="details-row">
-              <span>Customer :</span>
-              <span>${escapeHtml(receiptCustomerName)}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Phone :</span>
-              <span>${escapeHtml(receiptCustomerPhone)}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Date :</span>
-              <span>${escapeHtml(formatReceiptDate(receipt.created_at))}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Time :</span>
-              <span>${escapeHtml(formatReceiptTime(receipt.created_at))}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Receipt No.:</span>
-              <span>${escapeHtml(receipt.receipt_number)}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Payment :</span>
-              <span>${escapeHtml(
-                formatPaymentMethod(receipt.payment_type)
-              )}</span>
-            </div>
-
-            <div class="dash"></div>
-
-            <table>
-              <thead>
-                <tr>
-                  <th>Item Description</th>
-                  <th class="right">Px</th>
-                  <th class="right">Qty</th>
-                  <th class="right">Amt</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                ${itemsHtml}
-              </tbody>
-            </table>
-
-            <div class="dash"></div>
-
-            <div class="totals-row">
-              <span>Sub Total</span>
-              <span>${formatMoney(receipt.subtotal)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Discount</span>
-              <span>${formatMoney(receiptDiscount)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Vat</span>
-              <span>${formatMoney(receipt.tax_amount)}</span>
-            </div>
-
-            <div class="dash"></div>
-
-            <div class="totals-row big">
-              <span>Amount Due</span>
-              <span>${formatMoney(receipt.total)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Amount Tendered</span>
-              <span>${formatMoney(receipt.amount_tendered)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Amount Paid</span>
-              <span>${formatMoney(receipt.amount_paid)}</span>
-            </div>
-
-            <div class="totals-row ${Number(receipt.change_due || 0) > 0 ? "big" : ""}">
-              <span>Change Due</span>
-              <span>${formatMoney(receipt.change_due)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Balance Outstanding</span>
-              <span>${formatMoney(receipt.balance)}</span>
-            </div>
-
-            <div class="dash"></div>
-
-            <p>Served by&nbsp;&nbsp; ${escapeHtml(
-              receipt.staff?.full_name || "-"
-            )}</p>
-
-            <div class="footer">${escapeHtml(receiptFooter)}</div>
-
-            <div class="policy">${escapeHtml(policyText)}</div>
-
-            <div class="powered">Evans Cobbina Trading Enterprise</div>
-          </div>
-
-          <script>
-            window.onload = function () {
-              window.focus();
-              window.print();
-            };
-          </script>
-        </body>
-      </html>
-    `;
-
-    const printWindow = window.open("", "_blank", "width=420,height=700");
-
-    if (!printWindow) {
-      setError("Popup blocked. Please allow popups to print receipt.");
-      return;
-    }
-
-    printWindow.document.open();
-    printWindow.document.write(receiptHtml);
-    printWindow.document.close();
+    const id=receipt.sale_id||receipt.id;
+    const preview=window.open("","_blank");
+    if(!preview){setError("Allow pop-ups to open the printable receipt.");return;}
+    preview.document.title="Preparing official Evans receipt";
+    preview.document.body.textContent="Preparing your verified receipt…";
+    try {
+      const response=await axiosClient.get(`/receipts/sales/${id}/pdf?paper=${paper}`,{responseType:"blob"});
+      const url=URL.createObjectURL(new Blob([response.data],{type:"application/pdf"}));
+      preview.location.replace(url);
+      setTimeout(()=>URL.revokeObjectURL(url),300000);
+      setMessage("Official receipt opened. Use the PDF viewer’s Print command.");
+    }catch(error){preview.close();setError("Unable to open the verified receipt. Please try again.");}
   }
 
   const pageStyle = isMobile ? { ...styles.page, ...styles.pageMobile } : styles.page;
@@ -1884,10 +1615,10 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
         <section style={styles.receiptPanel}>
           <div style={styles.receiptPreview}>
             <div style={styles.receiptCenter}>
-              <h2>{getReceiptBusinessName(receipt)}</h2>
+              <img src="/images/business/evans-official-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:105,height:105,objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(receipt)}</h2>
               <p>{getReceiptBusinessAddress(receipt)}</p>
-              <p>Tel: {getReceiptBusinessPhone(receipt)}</p>
-              <p>MOMO #: {getReceiptMomoNumber(receipt)}</p>
+              {getReceiptBusinessPhone(receipt)&&<p>Tel: {getReceiptBusinessPhone(receipt)}</p>}
+
               <p>
                 Store: {getReceiptStoreCode(receipt)} —{" "}
                 {getReceiptStoreName(receipt)}
@@ -2018,9 +1749,10 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
             </div>
 
             <div style={{ ...styles.receiptActions, ...compactReceiptActions }}>
-              <button type="button" onClick={printReceipt}>
-                Print Receipt
+              <button type="button" onClick={()=>printReceipt("thermal")}>
+                Print thermal receipt
               </button>
+              <button type="button" onClick={()=>printReceipt("a4")}>Print A4 receipt</button>
 
               <button
                 type="button"

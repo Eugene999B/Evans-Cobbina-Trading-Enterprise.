@@ -94,8 +94,8 @@ async function createDefaultSettingsForBranch(branchId) {
   await ensureWorkerIdentitySchema();
   const branch = await getBranch(branchId);
 
-  const branchName = branch?.name || "Chalin 03 Store";
-  const branchLocation = branch?.location || "Dunkwa Police Barrier";
+  const branchName = branch?.name || "Evans Trading Branch";
+  const branchLocation = branch?.location || "Ghana";
   const branchCode = branch?.code || "CHL";
 
   const [result] = await pool.query(
@@ -116,10 +116,10 @@ async function createDefaultSettingsForBranch(branchId) {
     [
       branchId,
       branchName,
-      "Chalin 03 Company Limited",
+      "Evans Cobbina Trading Enterprise",
       branchLocation,
-      "0249469080 / 0249995510",
-      "0543421127",
+      null,
+      null,
       0,
       30,
       "18:00:00",

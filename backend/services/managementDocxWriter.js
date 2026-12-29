@@ -39,7 +39,7 @@ function picture(id,rId,alt){
     '<wp:extent cx="'+cx+'" cy="'+cy+'"/>'+
     '<wp:docPr id="'+id+'" name="Source-backed chart '+id+'" descr="'+esc(alt)+'"/>'+
     '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'+
-    '<pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="CHALIN03 report chart"/>'+
+    '<pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="EVANS report chart"/>'+
     '<pic:cNvPicPr/></pic:nvPicPr>'+
     '<pic:blipFill><a:blip r:embed="'+rId+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'+
     '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm>'+
@@ -52,11 +52,11 @@ const STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
 '<w:sz w:val="20"/><w:color w:val="23414B"/></w:rPr></w:rPrDefault></w:docDefaults>'+
 [
 ["Normal",19,"27434E",false,60],
-["ReportBrand",22,"0B6B64",true,50],
-["CoverTitle",36,"123A46",true,70],
+["ReportBrand",22,"805300",true,50],
+["CoverTitle",36,"171717",true,70],
 ["CoverSubtitle",20,"557983",false,75],
-["Title",26,"123A46",true,80],
-["Heading1",23,"174450",true,80],
+["Title",26,"171717",true,80],
+["Heading1",23,"805300",true,80],
 ["Heading2",20,"0F6C66",true,65],
 ["Micro",16,"557F82",true,45],
 ["BodyNote",18,"657C83",false,70]
@@ -75,6 +75,7 @@ function crc32(buffer){
   return (crc^0xffffffff)>>>0;
 }
 function zip(files){
+  if(files.some(f=>f.name==="word/document.xml"))files=require("./evansDocumentProof").docxSeal(files);
   const local=[],central=[];let offset=0;
   for(const {name,data} of files){
     const raw=Buffer.isBuffer(data)?data:Buffer.from(data,"utf8");
@@ -115,10 +116,10 @@ async function buildManagementDocx({
 }={}){
   const landscape=Boolean(reportBasisNote)||[columns,...sections.map(s=>s.columns||[])].some(c=>c.length>5);
   const body=[];
-  body.push(p("CHALIN03  |  SPARE PARTS", "ReportBrand"));
+  body.push(p("EVANS  |  SPARE PARTS", "ReportBrand"));
   body.push(p(title,"CoverTitle"));
   body.push(p(description||"A review of original store records.","CoverSubtitle"));
-  const meta=[["Store",branch||"Selected store"],["Period",period||"Current snapshot"],["Prepared by",generatedBy||"Authorised CHALIN03 user"],["Generated",generated||new Date().toISOString()],...metadata];
+  const meta=[["Store",branch||"Selected store"],["Period",period||"Current snapshot"],["Prepared by",generatedBy||"Authorised EVANS user"],["Generated",generated||new Date().toISOString()],...metadata];
   const pairs=[];for(let i=0;i<meta.length;i+=2){const a=meta[i],b=meta[i+1]||["",""];pairs.push({cells:[{value:a[0],bold:true},{value:a[1]},{value:b[0],bold:true},{value:b[1]}]});}
   body.push(print.gridTable(pairs,{landscape,weights:[1,2,1,2],headerCount:0}));
   if(dashboardCards.length)body.push(table([

@@ -170,7 +170,7 @@ function preparePrintWorksheet(sheet,continuations=[]){
   const total=Array.from({length:lastRow},(_,i)=>Number(sheet.findRow(i+1)?.height||sheet.properties.defaultRowHeight||15)).reduce((a,b)=>a+b,0);
   if(total<650)sheet.pageSetup.fitToHeight=1;
  }
- if(!sheet.headerFooter.oddFooter)sheet.headerFooter.oddFooter="&LCHALIN03&C"+String(sheet.name).replace(/&/g,"&&").slice(0,45)+"&RPage &P of &N";
+ if(!sheet.headerFooter.oddFooter)sheet.headerFooter.oddFooter="&LEVANS&C"+String(sheet.name).replace(/&/g,"&&").slice(0,45)+"&RPage &P of &N";
 }
 const CONTINUATION=Symbol("PRINT_TEXT_CONTINUATION");
 function splitText(text,max=400){

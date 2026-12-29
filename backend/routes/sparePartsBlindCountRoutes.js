@@ -323,7 +323,7 @@ router.get("/:id/export",async(req,res)=>{
    const rows=[["Product ID","Product","Category","Size","System quantity","Physical quantity","Difference","Evidence status","Printed quantity","Reference difference","Source","Page","Row"],
    ...a.lines.map(x=>[x.product_id,x.name,x.category,x.size,x.expected,x.actual,x.variance,x.evidence_status,x.printed_qty,x.reference_difference]),
    [],["Source evidence (all entries)"],...evidence.map(x=>[x.product_id,x.name,x.category,x.size,null,x.counted_qty,null,x.status,x.printed_qty,null,x.source,x.page,x.row]),[],["Products created after cutoff — current recorded quantity (not historical)"],...(context?.later_products||[]).map(x=>[x.product_id,x.name,x.category,x.size,x.quantity,null,null,"Created after cutoff"])];
-   res.setHeader("Content-Type","text/csv; charset=utf-8");res.setHeader("Content-Disposition",'attachment; filename="chalin03-stock-quantity-'+id+'.csv"');return res.send("\ufeff"+rows.map(row=>row.map(escapeCell).join(",")).join("\r\n"));
+   res.setHeader("Content-Type","text/csv; charset=utf-8");res.setHeader("Content-Disposition",'attachment; filename="evans-stock-quantity-'+id+'.csv"');return res.send(require("../services/evansDocumentProof").csvSeal("\ufeff"+rows.map(row=>row.map(escapeCell).join(",")).join("\r\n")));
   }
   const quantityFormat=quantityReportFormat(req.query.format);
   if(quantityFormat){

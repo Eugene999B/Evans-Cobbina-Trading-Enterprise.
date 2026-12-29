@@ -1,0 +1,81 @@
+"use strict";
+const crypto=require("node:crypto");
+const fs=require("node:fs");
+const path=require("node:path");
+const {AsyncLocalStorage}=require("node:async_hooks");
+const QRCode=require("qrcode");
+const {pool}=require("../config/db");
+const storage=new AsyncLocalStorage();
+const logo=fs.readFileSync(path.join(__dirname,"../assets/evans-official-logo.png"));
+const thermalLogo=fs.readFileSync(path.join(__dirname,"../assets/evans-thermal-logo.png"));
+const COMPANY="Evans Cobbina Trading Enterprise";
+const matches=p=>/^\/(?:receipts\/sales\/\d+\/pdf|stock-transfers\/\d+\/pdf|exports\/[^/]+|daily-closing\/(?:export\.xlsx|report\.pdf|report\.doc)|customer-debt-reports\/pdf|customer-statement-workspace\/export\/[^/]+|activity-log\/export\.(?:xlsx|pdf|doc|csv)|spare-parts\/stock-counts\/\d+\/export)$/.test(p);
+function origin(){const url=new URL(process.env.FRONTEND_URL||process.env.EVANS_PUBLIC_ORIGIN);if(url.protocol!=="https:"||url.hostname.includes("chalin03")||url.username||url.password)throw Error("Invalid Evans verification origin");return url.origin;}
+function proof(){return storage.getStore();}
+function consume(){const p=proof();if(p)p.stamped=true;return p;}
+function recordReceipt(sale,branch){const p=proof();if(p){p.saleId=Number(sale.id);p.reference=String(sale.receipt_number);p.amount=Number(sale.total).toFixed(2);p.branch=branch;p.receipt=true;}}
+async function middleware(req,res,next){
+ if(process.env.EVANS_RAILWAY_ONLY!=="true"||req.method!=="GET"||!matches(req.path))return next();
+ // Invoked after authentication; all original authorization remains in the route.
+ try{
+  const token=crypto.randomBytes(24).toString("base64url"),url=origin()+"/verify/"+token;
+  const p={token,url,qr:await QRCode.toBuffer(url,{errorCorrectionLevel:"M",margin:4,width:320}),stamped:false,branchId:Number(req.user?.branch_id||req.user?.default_branch_id)||null,userId:req.user?.id||null,kind:req.path.split("/")[1]};
+  const hash=crypto.createHash("sha256");
+  const write=res.write,end=res.end;
+  function update(chunk,encoding){if(chunk!==undefined&&chunk!==null&&typeof chunk!=="function")hash.update(Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk,typeof encoding==="string"?encoding:undefined));}
+  res.write=function(chunk,enc,...args){update(chunk,enc);return write.call(this,chunk,enc,...args);};
+  let ending=false;
+  res.end=function(chunk,enc,...args){
+   if(ending)return this;
+   if(!p.stamped||res.statusCode!==200||!res.getHeader("Content-Disposition"))return end.call(this,chunk,enc,...args);
+   ending=true;update(chunk,enc);
+   const digest=hash.digest("hex");
+   const fileName=String(res.getHeader("Content-Disposition")).match(/filename="([^"]+)"/i)?.[1]||"Evans business document";
+   const row=[crypto.createHash("sha256").update(token).digest("hex"),digest,p.receipt?"sales receipt":p.kind,fileName.slice(0,240),p.branchId,p.userId,p.saleId||null,p.reference||null,p.amount||null,p.branch||null];
+   // Register the exact output before completing the download. A failed write must
+   // never leave a downloadable file presented as an officially verified issue.
+   pool.query("INSERT INTO evans_document_issues (token_hash,file_sha256,document_kind,filename,branch_id,issued_by,sale_id,receipt_reference,receipt_total,branch_name) VALUES (?,?,?,?,?,?,?,?,?,?)",row)
+    .then(()=>end.call(res,chunk,enc,...args)).catch(e=>{console.error("Evans document issue registration failed:",e.code||e.name);res.destroy();});
+   return this;
+  };
+  storage.run(p,next);
+ }catch(e){console.error("Evans document proof initialization:",e.code||e.name);return res.status(503).json({message:"Document verification is unavailable. Please try again."});}
+}
+function pdfSeal(doc){
+ const p=consume();if(!p)return;
+ // Dedicated verification panel follows report content, not an overlapping overlay.
+ doc.addPage();
+ const left=doc.page.margins.left, width=doc.page.width-left-doc.page.margins.right;
+ doc.rect(left,doc.y,width,5).fill("#DA9418");doc.moveDown(1);
+ doc.image(logo,left,doc.y,{fit:[110,110]});doc.y+=119;
+ doc.fillColor("#171717").font("Helvetica-Bold").fontSize(19).text(COMPANY,{width});
+ doc.moveDown(.5).fontSize(14).text("Document verification");
+ doc.font("Helvetica").fontSize(10).text("Scan the code to confirm that this file was issued by Evans. To detect alterations, compare the downloaded file on the verification page.",{width});
+ doc.moveDown();doc.image(p.qr,left,doc.y,{width:115});doc.y+=120;
+ doc.fontSize(8).text(p.url,{width,link:p.url,underline:true});
+}
+function workbookSeal(book){
+ const p=consume();if(!p)return;
+ const sheet=book.addWorksheet("Evans verification");
+ sheet.columns=[{width:32},{width:36},{width:32}];
+ sheet.getRow(1).height=25;sheet.mergeCells("A1:C1");sheet.getCell("A1").value=COMPANY;sheet.getCell("A1").font={bold:true,color:{argb:"FFFFFFFF"},size:15};sheet.getCell("A1").fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF171717"}};
+ sheet.getRow(2).height=7;sheet.mergeCells("A2:C2");sheet.getCell("A2").fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDA9418"}};
+ sheet.addImage(book.addImage({buffer:logo,extension:"png"}),{tl:{col:0,row:3},ext:{width:170,height:170}});
+ sheet.addImage(book.addImage({buffer:p.qr,extension:"png"}),{tl:{col:1,row:3},ext:{width:170,height:170}});
+ sheet.mergeCells("A14:C14");sheet.getCell("A14").value="Scan to verify issue; compare the original file to detect changes.";
+ sheet.mergeCells("A15:C15");sheet.getCell("A15").value={text:p.url,hyperlink:p.url};sheet.getCell("A15").font={color:{argb:"FF805300"},underline:true};
+}
+function docxSeal(files){
+ const p=consume();if(!p)return files;
+ const xml=files.find(f=>f.name==="word/document.xml"),rels=files.find(f=>f.name==="word/_rels/document.xml.rels"),types=files.find(f=>f.name==="[Content_Types].xml");
+ if(!xml||!rels||!types)throw Error("Unexpected Word package");
+ const drawing=(id,rel,size)=>`<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${size}" cy="${size}"/><wp:docPr id="${id}" name="Evans verification artwork"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Evans artwork"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rel}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${size}" cy="${size}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+ const para=t=>`<w:p><w:r><w:t>${t}</w:t></w:r></w:p>`;
+ xml.data=xml.data.replace("<w:body>","<w:body>"+drawing(90001,"rIdEvansLogo",1250000)).replace(/<w:sectPr[ >]/,m=>para("EVANS — DOCUMENT VERIFICATION")+drawing(90002,"rIdEvansQR",1500000)+para(p.url)+para("Scan to confirm the issue record and compare your original digital file.")+m);
+ rels.data=rels.data.replace("</Relationships>",'<Relationship Id="rIdEvansLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/evans-logo.png"/><Relationship Id="rIdEvansQR" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/evans-qr.png"/></Relationships>');
+ if(!types.data.includes('Extension="png"'))types.data=types.data.replace("</Types>",'<Default Extension="png" ContentType="image/png"/></Types>');
+ files.push({name:"word/media/evans-logo.png",data:logo},{name:"word/media/evans-qr.png",data:p.qr});
+ return files;
+}
+function csvSeal(csv){const p=consume();return p?String(csv)+"\r\n\"Evans document verification\",\""+p.url+"\"\r\n":csv;}
+module.exports={COMPANY,logo,thermalLogo,proof,consume,recordReceipt,matches,middleware,pdfSeal,workbookSeal,csvSeal,docxSeal};

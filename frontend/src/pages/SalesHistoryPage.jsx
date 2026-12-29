@@ -67,15 +67,15 @@ export default function SalesHistoryPage() {
   const [isMobile, setIsMobile] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const businessName = "CHALIN 03 COMPANY LIMITED";
-  const businessAddress = "Dunkwa Police Barrier";
-  const businessPhone = "0249469080 / 0249995510";
+  const businessName = "EVANS COBBINA TRADING ENTERPRISE";
+  const businessAddress = "Ghana";
+  const businessPhone = "";
   const momoNumber = businessPhone;
   const receiptFooter = "Thank You For Coming";
   const policyText = "QUALITY PARTS. RELIABLE SERVICE. BUILT ON TRUST.";
 
   function getReceiptBusinessName(receiptData) {
-    return receiptData?.business_name || businessName;
+    return businessName;
   }
 
   function getReceiptBusinessAddress(receiptData) {
@@ -535,308 +535,20 @@ export default function SalesHistoryPage() {
     }
   }
 
-  function printReceipt() {
+  async function printReceipt(paper="thermal") {
     if (!selectedReceipt) return;
-
-    const receiptDiscount = Number(selectedReceipt.discount_amount || 0);
-    const receiptBusinessName = getReceiptBusinessName(selectedReceipt);
-    const receiptBusinessAddress = getReceiptBusinessAddress(selectedReceipt);
-    const receiptBusinessPhone = getReceiptBusinessPhone(selectedReceipt);
-    const receiptMomoNumber = getReceiptMomoNumber(selectedReceipt);
-    const receiptStoreCode = getReceiptStoreCode(selectedReceipt);
-    const receiptStoreName = getReceiptStoreName(selectedReceipt);
-
-    const itemsHtml = selectedItems
-      .map(
-        (item) => `
-          <tr>
-            <td class="item-name">${escapeHtml(
-              String(item.product_name || "").toUpperCase()
-            )}</td>
-            <td class="right">${formatMoney(item.unit_price)}</td>
-            <td class="right">${item.quantity}</td>
-            <td class="right">${formatMoney(item.line_total)}</td>
-          </tr>
-        `
-      )
-      .join("");
-
-    const voidedHtml = isSaleVoided(selectedReceipt)
-      ? `
-        <div class="voided">
-          VOIDED / CANCELLED SALE
-          <br />
-          This receipt is not counted as valid income.
-          <br />
-          Reason: ${escapeHtml(selectedReceipt.void_reason || "-")}
-        </div>
-      `
-      : "";
-
-    const receiptHtml = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Receipt ${escapeHtml(selectedReceipt.receipt_number)}</title>
-
-          <style>
-            @page {
-              size: 80mm auto;
-              margin: 4mm;
-            }
-
-            html,
-            body {
-              font-family: "Courier New", monospace;
-              margin: 0;
-              padding: 0;
-              color: #000;
-              background: #fff;
-            }
-
-            .receipt {
-              width: 72mm;
-              margin: 0 auto;
-              font-size: 12px;
-              font-weight: 700;
-            }
-
-            .center {
-              text-align: center;
-            }
-
-            h1 {
-              font-size: 15px;
-              margin: 0 0 6px;
-              text-align: center;
-              font-weight: 900;
-            }
-
-            p {
-              margin: 4px 0;
-            }
-
-            .dash {
-              border-top: 1px dashed #000;
-              margin: 8px 0;
-            }
-
-            .details-row {
-              display: grid;
-              grid-template-columns: 32mm 1fr;
-              gap: 4px;
-              margin: 4px 0;
-            }
-
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              font-size: 12px;
-            }
-
-            th,
-            td {
-              padding: 3px 0;
-              vertical-align: top;
-            }
-
-            th {
-              text-align: left;
-            }
-
-            .item-name {
-              width: 34mm;
-              word-break: break-word;
-            }
-
-            .right {
-              text-align: right;
-            }
-
-            .totals-row {
-              display: flex;
-              justify-content: space-between;
-              gap: 8px;
-              margin: 6px 0;
-            }
-
-            .big {
-              font-size: 13px;
-              font-weight: 900;
-            }
-
-            .footer {
-              text-align: center;
-              margin-top: 18px;
-              font-weight: 900;
-            }
-
-            .policy {
-              text-align: center;
-              font-style: italic;
-              margin-top: 10px;
-              font-weight: 900;
-            }
-
-            .powered {
-              margin-top: 12px;
-              text-align: center;
-              font-size: 9px;
-              font-weight: 500;
-            }
-
-            .voided {
-              border: 2px solid #000;
-              padding: 8px;
-              margin: 10px 0;
-              text-align: center;
-              font-size: 13px;
-              font-weight: 900;
-            }
-          </style>
-        </head>
-
-        <body>
-          <div class="receipt">
-            <h1>${escapeHtml(receiptBusinessName)}</h1>
-
-            <div class="center">
-              <p>${escapeHtml(receiptBusinessAddress)}</p>
-              <p>Tel: ${escapeHtml(receiptBusinessPhone)}</p>
-              <p>MOMO #: ${escapeHtml(receiptMomoNumber)}</p>
-              <p>Store: ${escapeHtml(receiptStoreCode)} - ${escapeHtml(receiptStoreName)}</p>
-            </div>
-
-            ${voidedHtml}
-
-            <div class="dash"></div>
-
-            <div class="details-row">
-              <span>Store :</span>
-              <span>${escapeHtml(receiptStoreCode)} - ${escapeHtml(receiptStoreName)}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Customer :</span>
-              <span>${escapeHtml(
-                selectedReceipt.customer_name || "Walk-in Customer"
-              )}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Date :</span>
-              <span>${formatReceiptDate(selectedReceipt.created_at)}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Time :</span>
-              <span>${formatReceiptTime(selectedReceipt.created_at)}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Receipt No.:</span>
-              <span>${escapeHtml(selectedReceipt.receipt_number)}</span>
-            </div>
-
-            <div class="details-row">
-              <span>Payment :</span>
-              <span>${escapeHtml(formatPaymentMethod(selectedReceipt.payment_type))}</span>
-            </div>
-
-            <div class="dash"></div>
-
-            <table>
-              <thead>
-                <tr>
-                  <th>Item Description</th>
-                  <th class="right">Px</th>
-                  <th class="right">Qty</th>
-                  <th class="right">Amt</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                ${itemsHtml}
-              </tbody>
-            </table>
-
-            <div class="dash"></div>
-
-            <div class="totals-row">
-              <span>Sub Total</span>
-              <span>${formatMoney(selectedReceipt.subtotal)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Discount</span>
-              <span>${formatMoney(receiptDiscount)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Vat</span>
-              <span>${formatMoney(selectedReceipt.tax_amount)}</span>
-            </div>
-
-            <div class="dash"></div>
-
-            <div class="totals-row big">
-              <span>Amount Due</span>
-              <span>${formatMoney(selectedReceipt.total)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Amount Tendered</span>
-              <span>${formatMoney(selectedReceipt.amount_tendered)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Amount Paid</span>
-              <span>${formatMoney(selectedReceipt.amount_paid)}</span>
-            </div>
-
-            <div class="totals-row ${Number(selectedReceipt.change_due || 0) > 0 ? "big" : ""}">
-              <span>Change Due</span>
-              <span>${formatMoney(selectedReceipt.change_due)}</span>
-            </div>
-
-            <div class="totals-row">
-              <span>Balance Outstanding</span>
-              <span>${formatMoney(selectedReceipt.balance)}</span>
-            </div>
-
-            <div class="dash"></div>
-
-            <p>Served by&nbsp;&nbsp; ${escapeHtml(
-              selectedReceipt.staff_name || "-"
-            )}</p>
-
-            <div class="footer">${receiptFooter}</div>
-
-            <div class="policy">${policyText}</div>
-
-            <div class="powered">Evans Cobbina Trading Enterprise</div>
-          </div>
-
-          <script>
-            window.onload = function () {
-              window.focus();
-              window.print();
-            };
-          </script>
-        </body>
-      </html>
-    `;
-
-    const printWindow = window.open("", "_blank", "width=420,height=700");
-
-    if (!printWindow) {
-      setError("Popup blocked. Please allow popups and try printing again.");
-      return;
-    }
-
-    printWindow.document.open();
-    printWindow.document.write(receiptHtml);
-    printWindow.document.close();
+    const id=selectedReceipt.sale_id||selectedReceipt.id;
+    const preview=window.open("","_blank");
+    if(!preview){setError("Allow pop-ups to open the printable receipt.");return;}
+    preview.document.title="Preparing official Evans receipt";
+    preview.document.body.textContent="Preparing your verified receipt…";
+    try {
+      const response=await axiosClient.get(`/receipts/sales/${id}/pdf?paper=${paper}`,{responseType:"blob"});
+      const url=URL.createObjectURL(new Blob([response.data],{type:"application/pdf"}));
+      preview.location.replace(url);
+      setTimeout(()=>URL.revokeObjectURL(url),300000);
+      setMessage("Official receipt opened. Use the PDF viewer’s Print command.");
+    }catch(error){preview.close();setError("Unable to open the verified receipt. Please try again.");}
   }
 
   function clearFilters() {
@@ -1345,10 +1057,10 @@ export default function SalesHistoryPage() {
 
             <div className="receipt-preview">
               <div className="receipt-center">
-                <h2>{getReceiptBusinessName(selectedReceipt)}</h2>
+                <img src="/images/business/evans-official-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:105,height:105,objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(selectedReceipt)}</h2>
                 <p>{getReceiptBusinessAddress(selectedReceipt)}</p>
-                <p>Tel: {getReceiptBusinessPhone(selectedReceipt)}</p>
-                <p>MOMO #: {getReceiptMomoNumber(selectedReceipt)}</p>
+                {getReceiptBusinessPhone(selectedReceipt)&&<p>Tel: {getReceiptBusinessPhone(selectedReceipt)}</p>}
+
                 <p>
                   Store: {getReceiptStoreCode(selectedReceipt)} —{" "}
                   {getReceiptStoreName(selectedReceipt)}
@@ -1525,9 +1237,10 @@ export default function SalesHistoryPage() {
             </div>
 
             <div style={{ ...styles.modalActions, ...compactModalActions }}>
-              <button type="button" onClick={printReceipt}>
+              <button type="button" onClick={()=>printReceipt("thermal")}>
                 Print / Reprint Receipt
               </button>
+              <button type="button" onClick={()=>printReceipt("a4")}>Print A4 receipt</button>
 
               <button
                 type="button"

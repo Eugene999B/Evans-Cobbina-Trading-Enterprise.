@@ -405,9 +405,9 @@ function configurePdfResponse(res, filename) {
 function addPageHeader(doc, branch, title, subtitle) {
   const width =
     doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  doc.rect(doc.page.margins.left, 28, width, 50).fill("#071529");
+  doc.rect(doc.page.margins.left, 28, width, 50).fill("#171717");
   doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(14);
-  doc.text("CHALIN 03 COMPANY LIMITED", doc.page.margins.left + 10, 39, {
+  doc.text("EVANS COBBINA TRADING ENTERPRISE", doc.page.margins.left + 10, 39, {
     width: width - 20,
     align: "center",
   });
@@ -666,7 +666,7 @@ function addPageFooters(doc, branch, title) {
     doc.page.margins.bottom = 0;
     doc.fillColor("#64748b").font("Helvetica").fontSize(7);
     doc.text(
-      `Chalin 03 | ${branch.branch_code} | ${title} | Page ${
+      `Evans | ${branch.branch_code} | ${title} | Page ${
         index + 1
       } of ${range.count}`,
       doc.page.margins.left,
@@ -803,7 +803,7 @@ router.get("/pdf", async (req, res) => {
       reportType === "statement" ? "Customer Statement" : "Customer Debt Report";
     const reportSlug =
       reportType === "statement" ? "customer-statements" : "debt-report";
-    const filename = `chalin03-${data.branch.branch_code.toLowerCase()}-${reportSlug}-${
+    const filename = `evans-${data.branch.branch_code.toLowerCase()}-${reportSlug}-${
       data.range.from || "all"
     }-${data.range.to || "all"}.pdf`;
 
@@ -815,7 +815,7 @@ router.get("/pdf", async (req, res) => {
       bufferPages: true,
       info: {
         Title: reportTitle,
-        Author: "Chalin 03 Company Limited",
+        Author: "Evans Cobbina Trading Enterprise",
         Subject: `${reportTitle} - ${data.branch.branch_code} - ${period}`,
       },
     });
@@ -838,6 +838,7 @@ router.get("/pdf", async (req, res) => {
 
     addPageFooters(doc, data.branch, reportTitle);
 
+    require("../services/evansDocumentProof").pdfSeal(doc);
     doc.end();
 
     writeAuditEvent({

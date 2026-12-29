@@ -276,6 +276,14 @@ app.get("/api", (req, res) => {
 */
 // Public catalogue and enquiry routes stay accessible without staff login;
 // their staff subpaths enforce authenticated store and role checks individually.
+if (process.env.EVANS_RAILWAY_ONLY === "true") {
+  const documentProof = require("./services/evansDocumentProof");
+  app.use("/api/verify-document", require("./routes/evansDocumentVerificationRoutes"));
+  app.use("/api", (req,res,next)=>{
+    if(req.method!=="GET" || !documentProof.matches(req.path)) return next();
+    return requireAuth(req,res,()=>documentProof.middleware(req,res,next));
+  });
+}
 app.use("/api/public-commerce", publicCommerceRoutes);
 app.use("/api/branches", branchRoutes);
 

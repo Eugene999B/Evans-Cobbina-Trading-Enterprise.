@@ -393,7 +393,7 @@ function downloadTextFile(filename, content, type = "text/plain;charset=utf-8") 
   const link = document.createElement("a");
 
   link.href = fileUrl;
-  link.download = filename;
+  link.download = "working-copy-"+filename;
   link.style.display = "none";
 
   document.body.appendChild(link);
@@ -512,7 +512,7 @@ export default function AuditAccountingPage() {
   const [signOffLoading, setSignOffLoading] = useState(false);
   const [signOffHistory, setSignOffHistory] = useState([]);
 
-  const businessName = "Chalin 03 Company Limited";
+  const businessName = "Evans Cobbina Trading Enterprise";
 
   function getCurrentStoreLabel() {
     return `${currentStoreCode} - ${currentStoreName}${
@@ -1061,7 +1061,7 @@ export default function AuditAccountingPage() {
 
   function downloadAccountingSummaryCsv() {
     try {
-      downloadCsv(fileName("chalin03_accounting_summary", "csv"), buildSummaryRows());
+      downloadCsv(fileName("evans_accounting_summary", "csv"), buildSummaryRows());
       setMessage("Accounting summary CSV downloaded.");
     } catch (csvError) {
       setError(csvError.message);
@@ -1070,7 +1070,7 @@ export default function AuditAccountingPage() {
 
   function downloadAuditWarningsCsv() {
     try {
-      downloadCsv(fileName("chalin03_audit_warnings", "csv"), buildWarningRows());
+      downloadCsv(fileName("evans_audit_warnings", "csv"), buildWarningRows());
       setMessage("Audit warnings CSV downloaded.");
     } catch (csvError) {
       setError(csvError.message);
@@ -1101,7 +1101,7 @@ export default function AuditAccountingPage() {
     ];
 
     try {
-      downloadCsv(fileName("chalin03_full_audit_workbook", "csv"), rows);
+      downloadCsv(fileName("evans_full_audit_workbook", "csv"), rows);
       setMessage("Full audit workbook CSV downloaded.");
     } catch (csvError) {
       setError(csvError.message);
@@ -1122,7 +1122,7 @@ export default function AuditAccountingPage() {
     }));
 
     try {
-      downloadCsv(fileName("chalin03_recent_stock_adjustments", "csv"), rows);
+      downloadCsv(fileName("evans_recent_stock_adjustments", "csv"), rows);
       setMessage("Recent stock adjustments CSV downloaded.");
     } catch (csvError) {
       setError(csvError.message);
@@ -1141,7 +1141,7 @@ export default function AuditAccountingPage() {
     }));
 
     try {
-      downloadCsv(fileName("chalin03_recent_stock_transfers", "csv"), rows);
+      downloadCsv(fileName("evans_recent_stock_transfers", "csv"), rows);
       setMessage("Recent stock transfers CSV downloaded.");
     } catch (csvError) {
       setError(csvError.message);
@@ -1159,7 +1159,7 @@ export default function AuditAccountingPage() {
     }));
 
     try {
-      downloadCsv(fileName("chalin03_failed_sms_audit", "csv"), rows);
+      downloadCsv(fileName("evans_failed_sms_audit", "csv"), rows);
       setMessage("Failed SMS audit CSV downloaded.");
     } catch (csvError) {
       setError(csvError.message);
@@ -1341,7 +1341,7 @@ export default function AuditAccountingPage() {
           <p><strong>Accountant Notes:</strong> ${escapeHtml(signOff.accountantNotes || "-")}</p>
           <p><strong>Boss / Management Notes:</strong> ${escapeHtml(signOff.bossNotes || "-")}</p>
 
-          <div class="footer">Powered by Chalin 03 Sales & Inventory Management System.</div>
+          <div class="footer">Powered by Evans Trade & Stock · Staff working copy (not registered for verification).</div>
         </body>
       </html>
     `;
@@ -1373,7 +1373,7 @@ export default function AuditAccountingPage() {
         <head>
           <meta charset="UTF-8" />
           <meta name="ProgId" content="Word.Document" />
-          <meta name="Generator" content="Chalin 03 System" />
+          <meta name="Generator" content="Evans Trade & Stock" />
         </head>
         <body>${htmlContent}</body>
       </html>
@@ -1384,7 +1384,7 @@ export default function AuditAccountingPage() {
 
   function downloadAuditReportWord() {
     downloadWordFile(
-      fileName("chalin03_full_audit_accounting_report", "doc"),
+      fileName("evans_full_audit_accounting_report", "doc"),
       buildPrintableReport()
     );
     setMessage("Full audit Word report downloaded.");
@@ -1392,7 +1392,7 @@ export default function AuditAccountingPage() {
 
   function buildPowerPointOutline() {
     const lines = [
-      "CHALIN 03 COMPANY LIMITED",
+      "EVANS COBBINA TRADING ENTERPRISE",
       "FULL AUDIT & ACCOUNTING INTELLIGENCE BRIEFING OUTLINE",
       "",
       "Slide 1: Title",
@@ -1440,7 +1440,7 @@ export default function AuditAccountingPage() {
 
   function downloadPowerPointOutlineText() {
     downloadTextFile(
-      fileName("chalin03_powerpoint_audit_briefing_outline", "txt"),
+      fileName("evans_powerpoint_audit_briefing_outline", "txt"),
       buildPowerPointOutline(),
       "text/plain;charset=utf-8"
     );
@@ -1513,7 +1513,7 @@ export default function AuditAccountingPage() {
 
   function downloadSignOffCertificateWord() {
     downloadWordFile(
-      fileName("chalin03_full_audit_signoff_certificate", "doc"),
+      fileName("evans_full_audit_signoff_certificate", "doc"),
       buildSignOffCertificateDocument()
     );
 
@@ -1696,7 +1696,7 @@ export default function AuditAccountingPage() {
         <div style={styles.exportPanel}>
           <h2>Audit Pack Vault</h2>
           <p style={styles.panelText}>
-            Exports use the selected accounting period and selected store.
+            These browser-generated working copies use the selected period and branch. For QR-verified official reports, use the server-generated Reports exports.
           </p>
 
           <div style={styles.monthPack}>

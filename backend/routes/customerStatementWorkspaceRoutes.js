@@ -502,7 +502,7 @@ function pdfHeader(doc, report, title) {
   const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   doc.rect(doc.page.margins.left, 28, width, 58).fill("#07182c");
   doc.fillColor("#f5d84a").font("Helvetica-Bold").fontSize(9);
-  doc.text("CHALIN 03 COMPANY LIMITED", doc.page.margins.left + 12, 39, { width: width - 24 });
+  doc.text("EVANS COBBINA TRADING ENTERPRISE", doc.page.margins.left + 12, 39, { width: width - 24 });
   doc.fillColor("#ffffff").fontSize(16);
   doc.text(title, doc.page.margins.left + 12, 53, { width: width - 24 });
   doc.font("Helvetica").fontSize(8.5);
@@ -621,7 +621,7 @@ function addPdfFooters(doc, report, title) {
     doc.page.margins.bottom = 0;
     doc.fillColor("#64748b").font("Helvetica").fontSize(7);
     doc.text(
-      `Chalin 03 • ${report.branch.code} • ${title} • Page ${index + 1} of ${range.count}`,
+      `Evans • ${report.branch.code} • ${title} • Page ${index + 1} of ${range.count}`,
       doc.page.margins.left,
       bottom,
       {
@@ -637,7 +637,7 @@ function addPdfFooters(doc, report, title) {
 async function sendPdf(res, report, inline = false) {
   const title = report.filters.reportType === "debt" ? "Customer Debt Report" : "Customer Statement";
   const slug = report.filters.reportType === "debt" ? "debt-report" : "customer-statement";
-  const filename = `chalin03-${safeFilename(report.branch.code)}-${slug}-${safeFilename(report.filters.from || "all")}-${safeFilename(report.filters.to || "all")}.pdf`;
+  const filename = `evans-${safeFilename(report.branch.code)}-${slug}-${safeFilename(report.filters.from || "all")}-${safeFilename(report.filters.to || "all")}.pdf`;
   configureDownload(res, "application/pdf", filename, inline ? "inline" : "attachment");
 
   const doc = new PDFDocument({
@@ -646,7 +646,7 @@ async function sendPdf(res, report, inline = false) {
     bufferPages: true,
     info: {
       Title: title,
-      Author: "Chalin 03 Company Limited",
+      Author: "Evans Cobbina Trading Enterprise",
       Subject: `${title} — ${report.period}`,
     },
   });
@@ -654,7 +654,8 @@ async function sendPdf(res, report, inline = false) {
   if (report.filters.reportType === "debt") drawDebtPdf(doc, report);
   else drawStatementPdf(doc, report);
   addPdfFooters(doc, report, title);
-  doc.end();
+  require("../services/evansDocumentProof").pdfSeal(doc);
+    doc.end();
 }
 
 function htmlTable(headers, rows) {
@@ -731,19 +732,19 @@ function buildWordHtml(report) {
 <style>
 body{font-family:Arial,sans-serif;color:#0f172a;margin:32px;font-size:10pt}.brand{background:#07182c;color:white;padding:18px 20px}.brand h1{margin:0;color:#f5d84a;font-size:18pt}.brand p{margin:5px 0 0}h2{color:#173b68;margin-top:24px;border-bottom:2px solid #dbe3ef;padding-bottom:6px}.meta{margin:14px 0;background:#f8fafc;padding:12px;border:1px solid #dbe3ef}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{border:1px solid #dbe3ef;padding:10px}.metric strong{display:block;color:#173b68;margin-top:4px}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:8.5pt}th{background:#173b68;color:white;text-align:left;padding:6px}td{border:1px solid #cbd5e1;padding:5px;vertical-align:top}tr:nth-child(even){background:#f8fafc}.footer{margin-top:24px;color:#64748b;font-size:8pt}
 </style></head><body>
-<div class="brand"><h1>CHALIN 03 COMPANY LIMITED</h1><p>${escapeHtml(title)}</p><p>${escapeHtml(report.branch.code)} — ${escapeHtml(report.branch.name)}${report.branch.location ? ` • ${escapeHtml(report.branch.location)}` : ""}</p></div>
+<div class="brand"><h1>EVANS COBBINA TRADING ENTERPRISE</h1><p>${escapeHtml(title)}</p><p>${escapeHtml(report.branch.code)} — ${escapeHtml(report.branch.name)}${report.branch.location ? ` • ${escapeHtml(report.branch.location)}` : ""}</p></div>
 <div class="meta"><strong>Period:</strong> ${escapeHtml(report.period)}<br><strong>Customer filter:</strong> ${escapeHtml(report.filters.customer || "All matching customers")}<br><strong>Generated:</strong> ${escapeHtml(dateTimeLabel(new Date()))}</div>
 <div class="summary">${summaryRows.map(([label, value]) => `<div class="metric">${escapeHtml(label)}<strong>${escapeHtml(value)}</strong></div>`).join("")}</div>
 <h2>${escapeHtml(isDebt ? "Debt Records" : "Transaction Ledger")}</h2>
 ${htmlTable(headers, bodyRows)}
 ${itemSection}
-<div class="footer">Generated from the exact filters applied in Chalin 03. Store isolation remains enforced.</div>
+<div class="footer">Generated from the exact filters applied in Evans. Store isolation remains enforced.</div>
 </body></html>`;
 }
 
 async function sendWord(res, report) {
   const slug = report.filters.reportType === "debt" ? "debt-report" : "customer-statement";
-  const filename = `chalin03-${safeFilename(report.branch.code)}-${slug}-${safeFilename(report.filters.from || "all")}-${safeFilename(report.filters.to || "all")}.docx`;
+  const filename = `evans-${safeFilename(report.branch.code)}-${slug}-${safeFilename(report.filters.from || "all")}-${safeFilename(report.filters.to || "all")}.docx`;
   const {buildLegacyReportDocx,sendDocx}=require("../services/printReadyReportDocx");
   return sendDocx(res,filename,buildLegacyReportDocx(buildWordHtml(report)));
 }
@@ -752,7 +753,7 @@ function styleWorksheet(sheet, currencyColumns = []) {
   sheet.views = [{ state: "frozen", ySplit: 1 }];
   sheet.autoFilter = { from: "A1", to: sheet.getRow(1).getCell(sheet.columnCount).address };
   sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-  sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173B68" } };
+  sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF805300" } };
   sheet.getRow(1).alignment = { vertical: "middle", horizontal: "center" };
   sheet.getRow(1).height = 24;
   sheet.columns.forEach((column) => {
@@ -775,7 +776,7 @@ function styleWorksheet(sheet, currencyColumns = []) {
 
 async function sendExcel(res, report) {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Chalin 03 Company Limited";
+  workbook.creator = "Evans Cobbina Trading Enterprise";
   workbook.created = new Date();
 
   const summary = workbook.addWorksheet("Summary");
@@ -881,13 +882,14 @@ async function sendExcel(res, report) {
   styleWorksheet(paymentsSheet, ["E"]);
 
   const slug = report.filters.reportType === "debt" ? "debt-report" : "customer-statement";
-  const filename = `chalin03-${safeFilename(report.branch.code)}-${slug}-${safeFilename(report.filters.from || "all")}-${safeFilename(report.filters.to || "all")}.xlsx`;
+  const filename = `evans-${safeFilename(report.branch.code)}-${slug}-${safeFilename(report.filters.from || "all")}-${safeFilename(report.filters.to || "all")}.xlsx`;
   configureDownload(
     res,
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     filename
   );
-  await workbook.xlsx.write(res);
+  require("../services/evansDocumentProof").workbookSeal(workbook);
+      await workbook.xlsx.write(res);
   res.end();
 }
 

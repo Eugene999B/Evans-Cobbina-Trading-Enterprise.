@@ -480,7 +480,7 @@ function buildReceiptPayload({
     sale_id: sale.id,
     id: sale.id,
     receipt_number: sale.receipt_number,
-    business_name: settings.business_name || "Chalin 03 Company Limited",
+    business_name: settings.business_name || "Evans Cobbina Trading Enterprise",
     business_address:
       settings.business_address ||
       settings.branch_location ||
@@ -603,10 +603,10 @@ async function getSettings(connection, branchId) {
     return {
       tax_rate: 0,
       debt_reminder_days: 30,
-      business_name: "Chalin 03 Company Limited",
+      business_name: "Evans Cobbina Trading Enterprise",
       business_address: fallbackBranch.location || "",
-      business_phone: "0249469080 / 0249995510",
-      owner_phone: "0543421127",
+      business_phone: null,
+      owner_phone: null,
       branch_name: fallbackBranch.name || "Selected Store",
       receipt_prefix: cleanReceiptPrefix(null, fallbackBranch.branch_code),
       branch_code: fallbackBranch.branch_code || "STORE",

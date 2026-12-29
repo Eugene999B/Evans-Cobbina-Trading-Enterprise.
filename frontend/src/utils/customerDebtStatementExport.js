@@ -183,7 +183,7 @@ export function buildCustomerDebtStatement(detail, context = {}) {
   });
 
   return {
-    company_name: "Chalin 03 Company Limited",
+    company_name: "Evans Cobbina Trading Enterprise",
     store_code: String(context.storeCode || "STORE").toUpperCase(),
     store_name: context.storeName || "Selected Store",
     statement_number: statementCode(context.storeCode, detail?.customer?.id),
@@ -303,7 +303,7 @@ ${debtSections}
 <section class="final-summary"><h2>Final Account Position</h2><div class="financial-grid"><div><span>Total Debt Created</span><strong>${escapeHtml(formatStatementMoney(statement.summary.total_owed))}</strong></div><div><span>Total Payments Received</span><strong>${escapeHtml(formatStatementMoney(statement.summary.total_paid))}</strong></div><div><span>Outstanding Balance</span><strong>${escapeHtml(formatStatementMoney(statement.summary.outstanding_balance))}</strong></div><div><span>Account Status</span><strong>${statement.summary.outstanding_balance > 0 ? "PAYMENT OUTSTANDING" : "ACCOUNT CLEARED"}</strong></div></div></section>
 <div class="notice"><strong>Important:</strong> This statement summarises the customer’s recorded credit purchases and payments. Each receipt remains a separate accounting record. A payment receipt is the official proof of an individual payment.</div>
 <div class="signatures"><div class="signature">Prepared / Verified By</div><div class="signature">Customer Acknowledgement</div></div>
-<footer class="footer">Chalin 03 Company Limited • ${escapeHtml(statement.statement_number)} • Generated in Ghana business time</footer>
+<footer class="footer">Evans Cobbina Trading Enterprise • ${escapeHtml(statement.statement_number)} • Staff working copy · use issued PDF for verification</footer>
 </div></main>
 ${autoPrint ? `<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));</script>` : ""}
 </body></html>`;

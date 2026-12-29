@@ -14,7 +14,7 @@ function pack(body,landscape){
 }
 function buildPrintReportDocx({title,description="",branch="",period="",periodBanner="",generated="",generatedBy="",metadata=[],metrics=[],sections=[],note=""}){
  const landscape=sections.some(s=>s.columns?.length>5);
- const body=[paragraph("CHALIN 03 COMPANY LIMITED",{bold:true,color:"173B68",size:11}),paragraph(title,{heading:1}),paragraph(description,{size:10})];
+ const body=[paragraph("EVANS COBBINA TRADING ENTERPRISE",{bold:true,color:"805300",size:11}),paragraph(title,{heading:1}),paragraph(description,{size:10})];
  if(periodBanner)body.push(gridTable([{header:true,cells:[{value:periodBanner}]}],{landscape}));
  const meta=[["Store",branch],["Period",period],["Prepared by",generatedBy],["Generated",generated],...metadata].filter(([,v])=>v!==undefined&&v!==null&&String(v)!=="");
  if(meta.length){

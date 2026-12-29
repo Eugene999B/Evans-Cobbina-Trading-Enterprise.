@@ -26,7 +26,7 @@ function fileSlug(value) {
 }
 function setHeaders(res, type, name) {
   res.setHeader("Content-Type", type);
-  const providedName = String(name || "chalin03-report");
+  const providedName = String(name || "evans-report");
   const knownExt = /\.(xlsx|csv|pdf|docx|doc)$/i.exec(providedName);
   const safeName = knownExt
     ? fileSlug(providedName.slice(0, knownExt.index)) + "." + knownExt[1].toLowerCase()
@@ -39,7 +39,7 @@ function escapeRows(rows, columns) {
 }
 async function sendAuditExport(res, config) {
   const { format = "xlsx", title, description, period, branch, generatedBy, columns,
-    rows, metrics = [], filename = "chalin03-audit", sections = [], fromDate, toDate,
+    rows, metrics = [], filename = "evans-audit", sections = [], fromDate, toDate,
     charts = [], dashboardCards = [], primarySectionName = "Transaction Lines", reportBasisNote } = config;
   const mode = String(format).toLowerCase();
   const showDateRange = fromDate !== undefined || toDate !== undefined;
@@ -51,14 +51,14 @@ async function sendAuditExport(res, config) {
     const digits=descriptor.numericFormat==="money"?2:descriptor.numericFormat==="quantity"?0:undefined;
     return digits===undefined?fmtNumber(value):value.toLocaleString("en-GH",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   };
-  const chartColor=(tone,otherwise)=>({negative:"#AC3644",positive:"#147C55",warning:"#B4811E",neutral:"#173B68"}[tone]||otherwise);
+  const chartColor=(tone,otherwise)=>({negative:"#AC3644",positive:"#147C55",warning:"#B4811E",neutral:"#805300"}[tone]||otherwise);
   const date = new Date().toISOString().replace("T"," ").slice(0,19) + " UTC";
   const meta = [
     ["Report", title], ["Purpose", description || ""], ["Selected store", branch],
     ["Period", period || "Current snapshot"],
     ...(showDateRange ? [["From Date", startLabel], ["To Date", endLabel]] : []),
     ["Generated", date],
-    ["Prepared by", generatedBy || "CHALIN03 authorised staff"], ["Detail records", rows.length],
+    ["Prepared by", generatedBy || "EVANS authorised staff"], ["Detail records", rows.length],
     ...metrics,
   ];
   if (mode === "csv") {
@@ -79,12 +79,12 @@ async function sendAuditExport(res, config) {
       csvTable(section.columns,section.rows)
     ).join("\r\n");
     const result = "\uFEFF" + preamble + csvTable(columns,rows) + "\r\n" + extras + "\r\n";
-    return res.status(200).send(result);
+    return res.status(200).send(require("./evansDocumentProof").csvSeal(result));
   }
   if (mode === "xlsx") {
     const book = new ExcelJS.Workbook();
-    book.creator = "CHALIN03 Audit Centre";
-    book.lastModifiedBy = "CHALIN03 Audit Centre";
+    book.creator = "EVANS Audit Centre";
+    book.lastModifiedBy = "EVANS Audit Centre";
     book.subject = "Controlled Spare Parts operational and financial evidence";
     book.title = clean(title);
     book.created = new Date();
@@ -135,7 +135,7 @@ async function sendAuditExport(res, config) {
     cover.columns = Array.from({ length: 8 }, (_, i) => ({
       key: "dashboard_" + (i + 1), width: 16
     }));
-    cover.headerFooter.oddFooter = "&LCHALIN03 • Controlled report&CInternal business evidence&RPage &P of &N";
+    cover.headerFooter.oddFooter = "&LEVANS • Controlled report&CInternal business evidence&RPage &P of &N";
     function band(row, message, background = COLOR.navy, foreground = COLOR.white) {
       cover.mergeCells(row, 1, row, 8);
       const cell = cover.getCell(row, 1);
@@ -145,7 +145,7 @@ async function sendAuditExport(res, config) {
       cell.alignment = { vertical: "middle", indent: 1 };
       cover.getRow(row).height = 19;
     }
-    band(1, "CHALIN03  /  SPARE PARTS  /  EXECUTIVE REPORT");
+    band(1, "EVANS  /  SPARE PARTS  /  EXECUTIVE REPORT");
     cover.mergeCells("A2:H2");
     cover.getCell("A2").value = safeCell(title);
     cover.getCell("A2").font = { name: "Aptos Display", size: 17, bold: true, color: { argb: COLOR.navy } };
@@ -298,7 +298,7 @@ async function sendAuditExport(res, config) {
         fitToWidth: cols.length > 18 ? 3 : cols.length > 9 ? 2 : 1, fitToHeight: 0,
         margins: { left: 0.3, right: 0.3, top: 0.55, bottom: 0.55, header: 0.2, footer: 0.2 }
       };
-      sheet.headerFooter.oddFooter = "&LCHALIN03 • " + clean(name).slice(0, 35) + "&C" + clean(branch).slice(0, 35) + "&RPage &P of &N";
+      sheet.headerFooter.oddFooter = "&LEVANS • " + clean(name).slice(0, 35) + "&C" + clean(branch).slice(0, 35) + "&RPage &P of &N";
       sheet.pageSetup.printTitlesRow = headerRow + ":" + headerRow;
       if (showDateRange) {
         sheet.addRow([safeCell(title)]);
@@ -402,7 +402,7 @@ async function sendAuditExport(res, config) {
         key:"visual_col_"+i,width:i<4?15:i===4?20:12
       }));
       chartSheet.mergeCells("A1:L1");
-      chartSheet.getCell("A1").value="CHALIN03  /  SPARE PARTS  /  DATA VISUALISATION";
+      chartSheet.getCell("A1").value="EVANS  /  SPARE PARTS  /  DATA VISUALISATION";
       chartSheet.getCell("A1").fill=fill(COLOR.navy);
       chartSheet.getCell("A1").font={bold:true,color:{argb:COLOR.white},size:14};
       chartSheet.getRow(1).height=36;
@@ -455,7 +455,7 @@ async function sendAuditExport(res, config) {
       chartSheet.pageSetup={
         paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,
       };
-      chartSheet.headerFooter.oddFooter="&LCHALIN03 business visuals&C"+clean(branch).slice(0,34)+"&RPage &P of &N";
+      chartSheet.headerFooter.oddFooter="&LEVANS business visuals&C"+clean(branch).slice(0,34)+"&RPage &P of &N";
       chartSheet.pageSetup.printArea="A1:L"+Math.max(4,row);
     }
 
@@ -468,7 +468,7 @@ async function sendAuditExport(res, config) {
       sheet.columns = Array.from({length:12},()=>({width:15}));
       sheet.mergeCells("A1:L2");
       const masthead=sheet.getCell("A1");
-      masthead.value="CHALIN03  /  EXECUTIVE VISUAL BRIEFING";
+      masthead.value="EVANS  /  EXECUTIVE VISUAL BRIEFING";
       masthead.font={name:"Aptos Display",size:18,bold:true,color:{argb:COLOR.white}};
       masthead.fill=fill(COLOR.navy);
       masthead.alignment={vertical:"middle",indent:1};
@@ -485,7 +485,7 @@ async function sendAuditExport(res, config) {
         sheet.addImage(imageId,{tl:{col:1.25,row:base+0.3},ext:{width:900,height:378}});
         sheet.getRow(base+19).height=15;
       }
-      sheet.headerFooter.oddFooter="&LCHALIN03 • Source-backed management charts&RPage &P of &N";
+      sheet.headerFooter.oddFooter="&LEVANS • Source-backed management charts&RPage &P of &N";
       sheet.pageSetup={paperSize:9,orientation:"landscape",fitToPage:false,scale:70};
       // Fixed scale allows manual row breaks to stay effective in both Excel
       // and spreadsheet renderers. Each 40-row chart pair fits on A4.
@@ -499,6 +499,7 @@ async function sendAuditExport(res, config) {
     if(separateMetrics)addTable(indicatorName,[{key:"measure",label:"Indicator",width:50},{key:"value",label:"Recorded value",width:29}],metrics.map(([measure,value])=>({measure,value})));
     addTable(primarySectionName, columns, rows);
     sections.forEach(section => addTable(section.name, section.columns, section.rows));
+    require("./evansDocumentProof").workbookSeal(book);
     const buffer = await book.xlsx.writeBuffer();
     setHeaders(res, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", filename + ".xlsx");
     return res.status(200).send(Buffer.from(buffer));
@@ -518,7 +519,7 @@ async function sendAuditExport(res, config) {
     const result=buildPrintReportDocx({title,description,branch,period,generated:date,generatedBy,
       metadata:showDateRange?[["From Date",startLabel],["To Date",endLabel],["Detail records",rows.length]]:[["Detail records",rows.length]],
       metrics,sections:[{name:primarySectionName,columns,rows},...sections],
-      note:"CHALIN03 controlled audit evidence. Review figures against source records before external submission."});
+      note:"EVANS controlled audit evidence. Review figures against source records before external submission."});
     return sendDocx(res,fileSlug(filename)+".docx",result);
   }
   if (mode === "pdf") {
@@ -531,12 +532,12 @@ async function sendAuditExport(res, config) {
     const doc=new PDFDocument({size:"A4",layout:"landscape",margin:36,bufferPages:true});
     doc.pipe(res);
     const {drawPrintTable}=require("./printReadyPdfTable");
-    doc.fillColor("#173B68").font("Helvetica-Bold").fontSize(10).text("CHALIN03  |  SPARE PARTS");
+    doc.fillColor("#805300").font("Helvetica-Bold").fontSize(10).text("EVANS  |  SPARE PARTS");
     doc.fontSize(18).text(clean(title));
     doc.font("Helvetica").fontSize(9).fillColor("#526779").text(clean(branch)+"  |  "+clean(period||"Current snapshot"));
     if(showDateRange)doc.text("From Date: "+startLabel+"  |  To Date: "+endLabel);
     doc.text(clean(description||""));
-    doc.fontSize(8).text("Prepared by "+clean(generatedBy||"CHALIN03 authorised staff")+" | "+date);
+    doc.fontSize(8).text("Prepared by "+clean(generatedBy||"EVANS authorised staff")+" | "+date);
     doc.moveDown(.3);
     const summary=dashboardCards.length?dashboardCards.map(card=>[card.label,fmtNumber(card.value),card.note||""]):metrics.map(([label,value])=>[label,fmtNumber(value),""]);
     if(summary.length)drawPrintTable(doc,{headers:["Management indicator","Recorded value","Context"],records:summary,weights:[2,1,2.8],fontSize:8.5});
@@ -557,7 +558,7 @@ async function sendAuditExport(res, config) {
     await drawPdfCharts();
     if(dashboardCards.length&&metrics.length&&!sections.some(s=>s.name==="Financial and count totals")){
       if(doc.y>doc.page.height-85)doc.addPage();
-      doc.font("Helvetica-Bold").fontSize(11).fillColor("#173B68").text("Recorded financial and control indicators");
+      doc.font("Helvetica-Bold").fontSize(11).fillColor("#805300").text("Recorded financial and control indicators");
       const pairs=[];for(let i=0;i<metrics.length;i+=2){const a=metrics[i],b=metrics[i+1]||["",""];pairs.push([a[0],fmtNumber(a[1]),b[0],fmtNumber(b[1])]);}
       drawPrintTable(doc,{headers:["Indicator","Value","Indicator","Value"],records:pairs,weights:[2,1,2,1],aligns:["left","right","left","right"],fontSize:8.5});
     }
@@ -591,11 +592,12 @@ async function sendAuditExport(res, config) {
       const bottomMargin=doc.page.margins.bottom;
       doc.page.margins.bottom=0;
       doc.font("Helvetica").fontSize(7).fillColor("#6B7975").text(
-        "CHALIN03 • "+clean(branch)+" • Page "+(k+1)+" of "+pages.count,
+        "EVANS • "+clean(branch)+" • Page "+(k+1)+" of "+pages.count,
         36,doc.page.height-23,{width:usable,align:"right",lineBreak:false}
       );
       doc.page.margins.bottom=bottomMargin;
     }
+    require("./evansDocumentProof").pdfSeal(doc);
     doc.end();
     return;
   }

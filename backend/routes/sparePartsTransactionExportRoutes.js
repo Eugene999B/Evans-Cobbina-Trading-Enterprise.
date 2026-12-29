@@ -351,7 +351,7 @@ router.get("/transaction-history",requireRole("admin","manager","auditor"),async
       branch:(store?.code||"Store "+branchId)+" - "+(store?.name||"Spare Parts"),
       period:(from||"Earliest available")+" to "+(to||"Latest available"),
       fromDate:from,toDate:to,generatedBy:req.user?.full_name||req.user?.username,
-      filename:"chalin03-transaction-and-returns-"+branchId+"-"+(from||"all")+"-"+(to||"all"),
+      filename:"evans-transaction-and-returns-"+branchId+"-"+(from||"all")+"-"+(to||"all"),
       columns:cols,rows:sales.lines,metrics:metric,sections
     });
   }catch(e){
@@ -418,7 +418,7 @@ router.get("/price-changes",requireRole("admin","manager","auditor"),async(req,r
       description:"Recorded direct administrator, direct manager and executed approval changes. Names are current labels; source details preserve historical context. Purchase and restock cost movements are not included. Missing evidence is not inferred.",
       branch:"Store "+branchId,period:from+" to "+to,fromDate:from,toDate:to,
       generatedBy:req.user?.full_name||req.user?.username,
-      filename:"chalin03-price-changes-"+branchId+"-"+from+"-"+to,primarySectionName:"Price Changes",columns:cols,rows,
+      filename:"evans-price-changes-"+branchId+"-"+from+"-"+to,primarySectionName:"Price Changes",columns:cols,rows,
       metrics:[["Recorded changes",rows.length],["Distinct product IDs",new Set(rows.map(r=>r.product_id)).size],
         ["Incomplete price records",rows.filter(r=>r.completeness!=="Recorded").length],["Product scope",excluded?"Engine and motorbike names/current categories excluded":"All recorded master-price changes"],["Records omitted by scope",events.length-rows.length],["Of omitted records, classification unavailable",unknown]],
       sections:[{name:"Audit Evidence",columns:[label("audit_id","Audit ID"),label("action","Action",2),label("evidence","Original audit details",4)],rows}]});
@@ -513,8 +513,8 @@ for(const [slug,variant] of Object.entries(REPORT_VARIANTS)){
         period:report.period.from+" to "+report.period.to,
         fromDate:report.period.from,toDate:report.period.to,
         branch:report.branch,
-        generatedBy:req.user?.full_name||req.user?.username||"Authorised CHALIN03 user",
-        filename:"chalin03-"+slug+"-store-"+report.branchId+"-"+report.period.from+"-"+report.period.to,
+        generatedBy:req.user?.full_name||req.user?.username||"Authorised EVANS user",
+        filename:"evans-"+slug+"-store-"+report.branchId+"-"+report.period.from+"-"+report.period.to,
         primarySectionName:"Business Narrative",
         columns:[{key:"topic",label:"Management Question",weight:1.2},
           {key:"explanation",label:"Evidence-Based Interpretation",weight:3}],

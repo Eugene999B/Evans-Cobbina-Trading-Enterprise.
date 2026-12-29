@@ -80,6 +80,19 @@ async function configureTrade(c) {
   } catch(error) { await c.rollback(); throw error; }
 }
 
+async function configureVerification(c) {
+  await c.query("UPDATE settings s JOIN branches b ON b.id=s.branch_id SET s.business_name='Evans Cobbina Trading Enterprise',s.business_address=CASE WHEN s.business_address='Dunkwa Police Barrier' THEN b.location ELSE s.business_address END,s.business_phone=CASE WHEN s.business_phone='0249469080 / 0249995510' THEN NULL ELSE s.business_phone END,s.owner_phone=CASE WHEN s.owner_phone='0543421127' THEN NULL ELSE s.owner_phone END WHERE b.code IN ('TAKYIKROM','BESEASE')");
+
+  await c.query(`CREATE TABLE IF NOT EXISTS evans_document_issues (
+    token_hash CHAR(64) PRIMARY KEY, file_sha256 CHAR(64) NOT NULL,
+    document_kind VARCHAR(72) NOT NULL, filename VARCHAR(240) NOT NULL,
+    branch_id BIGINT NULL, issued_by BIGINT NULL, sale_id BIGINT NULL,
+    receipt_reference VARCHAR(120) NULL, receipt_total DECIMAL(18,2) NULL,
+    branch_name VARCHAR(120) NULL, issued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (sale_id), INDEX (issued_at)
+  ) ENGINE=InnoDB`);
+}
+
 async function main() {
   assertTarget();
   const c=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:expectedDb,ssl:{rejectUnauthorized:false},multipleStatements:true});
@@ -94,7 +107,7 @@ async function main() {
     if(!present)await c.query("CREATE TABLE evans_bootstrap_progress (filename VARCHAR(255) PRIMARY KEY, completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const [completed]=await c.query("SELECT filename FROM evans_bootstrap_progress");
     const done=new Set(completed.map(x=>x.filename));
-    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await verifyStorage();return;}
+    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await configureVerification(c);await verifyStorage();return;}
     // Resuming an incomplete bootstrap is allowed only while the new business DB contains no user records.
     const [[{users}]]=await c.query("SELECT COUNT(*) AS users FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'");
     if(users){const [[row]]=await c.query("SELECT COUNT(*) AS n FROM users");if(row.n>0)throw Error("Refusing to replay bootstrap with existing users.");}
@@ -111,7 +124,7 @@ async function main() {
     if(audit.errors.length)throw Error(audit.errors.join("; "));
     await c.query("INSERT INTO evans_bootstrap_progress(filename) VALUES (?)",[marker]);
     console.log("Evans baseline passed strict schema readiness; "+audit.checked_tables.length+" tables checked.");
-    await configureTrade(c);
+    await configureTrade(c);await configureVerification(c);
     await verifyStorage();
   } finally { try{await c.query("SELECT RELEASE_LOCK('evans_initial_schema_v1')");}catch{} await c.end(); }
 }
