@@ -6,7 +6,7 @@
 const crypto = require("node:crypto");
 const bcrypt = require("bcryptjs");
 const ORIGIN = "https://evans-frontend-production.up.railway.app";
-const MARKER = "evans_release_audit_20261229_v3";
+const MARKER = "evans_release_audit_20261229_v4";
 async function runEvansReleaseAudit(c,env=process.env) {
   if(env.EVANS_RELEASE_AUDIT!==MARKER)return;
   if(env.EVANS_RAILWAY_ONLY!=="true"||env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||env.DB_NAME!=="evans_business")throw Error("Release audit refused outside Evans.");
@@ -28,9 +28,9 @@ async function runEvansReleaseAudit(c,env=process.env) {
   const hash=await bcrypt.hash(temporary,12);
   let userId;
   let failures=0;
-  async function request(path,{token,body,expected=200,code,label=path}={}){
+  async function request(path,{token,body,method=body?"POST":"GET",expected=200,code,label=path}={}){
     try{
-      const response=await fetch(ORIGIN+path,{method:body?"POST":"GET",redirect:"manual",headers:{origin:ORIGIN,accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(20000)});
+      const response=await fetch(ORIGIN+path,{method,redirect:"manual",headers:{origin:ORIGIN,accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(20000)});
       let data={};try{data=await response.json()}catch{}
       const ok=response.status===expected&&(!code||data.code===code);
       console.log("EVANS AUDIT "+label+" HTTP "+response.status+" "+(ok?"PASS":"FAIL")+(ok?"":" code="+String(data.code||"none").slice(0,80)));
@@ -66,6 +66,11 @@ async function runEvansReleaseAudit(c,env=process.env) {
       // This disposable administrator is not the protected owner and has no
       // delegated audit authority. The access restriction must stay intact.
       await request("/api/activity-log",{token:signed.token,expected:403,code:"DELEGATED_ADMIN_AUTHORITY_REQUIRED",label:branch.name+" restricted audit log denied"});
+      const [[sentinel]]=await c.query("SELECT COUNT(*) AS n FROM products WHERE id=2147483647");
+      if(assertState(Number(sentinel.n)===0,"nonexistent product sentinel verified")){
+        await request("/api/products/2147483647",{token:signed.token,method:"DELETE",expected:403,code:"PRODUCT_DELETE_REQUIRES_SYSTEM_ADMIN_APPROVAL",label:branch.name+" direct removal blocked for non-owner"});
+        await request("/api/audit-unlock-requests/operational/product-delete/2147483647",{token:signed.token,body:{reason:"Release audit: nonexistent product only"},expected:404,label:branch.name+" removal request checks product existence"});
+      }
       await request("/api/mining",{token:signed.token,expected:404,label:branch.name+" mining blocked"});
       await request("/api/installments",{token:signed.token,expected:404,label:branch.name+" installments blocked"});
       await request("/api/auth/logout",{token:signed.token,body:{},label:branch.name+" logout"});

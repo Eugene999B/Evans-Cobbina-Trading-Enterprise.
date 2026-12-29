@@ -256,11 +256,29 @@ export default function ProductsPage() {
 
   const canAddOrEdit = role === "admin" || role === "manager" || role === "auditor";
   const canRequestStock = role === "staff";
-  const canDelete = role === "admin";
+  const canDelete = role === "admin" && Boolean(user?.is_original_system_administrator || (Number(user?.id) === 1 && user?.username === "admin"));
+  const canRequestDeletion = ["admin", "manager"].includes(role) && !canDelete;
   const canUseVerifiedBossControls = useSaleDiscountPermission(user?.id, branchId);
   const canChangePriceDirectly = canUseVerifiedBossControls;
 
   const [products, setProducts] = useState([]);
+  const [removalProduct, setRemovalProduct] = useState(null);
+  const [removalReason, setRemovalReason] = useState("");
+  const [removalBusy, setRemovalBusy] = useState(false);
+  const [removalError, setRemovalError] = useState("");
+  function openRemovalRequest(product) { setRemovalError(""); setRemovalReason(""); setRemovalProduct(product); }
+  async function submitRemovalRequest(event) {
+    event.preventDefault();
+    if (!removalProduct || removalBusy || removalReason.trim().length < 8) return;
+    setRemovalBusy(true); setRemovalError("");
+    try {
+      const response = await axiosClient.post(`/audit-unlock-requests/operational/product-delete/${removalProduct.id}`, { reason: removalReason.trim() });
+      setMessage(response.data.message || "Removal request sent for owner approval.");
+      setRemovalProduct(null); setRemovalReason("");
+    } catch (requestError) {
+      setRemovalError(requestError.response?.data?.message || "Could not submit the removal request.");
+    } finally { setRemovalBusy(false); }
+  }
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState("");
 
@@ -1446,6 +1464,8 @@ export default function ProductsPage() {
                 canViewCost={canViewCost}
                 canReadProductCost={canReadProductCost}
                 canDelete={canDelete}
+                canRequestDeletion={canRequestDeletion}
+                openRemovalRequest={openRemovalRequest}
                 canRequestPrice={!canChangePriceDirectly}
                 directManager={role === "manager"}
                 openPriceRequest={setPriceRequestProduct}
@@ -1463,6 +1483,22 @@ export default function ProductsPage() {
         )}
       </section>
 
+      {removalProduct && (
+        <div className="ev-removal-overlay" role="presentation">
+          <section className="ev-removal-dialog" role="dialog" aria-modal="true" aria-labelledby="ev-removal-title">
+            <h2 id="ev-removal-title">Request product removal</h2>
+            <p><strong>{removalProduct.name}</strong> will stay in inventory until the owner reviews your request.</p>
+            <form onSubmit={submitRemovalRequest}>
+              <label>Reason for removal<textarea autoFocus minLength={8} maxLength={1000} required value={removalReason} onChange={event=>setRemovalReason(event.target.value)} rows={4}/></label>
+              {removalError && <p className="ev-error" role="alert">{removalError}</p>}
+              <div className="ev-removal-actions">
+                <button type="button" disabled={removalBusy} onClick={()=>setRemovalProduct(null)}>Cancel</button>
+                <button type="submit" disabled={removalBusy||removalReason.trim().length<8}>{removalBusy?"Submitting…":"Send to owner"}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
       {priceRequestProduct && (
         <ProductPriceRequestModal canViewCost={canViewCost} product={priceRequestProduct} directManager={role === "manager"}
           onClose={()=>setPriceRequestProduct(null)}
@@ -2133,6 +2169,8 @@ function ProductCard({
   canViewCost,
   canReadProductCost,
   canDelete,
+  canRequestDeletion,
+  openRemovalRequest,
   canRequestPrice,
   directManager,
   openPriceRequest,
@@ -2200,7 +2238,7 @@ function ProductCard({
         </div>)}
       </div>
 
-      {(canRequestStock || canAddOrEdit || canDelete || canRequestPrice) && (
+      {(canRequestStock || canAddOrEdit || canDelete || canRequestDeletion || canRequestPrice) && (
         <div style={styles.productActions}>
           {canRequestPrice && (
             <button type="button" style={styles.smallPrimaryButton}
@@ -2245,6 +2283,7 @@ function ProductCard({
             </>
           )}
 
+          {canRequestDeletion && <button type="button" style={styles.smallSecondaryButton} onClick={()=>openRemovalRequest(product)}>Request removal</button>}
           {canDelete && (
             <button
               type="button"

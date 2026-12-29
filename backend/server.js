@@ -337,8 +337,8 @@ if (process.env.STAFF_PASSWORDLESS_PILOT === "true") {
 }
 app.use("/api/auth/passkeys", passkeyRoutes);
 app.use("/api/products", requireAuth, sparePartsBoundary, productPriceApprovalRoutes);
-app.use("/api/products", requireAuth, sparePartsBoundary, productRoutes);
-app.use("/api/sales", requireAuth, sparePartsBoundary, saleRoutes);
+app.use("/api/products", requireAuth, sparePartsBoundary, require("./middleware/productDeletionGuardMiddleware").productDeletionGuardMiddleware, productRoutes);
+app.use("/api/sales", requireAuth, sparePartsBoundary, require("./middleware/operationalApprovalExecutionMiddleware").operationalApprovalExecutionMiddleware, saleRoutes);
 app.use("/api/installments", requireAuth, sparePartsBoundary, installmentRoutes);
 app.use("/api/payroll", requireAuth, payrollBoundary, payrollFoundationRoutes);
 app.use("/api/payroll", requireAuth, payrollBoundary, payrollProcessingRoutes);
@@ -392,7 +392,7 @@ app.use(
   expenseRoutes
 );
 app.use("/api/purchases", requireAuth, sparePartsBoundary, purchaseRoutes);
-app.use("/api/returns", requireAuth, sparePartsBoundary, returnRoutes);
+app.use("/api/returns", requireAuth, sparePartsBoundary, require("./middleware/operationalApprovalExecutionMiddleware").operationalApprovalExecutionMiddleware, returnRoutes);
 app.use("/api/exports", requireAuth, sparePartsBoundary, sparePartsTransactionExportRoutes);
 app.use("/api/spare-parts/stock-counts", requireAuth, sparePartsBoundary, sparePartsBlindCountRoutes);
 app.use("/api/exports", exportRoutes);
@@ -437,7 +437,8 @@ app.use(
 app.use("/api/maintenance", requireAuth, sparePartsBoundary, maintenanceRoutes);
 app.use("/api/audit-signoffs", requireAuth, sparePartsBoundary, auditSignoffRoutes);
 // Register the operational approvals before the older generic unlock routes.
-app.use("/api/audit-unlock-requests", requireAuth, sparePartsBoundary, require("./routes/operationalApprovalRoutes"), auditUnlockRequestRoutes);
+app.use("/api/audit-unlock-requests", (req,res,next)=>["POST","PATCH"].includes(req.method)?sensitiveAdminLimiter(req,res,next):next(), requireAuth, sparePartsBoundary,
+  require("./routes/productDeletionApprovalRoutes"), require("./routes/operationalApprovalRoutes"), auditUnlockRequestRoutes);
 const {createTeamSmsRouter}=require("./routes/teamSmsRoutes");
 app.use("/api/team-sms/spare-parts",requireAuth,sparePartsBoundary,requireSparePartsBranchContext,createTeamSmsRouter("spare_parts"));
 app.use("/api/team-sms/finance",requireAuth,hireBoundary,createTeamSmsRouter("finance"));
