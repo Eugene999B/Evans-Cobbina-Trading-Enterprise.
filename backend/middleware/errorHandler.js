@@ -1,3 +1,4 @@
+const {publicFeedback}=require("../security/evansFeedback");
 const { pool } = require("../config/db");
 
 class AppError extends Error {
@@ -116,17 +117,15 @@ function safeErrorResponseMiddleware(req, res, next) {
 
       delete safePayload.technical_message;
       delete safePayload.stack;
-      if (statusCode >= 500) {
-        delete safePayload.details;
-        safePayload.message = "The request could not be completed safely.";
-      } else if (safePayload.message) {
-        safePayload.message = sanitizeMessage({ message: safePayload.message });
-      }
+      if (statusCode >= 500) delete safePayload.details;
+      safePayload.message = publicFeedback(statusCode,safePayload,req.method,req.originalUrl||req.url||"");
+      
 
       if (!safePayload.request_id) {
         safePayload.request_id = req.requestId || null;
       }
 
+      if (statusCode >= 500 && safePayload.request_id) safePayload.message += " Reference: " + safePayload.request_id;
       return originalJson(safePayload);
     }
 

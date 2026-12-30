@@ -1,22 +1,23 @@
 "use strict";
 const PDFDocument=require("pdfkit");
+const evans=require("./evansDocumentProof");
 const clean=v=>String(v??"").replace(/[\u0000-\u001f\u007f]/g," ").trim();
 const fmt=v=>Number(v).toLocaleString("en-GH",{minimumFractionDigits:2,maximumFractionDigits:2});
 function sendTreasuryStatementPdf(res,{report:r,kind,branch,generatedBy}){
  const rows=r.rows.filter(x=>x.status!=="voided");
  if(rows.length>1000)return res.status(422).json({message:"Choose a shorter date range for the PDF (1,000 transactions maximum), or export Excel."});
- const a=r.account,display=kind==="bank"?"Bank":"MoMo",doc=new PDFDocument({size:"A4",layout:"landscape",margin:34,bufferPages:true,info:{Title:"CHALIN03 "+display+" Statement",Author:"CHALIN03"}});
- const filename="CHALIN03-"+kind+"-statement-"+r.period.from+"-"+r.period.to+".pdf";
+ const a=r.account,display=kind==="bank"?"Bank":"MoMo",doc=new PDFDocument({size:"A4",layout:"landscape",margin:34,bufferPages:true,info:{Title:"EVANS "+display+" Statement",Author:"EVANS"}});
+ const filename="EVANS-"+kind+"-statement-"+r.period.from+"-"+r.period.to+".pdf";
  res.set({"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+filename+'"',"Cache-Control":"private,no-store"});
  doc.pipe(res);
- const navy="#153849",teal="#087C79",ink="#172D3A",muted="#536B78",border="#D7E2E8",left=34,right=doc.page.width-34,w=right-left;
+ const navy="#092552",teal="#E9B000",ink="#172D3A",muted="#536B78",border="#D7E2E8",left=34,right=doc.page.width-34,w=right-left;
  const columns=[["date","Date",82],["details","Transaction / source / reference",w-566],["credit","Credit",81],["debit","Debit",81],["fees","Fees",66],["before","Before",90],["balance","After",90],["status","Review",76]];
  const totalWidth=columns.reduce((n,c)=>n+c[2],0);
  let y=0;
  function line(text,x,yy,width,opts={}){doc.text(clean(text),x,yy,{width,lineBreak:false,ellipsis:true,...opts});}
  function pageHeader(first){
-  doc.rect(left,34,5,52).fill(teal);doc.fillColor(navy).font("Helvetica-Bold").fontSize(20);line("CHALIN03 "+display+" Statement",left+15,36,w-30);
-  doc.font("Helvetica").fontSize(9).fillColor(muted);line("INTERNAL FINANCIAL REGISTER  /  GHS  /  NOT PROVIDER-ISSUED",left+15,61,w-30);
+  doc.rect(left,34,5,52).fill(teal);doc.fillColor(navy).font("Helvetica-Bold").fontSize(20);doc.image(evans.logo,left+12,34,{fit:[64,45]});line("EVANS "+display+" Statement",left+85,36,w-125);
+  doc.font("Helvetica").fontSize(9).fillColor(muted);line("INTERNAL FINANCIAL REGISTER  /  GHS  /  NOT PROVIDER-ISSUED",left+85,61,w-100);
   line(branch,right-250,38,250,{align:"right"});line(r.period.from+"  to  "+r.period.to,right-250,54,250,{align:"right"});
   doc.moveTo(left,89).lineTo(right,89).strokeColor(border).stroke();
   if(first){
@@ -50,8 +51,9 @@ function sendTreasuryStatementPdf(res,{report:r,kind,branch,generatedBy}){
  row({date:m.transaction_date,details,credit:fmt(m.credit),debit:fmt(m.debit),fees:fmt(m.fee),before:fmt(m.balance_before),balance:fmt(m.balance),status:m.status},i+1);
  });
  row({date:r.period.to,details:"Closing balance / period totals",credit:fmt(r.inflow),debit:fmt(r.outflow),fees:fmt(r.charges),before:"",balance:fmt(r.closing),status:""},rows.length+1);
- ensure(48);doc.font("Helvetica").fontSize(8.5).fillColor(muted).text("This is a CHALIN03 internal statement, not an original bank or mobile money statement. Pending entries are included; verify against provider evidence. Unknown same-day times have an estimated order. No automatic cash, sales or expense posting.",left,y+10,{width:w});
+ ensure(48);doc.font("Helvetica").fontSize(8.5).fillColor(muted).text("This is a EVANS internal statement, not an original bank or mobile money statement. Pending entries are included; verify against provider evidence. Unknown same-day times have an estimated order. No automatic cash, sales or expense posting.",left,y+10,{width:w});
  const range=doc.bufferedPageRange();for(let i=range.start;i<range.start+range.count;i++){doc.switchToPage(i);const bottom=doc.page.height-39;doc.moveTo(left,bottom-7).lineTo(right,bottom-7).strokeColor(border).stroke();doc.font("Helvetica").fontSize(8).fillColor(muted);line("Prepared by "+generatedBy+"  |  "+new Date().toISOString().slice(0,16).replace("T"," ")+" UTC",left,bottom,w-100);line("Page "+(i-range.start+1)+" of "+range.count,right-95,bottom,95,{align:"right"});}
+ evans.pdfSeal(doc);
  doc.end();
 }
 module.exports={sendTreasuryStatementPdf};

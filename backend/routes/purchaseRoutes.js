@@ -1,3 +1,4 @@
+const {nameWithUnit}=require("../services/evansStockUnits");
 const express = require("express");
 
 const { pool } = require("../config/db");
@@ -681,7 +682,7 @@ async function recordPurchase(req) {
       }
 
       const [products] = await connection.query(
-        `SELECT id, branch_id, name
+        `SELECT id, branch_id, name,stock_unit,pack_label,pack_size
          FROM products
          WHERE id = ?
          AND branch_id = ?
@@ -704,7 +705,7 @@ async function recordPurchase(req) {
 
       cleanItems.push({
         product_id: productId,
-        product_name: products[0].name,
+        product_name: nameWithUnit(products[0]),
         quantity,
         cost_price: costPrice,
         line_total: lineTotal,

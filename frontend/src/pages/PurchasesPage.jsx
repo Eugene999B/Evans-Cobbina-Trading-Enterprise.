@@ -1,3 +1,5 @@
+import UnitQuantity from "../workspace/UnitQuantity";
+import {baseQuantity,stockLabel,unitsLabel} from "../workspace/stockUnits";
 import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
@@ -73,6 +75,7 @@ export default function PurchasesPage() {
 
   const [selectedProductId, setSelectedProductId] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [quantityMode,setQuantityMode]=useState("base");
   const [costPrice, setCostPrice] = useState("");
   const [items, setItems] = useState([]);
 
@@ -261,7 +264,7 @@ export default function PurchasesPage() {
       return;
     }
 
-    const cleanQuantity = Number(quantity);
+    const cleanQuantity = baseQuantity(product,quantity,quantityMode);
     const cleanCostPrice = Number(costPrice);
 
     if (!Number.isInteger(cleanQuantity) || cleanQuantity <= 0) {
@@ -652,7 +655,7 @@ export default function PurchasesPage() {
                   value={selectedProductId}
                   onChange={(event) => {
                     const productId = event.target.value;
-                    setSelectedProductId(productId);
+                    setSelectedProductId(productId);setQuantityMode("base");setQuantity("");
 
                     const product = products.find(
                       (item) => Number(item.id) === Number(productId)
@@ -666,25 +669,16 @@ export default function PurchasesPage() {
                   <option value="">Select product</option>
                   {products.map((product) => (
                     <option key={product.id} value={product.id}>
-                      {product.name} — Stock: {product.quantity}
+                      {product.name} — Stock: {stockLabel(product)}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div>
-                <label>Quantity Bought</label>
-                <input
-                  type="number"
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                  placeholder="Example: 10"
-                  min="1"
-                />
-              </div>
+              <UnitQuantity product={products.find(p=>String(p.id)===String(selectedProductId))} label="Quantity bought" value={quantity} onChange={setQuantity} mode={quantityMode} setMode={setQuantityMode}/>
 
               <div>
-                <label>Cost Price</label>
+                <label>Cost per {unitsLabel(products.find(p=>String(p.id)===String(selectedProductId)))} (GHS)</label>
                 <input
                   type="number"
                   value={costPrice}

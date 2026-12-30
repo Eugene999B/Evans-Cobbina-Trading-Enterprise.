@@ -1,6 +1,8 @@
 import {useMemo, useState} from "react";
 import {SPARE_PARTS_PAGES,actualPageAccess} from "../security/sparePartsPageAccess";
 import "../styles/pageAccessMatrix.css";
+import {catalog,pageInfo} from "../workspace/catalog";
+const evansPages=SPARE_PARTS_PAGES.filter(p=>p.path==="/"||catalog[p.path.slice(1)]).map(p=>({...p,label:pageInfo(p.path==="/"?"workspace":p.path.slice(1)).label,group:pageInfo(p.path==="/"?"workspace":p.path.slice(1)).group,...(p.path==="/workers"?{roles:["admin"]}:{})}));
 
 // This screen uses the existing protected, audited permission override endpoint.
 // It does not invent a second store for permissions or override a role/security gate.
@@ -12,15 +14,15 @@ export default function PageAccessMatrix({
   const [group,setGroup] = useState("all");
   const [filter,setFilter] = useState("all");
   const role=String(state?.workspace_role || selectedUser?.role || "").toLowerCase();
-  const owner=Boolean(selectedUser?.is_original_system_administrator);
+  const owner=role==="admin";
   const effective=useMemo(()=>
-    SPARE_PARTS_PAGES.map(page=>({
+    evansPages.map(page=>({
       ...page,
       access:actualPageAccess(page,state,role,owner),
       override:state?.active_overrides?.find(item=>item.permission_code===page.permission)||null,
     })),[state,role,owner]);
   const allowedCount=effective.filter(page=>page.access.allowed).length;
-  const groups=[...new Set(SPARE_PARTS_PAGES.map(page=>page.group))];
+  const groups=[...new Set(evansPages.map(page=>page.group))];
   const visible=effective.filter(page=>{
     if(group!=="all"&&page.group!==group)return false;
     if(filter==="allowed"&&!page.access.allowed)return false;
@@ -59,7 +61,8 @@ export default function PageAccessMatrix({
           </select>
         </label>
       </div>
-      {!tokenReady&&<p className="pam-instruction">To change access, unlock protected actions above and enter a reason. You can review the pages without unlocking.</p>}
+      {owner&&<p className="pam-instruction">Administrator access is inherited in full. Assign a different role to apply individual restrictions.</p>}
+      {!tokenReady&&!owner&&<p className="pam-instruction">To change access, unlock protected actions above and enter a reason. You can review the pages without unlocking.</p>}
       {detailLoading&&<p role="status">Checking this user's current access...</p>}
       <div className="pam-grid">
         {visible.map(page=>{
@@ -97,7 +100,7 @@ export default function PageAccessMatrix({
         })}
       </div>
       {!visible.length&&<p className="pam-empty">No pages match these filters.</p>}
-      <p className="pam-footnote">A blocked page disappears from desktop and mobile navigation, and a direct link is blocked. Role restrictions, assigned store access and server-side action permissions still apply. The original System Administrator cannot lose protected access.</p>
+      <p className="pam-footnote">A blocked page disappears from desktop and mobile navigation, and a direct link is blocked. Role restrictions, assigned store access and server-side action permissions still apply. Administrators have full operational access; individual restrictions are not applied to administrator roles. Stock Readiness follows Products access.</p>
     </section>
   );
 }

@@ -364,6 +364,7 @@ app.use(
   reconcileCreditReturnDebts,
   debtReminderRoutes
 );
+app.use("/api/evans-staff", sensitiveAdminLimiter, require("./routes/evansStaffRoutes"));
 app.use("/api/treasury/:kind", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/treasuryRegisterRoutes"));
 app.use("/api/bank-deposits", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/bankDepositRoutes"));
 app.use("/api/owner-debt", requireAuth, sparePartsBoundary, require("./routes/ownerDebtPortfolioRoutes"));

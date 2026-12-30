@@ -1,3 +1,4 @@
+const {productUnits,sameUnits}=require("../services/evansStockUnits");
 const express = require("express");
 const {notifyPriceChange}=require("../services/priceChangeStakeholderSms");
 
@@ -214,6 +215,7 @@ router.get("/", requireAuth, async (req, res) => {
         cost_price,
         selling_price,
         quantity,
+        stock_unit,pack_label,pack_size,
         low_stock_threshold,
         barcode,
         image_url,
@@ -289,6 +291,7 @@ router.get("/low-stock", requireAuth, async (req, res) => {
         cost_price,
         selling_price,
         quantity,
+        stock_unit,pack_label,pack_size,
         low_stock_threshold,
         barcode,
         image_url,
@@ -1055,6 +1058,7 @@ router.get("/:id", requireAuth, async (req, res) => {
         cost_price,
         selling_price,
         quantity,
+        stock_unit,pack_label,pack_size,
         low_stock_threshold,
         barcode,
         image_url,
@@ -1114,6 +1118,7 @@ router.post(
         cost_price,
         selling_price,
         quantity,
+        stock_unit,pack_label,pack_size,
         low_stock_threshold,
         barcode,
         image_url,
@@ -1131,6 +1136,8 @@ router.post(
       const cleanBarcode = nullIfEmpty(String(barcode ?? "").trim());
       const costPrice = toMoney(cost_price);
       const sellingPrice = toMoney(selling_price);
+      const unitDetails=productUnits(req.body);
+      if(!unitDetails)return res.status(400).json({status:"error",message:"Choose a valid stock unit. For packaged goods enter at least two base units per package."});
       const productQuantity = toNonNegativeInt(Number(quantity ?? 0));
       const lowStockThreshold = toNonNegativeInt(
         Number(low_stock_threshold ?? 5)
@@ -1213,12 +1220,13 @@ router.post(
           cost_price,
           selling_price,
           quantity,
+          stock_unit,pack_label,pack_size,
           low_stock_threshold,
           barcode,
           image_url,
           created_by
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           branchId,
           cleanName,
@@ -1227,6 +1235,7 @@ router.post(
           costPrice,
           sellingPrice,
           productQuantity,
+          unitDetails.stock_unit,unitDetails.pack_label,unitDetails.pack_size,
           lowStockThreshold,
           cleanBarcode,
           nullIfEmpty(image_url),
@@ -1366,6 +1375,7 @@ router.put(
         cost_price,
         selling_price,
         quantity,
+        stock_unit,pack_label,pack_size,
         low_stock_threshold,
         barcode,
         image_url,
@@ -1387,6 +1397,12 @@ router.put(
       }
 
       const existingProduct = existingProducts[0];
+      // Changing the base unit after stock history exists would silently
+      // reinterpret every historical receipt and ledger. Use a new SKU.
+      if(["stock_unit","pack_label","pack_size"].some(k=>req.body[k]!==undefined)&&!sameUnits(existingProduct,{...existingProduct,...req.body})){
+        await connection.rollback();
+        return res.status(409).json({status:"error",message:"Stock units and packaging are fixed after creation. Create a new product with the correct unit to keep stock history accurate."});
+      }
       const priorPrice = priceSnapshot(existingProduct);
       const nextPrice = proposedPriceSnapshot(existingProduct, req.body || {});
       const priceFields = changedPriceFields(priorPrice, nextPrice);
@@ -2016,6 +2032,7 @@ router.delete("/:id", requireAuth, requireRole("admin"), async (req, res) => {
         cost_price,
         selling_price,
         quantity,
+        stock_unit,pack_label,pack_size,
         low_stock_threshold,
         barcode,
         image_url,

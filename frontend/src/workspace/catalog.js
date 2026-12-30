@@ -1,9 +1,9 @@
 export const groups = [
   ['Overview', ['workspace']],
   ['Sales & customers', ['new-sale','sales-history','returns','debts','customer-statement']],
-  ['Inventory', ['products','purchases','low-stock','stock-transfers','stock-count']],
-  ['Finance', ['expenses','daily-closing','reports','audit-accounting']],
-  ['Administration', ['users-settings','sms','user-permissions','activity-log','backup','account-security']]
+  ['Inventory', ['products','purchases','low-stock','stock-transfers','stock-count','stock-planning']],
+  ['Finance', ['expenses','daily-closing','reports','audit-accounting','bank-deposits','momo-accounts','advanced-accounting-intelligence']],
+  ['Administration', ['workers','users-settings','sms','user-permissions','activity-log','backup','account-security']]
 ];
 export const catalog = {
   workspace: ['Dashboard','grid','Your branch at a glance.',['new-sale','products','daily-closing']],
@@ -17,6 +17,11 @@ export const catalog = {
   'low-stock': ['Low Stock','alert','Identify items requiring attention before stock runs out.',['products','purchases','stock-transfers']],
   'stock-transfers': ['Stock Transfers','swap','Coordinate stock movements and their approvals.',['products','stock-count']],
   'stock-count': ['Stock Count','check','Reconcile physical counts against recorded inventory.',['products','stock-transfers']],
+  'stock-planning': ['Stock Readiness','chart','Plan replenishment and review units and packaging.',['products','purchases','low-stock']],
+  'bank-deposits': ['Bank Registers','wallet','Register and reconcile bank transactions.',['momo-accounts','daily-closing']],
+  'momo-accounts': ['MoMo Registers','wallet','Track mobile money balances and evidence.',['bank-deposits','daily-closing']],
+  'advanced-accounting-intelligence': ['Accounting Intelligence','chart','Review financial signals and accounting exceptions.',['audit-accounting','reports']],
+  workers: ['Staff Profiles','users','Manage staff details and issue verified staff documents.',['users-settings','user-permissions']],
   expenses: ['Expenses','wallet','Capture business costs and review expense records.',['daily-closing','reports']],
   'daily-closing': ['Daily Closing','check','Review cash and settlement records before closing the day.',['sales-history','expenses','audit-accounting']],
   reports: ['Reports','chart','Analyse branch activity and export reporting records.',['audit-accounting','daily-closing']],

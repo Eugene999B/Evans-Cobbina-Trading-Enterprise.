@@ -1,0 +1,18 @@
+"use strict";
+async function ensureEvansOperationsSchema(c){
+ const [[db]]=await c.query("SELECT DATABASE() AS name");
+ if(db.name!=="evans_business")throw Error("Evans operation schema requires the Evans database.");
+ const columns=[["stock_unit","VARCHAR(12) NOT NULL DEFAULT 'piece'"],["pack_label","VARCHAR(12) NULL"],["pack_size","INT NOT NULL DEFAULT 1"]];
+ for(const [name,ddl] of columns){
+  const [[r]]=await c.query("SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='products' AND COLUMN_NAME=?",[name]);
+  if(!Number(r.n))await c.query("ALTER TABLE products ADD COLUMN "+name+" "+ddl);
+ }
+ await c.query(`CREATE TABLE IF NOT EXISTS evans_staff_profiles(
+ user_id INT PRIMARY KEY, job_title VARCHAR(120) NULL, department VARCHAR(100) NULL,
+ employment_start DATE NULL, notes VARCHAR(500) NULL, updated_by INT NULL,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CONSTRAINT fk_evans_staff_profile_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB`);
+ console.log("Evans stock unit and staff profile schema ready.");
+}
+module.exports={ensureEvansOperationsSchema};

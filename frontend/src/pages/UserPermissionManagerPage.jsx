@@ -532,17 +532,6 @@ export default function UserPermissionManagerPage() {
           </select>
         </label>
 
-        <label>
-          Business workspace
-          <select value={workspaceCode} onChange={(event) => setWorkspaceCode(event.target.value)}>
-            {workspaceOptions.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
         <div className="upm-selected-user">
           <small>Selected account</small>
           <strong>{selectedUser?.full_name || selectedUser?.username || "-"}</strong>
@@ -555,7 +544,7 @@ export default function UserPermissionManagerPage() {
       </section>
 
       <Notice type="info">
-        Showing {workspaceCode.replaceAll("_", " ")} users and permissions only. A grant or restriction made here cannot affect another business category.
+        Choose an employee, review page access, then unlock to make audited changes. Administrators have full operational access.
       </Notice>
 
       <section className="upm-card">
@@ -599,7 +588,7 @@ export default function UserPermissionManagerPage() {
             type="button"
             className="upm-reset-all"
             onClick={resetAll}
-            disabled={!activeOverrideCount || actionLoading === "reset-all"}
+            disabled={selectedUser?.role==="admin" || !activeOverrideCount || actionLoading === "reset-all"}
           >
             {actionLoading === "reset-all" ? "Resetting..." : "Reset all to role defaults"}
           </button>
@@ -703,7 +692,7 @@ export default function UserPermissionManagerPage() {
                   (item) => item.permission_code === permission.code
                 );
                 const denyProtected =
-                  selectedUser?.is_original_system_administrator && permission.owner_protected;
+                  selectedUser?.role === "admin";
                 const allowProtected =
                   selectedUser?.role !== "admin" && permission.admin_only_grant;
 
@@ -731,7 +720,7 @@ export default function UserPermissionManagerPage() {
                           className="is-allow"
                           onClick={() => applyOverride(permission.code, "allow")}
                           disabled={
-                            allowProtected ||
+                            selectedUser?.role === "admin" || allowProtected ||
                             Boolean(actionLoading) ||
                             !tokenReady
                           }
@@ -756,7 +745,7 @@ export default function UserPermissionManagerPage() {
                           type="button"
                           className="is-reset"
                           onClick={() => resetPermission(permission.code)}
-                          disabled={!activeOverride || Boolean(actionLoading) || !tokenReady}
+                          disabled={selectedUser?.role==="admin" || !activeOverride || Boolean(actionLoading) || !tokenReady}
                         >
                           {actionLoading === `${permission.code}:reset` ? "Resetting..." : "Role default"}
                         </button>

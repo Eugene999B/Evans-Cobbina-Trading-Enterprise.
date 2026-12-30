@@ -1,3 +1,5 @@
+import UnitQuantity from "../workspace/UnitQuantity";
+import {baseQuantity,stockLabel,unitsLabel} from "../workspace/stockUnits";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -38,6 +40,7 @@ export default function NewSalePage() {
   const [selectedProductId, setSelectedProductId] = useState("");
   const [productSearch, setProductSearch] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [quantityMode,setQuantityMode]=useState("base");
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -590,14 +593,14 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
   function selectProductForSale(product) {
     setError("");
     setMessage("");
-    setSelectedProductId(String(product.id));
+    setSelectedProductId(String(product.id));setQuantityMode("base");setQuantity(1);
     setProductSearch(product.name || "");
   }
 
   function clearSelectedProduct() {
     setSelectedProductId("");
     setProductSearch("");
-    setQuantity(1);
+    setQuantity(1);setQuantityMode("base");
   }
 
   function addToCart() {
@@ -618,7 +621,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
       return;
     }
 
-    const requestedQuantity = Number(quantity);
+    const requestedQuantity = baseQuantity(product,quantity,quantityMode);
 
     if (!Number.isInteger(requestedQuantity) || requestedQuantity <= 0) {
       setError("Quantity must be a whole number greater than zero.");
@@ -659,7 +662,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
     setSelectedProductId("");
     setProductSearch("");
-    setQuantity(1);
+    setQuantity(1);setQuantityMode("base");
   }
 
   function removeFromCart(productId) {
@@ -706,7 +709,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
     setCart([]);
     setSelectedProductId("");
     setProductSearch("");
-    setQuantity(1);
+    setQuantity(1);setQuantityMode("base");
     setCustomerName("");
     setCustomerPhone("");
     setCustomerLocation("");
@@ -950,7 +953,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
       setCart([]);
       setSelectedProductId("");
       setProductSearch("");
-      setQuantity(1);
+      setQuantity(1);setQuantityMode("base");
       setCustomerName("");
       setCustomerPhone("");
       setCustomerLocation("");
@@ -1122,15 +1125,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
                 />
               </div>
 
-              <div>
-                <label>Quantity</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                />
-              </div>
+              <UnitQuantity product={selectedProduct} label="Quantity" value={quantity} onChange={setQuantity} mode={quantityMode} setMode={setQuantityMode}/>
 
               <button type="button" style={styles.addButton} onClick={addToCart}>
                 Add to Sale
@@ -1164,7 +1159,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
                           <p>
                             GHS {formatMoney(product.selling_price)} • Stock:{" "}
-                            {product.quantity}
+                            {stockLabel(product)}
                             {product.barcode ? ` • Barcode: ${product.barcode}` : ""}
                             {product.size ? ` • Type: ${product.size}` : ""}
                           </p>
@@ -1195,7 +1190,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
                   <h3>{selectedProduct.name}</h3>
                   <span>
                     GHS {formatMoney(selectedProduct.selling_price)} • Stock:{" "}
-                    {selectedProduct.quantity}
+                    {stockLabel(selectedProduct)}
                     {selectedProduct.barcode
                       ? ` • Barcode: ${selectedProduct.barcode}`
                       : ""}
@@ -1240,13 +1235,13 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
                       <div>
                         <strong>{item.name}</strong>
                         <span>
-                          GHS {formatMoney(item.selling_price)} each
+                          GHS {formatMoney(item.selling_price)} / {unitsLabel(item)}
                           {item.size ? ` • ${item.size}` : ""}
                         </span>
                       </div>
 
                       <div style={styles.cartQuantity}>
-                        <label>Qty</label>
+                        <label>Qty ({unitsLabel(item)})</label>
                         <input
                           type="number"
                           min="1"

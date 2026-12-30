@@ -58,7 +58,7 @@ async function getUserSettingsSystemAdminOnly(branchId, connection = pool) {
 
 async function canAccessSparePartsUserSettings(user, connection = pool) {
   if (!isSparePartsWorkspace(user)) return true;
-  if (isOriginalSystemAdministrator(user)) return true;
+  if (isOriginalSystemAdministrator(user) || (process.env.EVANS_RAILWAY_ONLY==="true" && normalize(user?.role)==="admin")) return true;
 
   const restricted = await getUserSettingsSystemAdminOnly(
     branchIdForUser(user),

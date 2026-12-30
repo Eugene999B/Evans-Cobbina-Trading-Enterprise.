@@ -1176,6 +1176,7 @@ router.post("/change-password", requireAuth, async (req, res) => {
       return res.status(400).json({
         status: "error",
         code: "CURRENT_PASSWORD_INCORRECT",
+        code: "CURRENT_PASSWORD_INCORRECT",
         message: "Current password is incorrect.",
       });
     }

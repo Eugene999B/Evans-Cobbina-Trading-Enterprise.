@@ -1,3 +1,5 @@
+import {UNITS,unitsLabel,stockLabel,baseQuantity} from "../workspace/stockUnits";
+import UnitQuantity from "../workspace/UnitQuantity";
 import {useRecordOpen,useSelectedRecord} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import {inventoryView} from "../workspace/dashboardData";
@@ -224,6 +226,7 @@ const emptyForm = {
   cost_price: "",
   selling_price: "",
   quantity: "",
+  stock_unit:"piece",pack_label:"",pack_size:1,
   low_stock_threshold: 5,
   barcode: "",
   image_url: "",
@@ -287,6 +290,8 @@ export default function ProductsPage() {
     } finally { setRemovalBusy(false); }
   }
   const [form, setForm] = useState(emptyForm);
+  const [openingMode,setOpeningMode]=useState("base");
+  const [restockMode,setRestockMode]=useState("base");
   const [search, setSearch] = useState("");
   const [stockFilter,setStockFilter]=useState("all");
   const [sortOrder,setSortOrder]=useState("default");
@@ -609,6 +614,7 @@ export default function ProductsPage() {
       cost_price: canViewCost ? product.cost_price ?? "" : "",
       selling_price: product.selling_price ?? "",
       quantity: product.quantity || "",
+      stock_unit:product.stock_unit||"piece",pack_label:product.pack_label||"",pack_size:product.pack_size||1,
       low_stock_threshold: product.low_stock_threshold || 5,
       barcode: product.barcode || "",
       image_url: product.image_url || "",
@@ -682,9 +688,12 @@ export default function ProductsPage() {
     };
 
     if (!isEditing) {
-      productData.quantity = Number(form.quantity || 0);
+      productData.quantity = baseQuantity(form,form.quantity||0,openingMode);
+      if(productData.quantity===null){setError("Enter an opening stock amount that converts to whole base units.");return;}
+      productData.pack_size=form.pack_label?Number(form.pack_size):1;
     } else {
       delete productData.quantity;
+      delete productData.stock_unit;delete productData.pack_label;delete productData.pack_size;
       if (!canViewCost) delete productData.cost_price;
     }
 
@@ -720,7 +729,7 @@ export default function ProductsPage() {
     setMessage("");
     setError("");
     setRestockProduct(product);
-    setRestockQuantity("");
+    setRestockQuantity("");setRestockMode("base");
     setRestockSource("");
     setRestockReference("");
     setRestockUnitCost(canViewCost ? product.cost_price ?? "" : "");
@@ -731,7 +740,7 @@ export default function ProductsPage() {
 
   function closeRestock() {
     setRestockProduct(null);
-    setRestockQuantity("");
+    setRestockQuantity("");setRestockMode("base");
     setRestockSource("");
     setRestockReference("");
     setRestockUnitCost("");
@@ -749,7 +758,7 @@ export default function ProductsPage() {
     setMessage("");
     setError("");
 
-    const quantity = Number(restockQuantity);
+    const quantity = baseQuantity(restockProduct,restockQuantity,restockMode);
 
     if (!Number.isInteger(quantity) || quantity <= 0) {
       setError("Restock quantity must be a whole number greater than zero.");
@@ -1106,9 +1115,16 @@ export default function ProductsPage() {
               />
             </label>
 
+            <section className="evu-setup">
+              <div><h3>How is this product sold?</h3><p>Choose the smallest stock unit you sell. Prices and stock are always recorded in that unit.</p></div>
+              <div className="evu-grid"><label>Stock unit<select name="stock_unit" value={form.stock_unit} disabled={isEditing} onChange={e=>{handleChange(e);setOpeningMode("base")}}>{UNITS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+              <label>Packaging (optional)<select name="pack_label" value={form.pack_label} disabled={isEditing} onChange={e=>{handleChange(e);setOpeningMode("base")}}><option value="">No package / loose</option>{["box","carton","bundle","pack","crate"].map(k=><option value={k} key={k}>{k}</option>)}</select></label>
+              {form.pack_label&&<label>{unitsLabel(form)} per {form.pack_label}<input type="number" name="pack_size" min="2" max="1000000" step="1" required value={form.pack_size} disabled={isEditing} onChange={handleChange}/></label>}</div>
+              {isEditing&&<small>Unit and packaging cannot change historical stock. Create a new item if its unit changes.</small>}
+            </section>
             <div style={styles.formGridTwo}>
               {(!isEditing || canViewCost) && (<label>
-                Cost Price
+                Cost per {unitsLabel(form)} (GHS)
                 <input
                   name="cost_price"
                   type="number"
@@ -1121,7 +1137,7 @@ export default function ProductsPage() {
               </label>)}
 
               <label>
-                Selling Price
+                Selling price per {unitsLabel(form)} (GHS)
                 <input
                   name="selling_price"
                   type="number"
@@ -1148,21 +1164,7 @@ export default function ProductsPage() {
 
             <div style={styles.formGridTwo}>
               {!isEditing ? (
-                <label>
-                  Opening Quantity
-                  <input
-                    name="quantity"
-                    type="number"
-                    min="0"
-                    value={form.quantity}
-                    onChange={handleChange}
-                    required
-                  />
-                  <small>
-                    Used only when creating the product. It will be recorded as an
-                    opening-balance stock movement.
-                  </small>
-                </label>
+                <UnitQuantity product={form} label="Opening stock" zero value={form.quantity} onChange={v=>setForm(f=>({...f,quantity:v}))} mode={openingMode} setMode={setOpeningMode}/>
               ) : (
                 <label>
                   Current Stock (read only)
@@ -1172,7 +1174,7 @@ export default function ProductsPage() {
               )}
 
               <label>
-                Low Stock Level
+                Low stock level ({unitsLabel(form)})
                 <input
                   name="low_stock_threshold"
                   type="number"
@@ -1515,7 +1517,7 @@ export default function ProductsPage() {
                 </p>
                 <p>
                   <strong>New Stock:</strong>{" "}
-                  {Number(restockProduct.quantity || 0) + Number(restockQuantity || 0)}
+                  {Number(restockProduct.quantity || 0) + Number(baseQuantity(restockProduct,restockQuantity,restockMode)||0)}
                 </p>
                 {canViewCost && (<p>
                   <strong>Current Cost:</strong>{" "}
@@ -1527,18 +1529,7 @@ export default function ProductsPage() {
               </div>
 
               <div style={styles.formGridTwo}>
-                <label>
-                  Quantity Received
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={restockQuantity}
-                    onChange={(event) => setRestockQuantity(event.target.value)}
-                    placeholder="Example: 20"
-                    required
-                  />
-                </label>
+                <UnitQuantity product={restockProduct} label="Stock received" value={restockQuantity} onChange={setRestockQuantity} mode={restockMode} setMode={setRestockMode}/>
 
                 <label>
                   Date Received
@@ -2102,14 +2093,14 @@ function ProductCard({
       </div>
 
       <div style={styles.sellingPriceDisplay} aria-label="Current selling price">
-        <span style={{ fontSize: "13px", fontWeight: 700 }}>Selling Price (per unit)</span>
+        <span style={{ fontSize: "13px", fontWeight: 700 }}>Selling price per {unitsLabel(product)}</span>
         <strong style={{ fontSize: "20px", lineHeight: 1.3, overflowWrap: "anywhere" }}>
           {hasSellingPrice ? formatMoney(product.selling_price) : "Price unavailable"}
         </strong>
       </div>
       <div style={styles.productStatsGrid}>
-        <ProductMiniStat label="Stock" value={formatNumberSafe(product.quantity)} />
-        <ProductMiniStat label="Low Level" value={formatNumberSafe(product.low_stock_threshold)} />
+        <ProductMiniStat label="Stock" value={stockLabel(product)} />
+        <ProductMiniStat label="Low Level" value={stockLabel(product,product.low_stock_threshold)} />
         {canReadProductCost && <ProductMiniStat label="Cost Price" value={isRecordedProductPrice(product.cost_price) ? formatMoney(product.cost_price) : "Price unavailable"} />}
       </div>
 

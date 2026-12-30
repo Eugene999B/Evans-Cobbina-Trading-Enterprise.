@@ -1,3 +1,4 @@
+const {nameWithUnit}=require("../services/evansStockUnits");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 
@@ -1163,6 +1164,7 @@ router.post("/", requireAuth, validateRequest(validateSaleCreateRequest), async 
           id,
           branch_id,
           name,
+          stock_unit,pack_label,pack_size,
           cost_price,
           selling_price,
           quantity,
@@ -1204,7 +1206,7 @@ router.post("/", requireAuth, validateRequest(validateSaleCreateRequest), async 
 
       saleItems.push({
         product_id: product.id,
-        product_name: product.name,
+        product_name: nameWithUnit(product),
         quantity,
         unit_price: unitPrice,
         line_total: lineTotal,
@@ -2171,6 +2173,7 @@ router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("a
           id,
           branch_id,
           name,
+          stock_unit,pack_label,pack_size,
           cost_price,
           selling_price,
           quantity,
@@ -2212,7 +2215,7 @@ router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("a
       subtotal += lineTotal;
       saleItems.push({
         product_id: product.id,
-        product_name: product.name,
+        product_name: nameWithUnit(product),
         quantity,
         unit_price: unitPrice,
         line_total: lineTotal,

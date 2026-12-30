@@ -1,3 +1,4 @@
+const {sameUnits}=require("../services/evansStockUnits");
 const express = require("express");
 const PDFDocument = require("pdfkit");
 
@@ -1466,6 +1467,8 @@ router.post(
           );
         }
 
+        const mapped=await findDestinationProduct(connection,item,transfer.to_branch_id);
+        if(mapped&&!sameUnits(product,mapped))throw new Error("The destination uses a different stock unit or package size. Resolve the product mapping before dispatch.");
         const beforeQuantity = getQuantity(product);
         const transferQuantity = Number(item.requested_quantity || 0);
 
@@ -1645,6 +1648,7 @@ router.post(
           );
         }
 
+        if(!sameUnits(sourceProduct,destinationProduct))throw new Error("The destination product uses a different stock unit or package size. Correct the product mapping before receiving this transfer.");
         const beforeQuantity = getQuantity(destinationProduct);
         const receivedQuantity = Number(
           item.dispatched_quantity || item.requested_quantity || 0

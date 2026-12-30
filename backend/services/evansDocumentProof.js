@@ -18,7 +18,7 @@ function drawReportLogo(doc,{width=105,align="center"}={}){
  doc.x=left;doc.y=y+h+7;
 }
 
-const matches=p=>/^\/(?:receipts\/sales\/\d+\/pdf|stock-transfers\/\d+\/pdf|exports\/[^/]+|daily-closing\/(?:export\.xlsx|report\.pdf|report\.doc)|customer-debt-reports\/pdf|customer-statement-workspace\/export\/[^/]+|activity-log\/export\.(?:xlsx|pdf|doc|csv)|spare-parts\/stock-counts\/\d+\/export)$/.test(p);
+const matches=p=>/^\/(?:receipts\/sales\/\d+\/pdf|stock-transfers\/\d+\/pdf|exports\/[^/]+|treasury\/(?:bank|momo)\/export|daily-closing\/(?:export\.xlsx|report\.pdf|report\.doc)|customer-debt-reports\/pdf|customer-statement-workspace\/export\/[^/]+|activity-log\/export\.(?:xlsx|pdf|doc|csv)|spare-parts\/stock-counts\/\d+\/export)$/.test(p);
 function origin(){const url=new URL(process.env.FRONTEND_URL||process.env.EVANS_PUBLIC_ORIGIN);if(url.protocol!=="https:"||url.hostname.includes("chalin03")||url.username||url.password)throw Error("Invalid Evans verification origin");return url.origin;}
 function proof(){return storage.getStore();}
 function consume(){const p=proof();if(p)p.stamped=true;return p;}

@@ -537,6 +537,7 @@ async function sendNewUserCreatedSecuritySmsAlert({
 function normalizeUserRow(user) {
   return {
     id: user.id,
+    staff_id: "EVS-"+String(user.id).padStart(6,"0"),
     full_name: user.full_name,
     username: user.username,
     role: user.role,
@@ -732,7 +733,7 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
       can_access_all_branches,
     } = req.body;
 
-    const allowedRoles = ["admin", "manager", "cashier", "auditor"];
+    const allowedRoles = ["admin", "manager", "cashier", "auditor", "staff"];
 
     const cleanFullName = cleanText(full_name);
     const cleanUsername = cleanText(username);
@@ -763,14 +764,14 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
     if (!allowedRoles.includes(cleanRole)) {
       return res.status(400).json({
         status: "error",
-        message: "Role must be admin, manager, cashier, or auditor.",
+        message: "Choose Admin, Manager, Cashier, Auditor or Staff.",
       });
     }
 
-    if (!passwordlessOnly && password.length < 6) {
+    if (!passwordlessOnly && (typeof password !== "string" || password.length < (process.env.EVANS_RAILWAY_ONLY==="true"?12:6))) {
       return res.status(400).json({
         status: "error",
-        message: "Password must be at least 6 characters.",
+        message: process.env.EVANS_RAILWAY_ONLY==="true"?"Temporary password must be at least 12 characters.":"Password must be at least 6 characters.",
       });
     }
 
@@ -778,7 +779,7 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
     // Preserve the required DB column, but do not create a usable password for
     // users invited after the verified passwordless-only cutover.
     const credential=passwordlessOnly?crypto.randomBytes(48).toString("hex"):password;
-    const passwordHash = await bcrypt.hash(credential, 10);
+    const passwordHash = await bcrypt.hash(credential, process.env.EVANS_RAILWAY_ONLY==="true"?12:10);
 
     await connection.beginTransaction();
 
@@ -810,6 +811,7 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
       ]
     );
 
+    if(process.env.EVANS_RAILWAY_ONLY==="true" && !passwordlessOnly)await connection.query("UPDATE users SET must_change_password=1 WHERE id=?",[result.insertId]);
     await setUserBranchAccess(
       connection,
       result.insertId,
@@ -1013,6 +1015,7 @@ router.patch("/:id/role", requireAuth, requireRole("admin"), async (req, res) =>
        WHERE id = ?`,
       [newRole, demotingAdmin ? 1 : 0, targetUserId]
     );
+    if(newRole==="admin")await setUserBranchAccess(connection,targetUserId,[],true);
     if (demotingAdmin) {
       await connection.query(
         `DELETE FROM user_branch_access
@@ -1184,7 +1187,7 @@ router.put("/:id", requireAuth, requireRole("admin"), async (req, res) => {
 
         return res.status(400).json({
           status: "error",
-          message: "Password must be at least 6 characters.",
+          message: process.env.EVANS_RAILWAY_ONLY==="true"?"Temporary password must be at least 12 characters.":"Password must be at least 6 characters.",
         });
       }
 

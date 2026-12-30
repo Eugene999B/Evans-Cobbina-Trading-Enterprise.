@@ -31,7 +31,7 @@ function SectionJump({content,page}){
 }
 export default function EvansWorkspace({auth,visible,children,approvals}){
  const location=useLocation(),content=useRef(null),searchButton=useRef(null),mobileMenu=useRef(null),closeDrawer=useRef(null);
- const allowed=useMemo(()=>['workspace',...visible.map(p=>p[0]),'account-security'].filter(id=>id!=='workspace'||auth.role!=='auditor').map(pageInfo),[visible,auth.role]);
+ const allowed=useMemo(()=>['workspace',...visible.map(p=>p[0]),'account-security'].filter(id=>id!=='workspace'||(auth.role!=='auditor'&&(auth.role==='admin'||auth.hasPermission('page.spare_parts.dashboard.view')))).map(pageInfo),[visible,auth.role,auth.user]);
  const current=allowed.find(p=>'/'+p.id===location.pathname)||pageInfo('workspace');
  const scope='evx:'+String(auth.user?.id??auth.user?.username??'staff')+':'+auth.branchId;
  const [collapsed,setCollapsed]=usePreference(scope+':rail',false);

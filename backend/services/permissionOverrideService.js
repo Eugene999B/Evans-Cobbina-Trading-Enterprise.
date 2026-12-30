@@ -60,6 +60,7 @@ function uniquePermissions(values = []) {
 }
 
 function roleDefaultPermissions(session = {}) {
+  if (process.env.EVANS_RAILWAY_ONLY==="true" && String(session.role).toLowerCase()==="admin")return uniquePermissions(ALL_PERMISSIONS);
   if (isOriginalSystemAdministrator(session)) {
     return uniquePermissions(getEffectivePermissions(session));
   }
@@ -214,13 +215,13 @@ function validateOverridePolicy({ targetUser, permissionCode, effect, workspaceC
     };
   }
 
-  if (isOriginalSystemAdministrator(targetUser)) {
+  if (isOriginalSystemAdministrator(targetUser) || (process.env.EVANS_RAILWAY_ONLY==="true" && String(targetUser.role).toLowerCase()==="admin")) {
     return {
       ok: false,
       statusCode: 409,
       code: "OWNER_PERMISSION_IMMUTABLE",
       message:
-        "The original System Administrator always retains every system permission and cannot receive permission overrides.",
+        "Administrators retain their operational access. Change the assigned role rather than overriding individual permissions.",
     };
   }
 
