@@ -39,7 +39,7 @@ router.get("/export",wrap(async(req,res)=>{
  const output=await snapshot(async db=>{const r=await report(db,branch(req),from,to);
   const journalsData=kind==="journal"?await journals(db,branch(req),r.from,r.to,false,{status,query}):[];
   const sourceData=kind==="sources"?(await S.sources(db,branch(req),source_kind,from,to,{status:source_status,query:source_query})).rows:[];
-  return M.buildFinanceReport(kind,r,{journals:journalsData,sources:sourceData,sourceKind:S.specs[source_kind]?.label,filters:kind==="journal"?[status,query].filter(Boolean).join(" / "):""})
+  return M.buildFinanceReport(kind,r,{journals:journalsData,sources:sourceData,sourceKind:S.specs[source_kind]?.label,filters:kind==="journal"?[status,query].filter(Boolean).join(" / "):kind==="sources"?[source_status,source_query].filter(Boolean).join(" / "):""})
  });
  await sendDocument(req,res,{...output,filename:"evans-"+kind+"-"+from+"-to-"+to,subtitle:req.sparePartsBranch.name+" | "+from+" to "+to,format:req.query.format});
 }));

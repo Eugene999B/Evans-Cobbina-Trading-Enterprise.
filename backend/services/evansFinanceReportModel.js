@@ -57,7 +57,7 @@ function buildFinanceReport(kind,r,{journals=[],sources=[],sourceKind,filters}={
  }else if(kind==="sources"){
   headers=cols("Reference","Record date","Description","Amount (GHS)","Review status","Reason");
   rows=sources.map(x=>[x.reference,x.date,x.description||"—",G(x.amount),x.review_status||x.journal_status||"Pending",x.review_reason||""]);
-  summary=[metric("Source records",sources.length,"count"),metric("Posted",sources.filter(x=>x.review_status==="Posted").length,"count"),metric("Draft",sources.filter(x=>x.review_status==="Draft").length,"count"),metric("Needs review",sources.filter(x=>!["Posted","Draft"].includes(x.review_status)).length,"count")];chart=summary.slice(1).map(x=>[x.label,x.value]);note="Source review for "+(sourceKind||"selected source")+". Drafts require approval. Reversed, returned, mismatched or incomplete records require manual reconciliation; no money or stock is moved here.";
+  summary=[metric("Source records",sources.length,"count"),metric("Posted",sources.filter(x=>x.review_status==="Posted").length,"count"),metric("Draft",sources.filter(x=>x.review_status==="Draft").length,"count"),metric("Needs review",sources.filter(x=>!["Posted","Draft"].includes(x.review_status)).length,"count")];chart=summary.slice(1).map(x=>[x.label,x.value]);note="Source review for "+(sourceKind||"selected source")+(filters?" ("+filters+")":"")+". Drafts require approval. Reversed, returned, mismatched or incomplete records require manual reconciliation; no money or stock is moved here.";
  }else throw F.error("Select a valid financial report.");
  return {title:titleByKind[kind],headers,rows,summary,chart,chartUnit:["journal","sources"].includes(kind)?"count":"GHS",note,period:{from:r.from,to:r.to},coverage:c,kind};
 }
