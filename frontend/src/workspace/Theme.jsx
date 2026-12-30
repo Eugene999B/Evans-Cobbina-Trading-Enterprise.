@@ -1,4 +1,4 @@
-import {createContext,useContext,useEffect,useState} from 'react';
+import {createContext,useContext,useLayoutEffect,useState} from 'react';
 import Icon from './Icon';
 import './evansTheme.css';
 const key='evans:appearance';
@@ -7,7 +7,16 @@ function stored(){try{const p=localStorage.getItem(key);return ['light','dark'].
 export function ThemeProvider({children}){
  const [preference,setPreference]=useState(stored);
  const theme=preference==='dark'?'dark':'light';
- useEffect(()=>{const root=document.documentElement;root.dataset.evansTheme=theme;root.style.colorScheme=theme;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#0b1422':'#f5f7fa');try{localStorage.setItem(key,preference)}catch{}},[theme,preference]);
+ // Match the early HTML bootstrap. "only light" opts out of automatic
+ // browser darkening when the device itself is set to dark.
+ useLayoutEffect(()=>{
+  const root=document.documentElement,scheme=theme==='dark'?'dark':'only light';
+  root.dataset.evansTheme=theme;
+  root.style.colorScheme=scheme;
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content',scheme);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#0b1422':'#ffffff');
+  try{localStorage.setItem(key,preference)}catch{}
+ },[theme,preference]);
  return <Context.Provider value={{theme,preference,setPreference}}>{children}</Context.Provider>;
 }
 export function useTheme(){return useContext(Context)}
