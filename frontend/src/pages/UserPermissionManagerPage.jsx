@@ -185,7 +185,7 @@ export default function UserPermissionManagerPage() {
     setMessage("");
     try {
       const response = await axiosClient.post("/release2-final/security/unlock", {
-        authenticator_code: unlockCode,
+        current_password: unlockCode,
       });
       setUnlockCode("");
       setProtectedToken({
@@ -197,7 +197,7 @@ export default function UserPermissionManagerPage() {
     } catch (requestError) {
       setError(
         requestError.response?.data?.message ||
-          "Incorrect or expired Authenticator code. Wait for a new code and retry."
+          "Incorrect password. Check your password and try again."
       );
     } finally {
       setUnlockLoading(false);
@@ -210,7 +210,7 @@ export default function UserPermissionManagerPage() {
       return false;
     }
     if (!tokenReady) {
-      setError("Unlock protected actions with a fresh Authenticator code first.");
+      setError("Unlock protected actions with your current password first.");
       return false;
     }
     if (reason.trim().length < 8) {
@@ -362,7 +362,7 @@ export default function UserPermissionManagerPage() {
       return;
     }
     if (!tokenReady) {
-      setError("Unlock protected actions with a fresh Authenticator code first.");
+      setError("Unlock protected actions with your current password first.");
       return;
     }
     if (conflictReason.trim().length < 8) {
@@ -414,7 +414,7 @@ export default function UserPermissionManagerPage() {
       return;
     }
     if (!tokenReady) {
-      setError("Unlock protected actions with a fresh Authenticator code first.");
+      setError("Unlock protected actions with your current password first.");
       return;
     }
     if (conflictReason.trim().length < 8) {
@@ -458,7 +458,7 @@ export default function UserPermissionManagerPage() {
 
   return (
     <div className="upm-page">
-      <ModuleTools context="Trading permissions" icon="shield"><span className="ev2-status-small">Authenticator-protected changes · audited</span></ModuleTools>
+      <ModuleTools context="Trading permissions" icon="shield"><span className="ev2-status-small">Password-protected changes · audited</span></ModuleTools>
       {error ? <Notice type="error">{error}</Notice> : null}
       {message ? <Notice type="success">{message}</Notice> : null}
 
@@ -551,7 +551,7 @@ export default function UserPermissionManagerPage() {
         <div className="upm-card-heading">
           <div>
             <h2>Protected Action Unlock</h2>
-            <p>A fresh Authenticator code opens a short protected window. Codes are never recorded.</p>
+            <p>Your current password opens a short protected window. Passwords are never recorded.</p>
           </div>
           <span className={`upm-token-state ${tokenReady ? "is-ready" : ""}`}>
             {tokenReady ? "Unlocked" : "Locked"}
@@ -563,11 +563,11 @@ export default function UserPermissionManagerPage() {
         ) : (
           <form className="upm-unlock-form" onSubmit={unlockProtectedActions} autoComplete="off">
             <input
-              type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} aria-label="Authenticator code"
+              type="password" autoComplete="current-password" aria-label="Current password"
               value={unlockCode}
               onChange={(event) => setUnlockCode(event.target.value)}
-              placeholder="6-digit Authenticator code"
-              autoComplete="one-time-code"
+              placeholder="Current password"
+
               data-lpignore="true"
               required
             />

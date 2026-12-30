@@ -22,6 +22,8 @@ const emptyResetPasswordForm = {
   username: "",
   password: "",
   confirmPassword: "",
+      currentPassword: "",
+      reason: "",
 };
 
 const SYSTEM_ADMIN_ID = 1;
@@ -210,14 +212,12 @@ export default function UsersSettingsPage() {
   const [error, setError] = useState("");
   const [resettingPassword, setResettingPassword] = useState(false);
   const [authReset, setAuthReset] = useState(null);
-  const [authResetMode,setAuthResetMode]=useState("unlock");
   const [authFeedback,setAuthFeedback]=useState(null);
   const [staffSearch,setStaffSearch]=useState("");
   const [staffFilter,setStaffFilter]=useState("all");
   const [staffRoleFilter,setStaffRoleFilter]=useState("all");
   const [expandedStaff,setExpandedStaff]=useState(null);
   const [staffStatusBusy,setStaffStatusBusy]=useState(null);
-  const [passwordlessMode,setPasswordlessMode]=useState(null);
   const [authResetCode, setAuthResetCode] = useState("");
   const [authResetReason, setAuthResetReason] = useState("");
   const [authResetBusy, setAuthResetBusy] = useState(false);
@@ -234,9 +234,8 @@ export default function UsersSettingsPage() {
   const selectedRoleCard = getRoleCard(userForm.role);
  const visibleUsers=useMemo(()=>users.filter(u=>{
  const query=staffSearch.trim().toLowerCase();
- return (staffRoleFilter==="all"||String(u.role).toLowerCase()===staffRoleFilter)&&(!query||[u.full_name,u.username,u.role,u.phone].some(v=>String(v||"").toLowerCase().includes(query)))&&(staffFilter==="all"||(staffFilter==="active"&&u.is_active&&!u.is_login_locked)||(staffFilter==="security"&&u.is_active&&(u.is_login_locked||u.authenticator_active===false))||(staffFilter==="disabled"&&!u.is_active));
+ return (staffRoleFilter==="all"||String(u.role).toLowerCase()===staffRoleFilter)&&(!query||[u.full_name,u.username,u.role,u.phone].some(v=>String(v||"").toLowerCase().includes(query)))&&(staffFilter==="all"||(staffFilter==="active"&&u.is_active&&!u.is_login_locked)||(staffFilter==="security"&&u.is_active&&(u.is_login_locked||u.must_change_password))||(staffFilter==="disabled"&&!u.is_active));
  }),[users,staffSearch,staffFilter,staffRoleFilter]);
- useEffect(()=>{let mounted=true;axiosClient.get("/auth/passwordless/mode").then(({data})=>{if(mounted)setPasswordlessMode(data?.enforced===true?true:data?.enforced===false?false:null);}).catch(()=>{if(mounted)setPasswordlessMode(null);});return()=>{mounted=false;};},[]);
 
   const userStats = useMemo(() => {
     const total = users.length;
@@ -498,22 +497,22 @@ export default function UsersSettingsPage() {
     });
   }
 
-  function openSecurityRecovery(user,mode="unlock"){
- setAuthReset(user);setAuthResetMode(mode);setAuthResetCode("");setAuthResetReason("");setAuthFeedback(null);setResetPasswordForm(emptyResetPasswordForm);setError("");setMessage("");
+  function openSecurityRecovery(user){
+ setAuthReset(user);setAuthResetCode("");setAuthResetReason("");setAuthFeedback(null);setResetPasswordForm(emptyResetPasswordForm);setError("");setMessage("");
  }
  function closeSecurityRecovery(){
  if(authResetBusy)return;setAuthReset(null);setAuthResetCode("");setAuthResetReason("");setAuthFeedback(null);
  }
- async function revokeStaffAuthenticator(event) {
+ async function unlockStaffAccount(event) {
  event.preventDefault();
  if(!authReset||authResetBusy||authFeedback?.kind==="success")return;
- if(!/^\d{6}$/.test(authResetCode)||authResetReason.trim().length<8){setAuthFeedback({kind:"error",text:"Enter a reason of at least eight characters and your current six-digit Authenticator code."});return;}
+ if(!authResetCode||authResetReason.trim().length<8){setAuthFeedback({kind:"error",text:"Enter a reason of at least eight characters and your current administrator password."});return;}
  const target=authReset;setAuthResetBusy(true);setAuthFeedback(null);setError("");setMessage("");
  try{
- const {data}=await axiosClient.post("/auth/passwordless/administrator/revoke-authenticator",{user_id:target.id,authenticator_code:authResetCode,reason:authResetReason.trim(),mode:authResetMode});
+ const {data}=await axiosClient.post("/auth/account-security/staff/"+target.id+"/unlock",{current_password:authResetCode,reason:authResetReason.trim()});
  if(data?.status!=="success")throw Error("No success confirmation received.");
  const text=data.message||"Account recovery completed.";setAuthFeedback({kind:"success",text});
- setUsers(previous=>previous.map(u=>Number(u.id)===Number(target.id)?{...u,is_login_locked:false,failed_login_attempts:0,...(authResetMode==="reenroll"?{authenticator_active:false}:{})}:u));
+ setUsers(previous=>previous.map(u=>Number(u.id)===Number(target.id)?{...u,is_login_locked:false,failed_login_attempts:0}:u));
  try{await loadUsers();}catch{setAuthFeedback({kind:"success",text:text+" Staff list refresh failed; refresh the page."});}
  }catch(err){setAuthFeedback({kind:"error",text:err.response?.data?.message||(err.response?"Staff security reset could not be completed.":"No response received. Refresh the account before retrying; the action may have completed.")});}
  finally{setAuthResetBusy(false);setAuthResetCode("");}
@@ -544,6 +543,8 @@ export default function UsersSettingsPage() {
       username: user.username,
       password: "",
       confirmPassword: "",
+      currentPassword: "",
+      reason: "",
     });
   }
 
@@ -796,6 +797,8 @@ This disables login, revokes all active sessions and assigned access, and preser
         {
           password: resetPasswordForm.password,
           confirm_password: resetPasswordForm.confirmPassword,
+          current_password: resetPasswordForm.currentPassword,
+          reason: resetPasswordForm.reason,
         }
       );
 
@@ -2171,22 +2174,18 @@ This disables login, revokes all active sessions and assigned access, and preser
 
       {authReset && (
  <StaffActionDialog title="Account security recovery" subtitle={(authReset.full_name||authReset.username)+" · @"+authReset.username} busy={authResetBusy} onClose={closeSecurityRecovery}>
- {authFeedback?.kind==="success"?<div className="staff-result success" role="status"><h3>✓ Recovery completed</h3><p>{authFeedback.text}</p><button type="button" className="staff-button primary" disabled={authResetBusy} onClick={closeSecurityRecovery}>Done</button></div>:<form className="staff-recovery-form" onSubmit={revokeStaffAuthenticator}>
+ {authFeedback?.kind==="success"?<div className="staff-result success" role="status"><h3>✓ Recovery completed</h3><p>{authFeedback.text}</p><button type="button" className="staff-button primary" disabled={authResetBusy} onClick={closeSecurityRecovery}>Done</button></div>:<form className="staff-recovery-form" onSubmit={unlockStaffAccount}>
  <p className="staff-helper">Confirm the staff member's identity before making security changes.</p>
- <div className="staff-choice-grid">
- <button type="button" className={"staff-choice "+(authResetMode==="unlock"?"selected":"")} aria-pressed={authResetMode==="unlock"} disabled={authResetBusy} onClick={()=>{setAuthResetMode("unlock");setAuthFeedback(null);}}><strong>Unlock sign-in</strong><small>Clear lock and temporary attempt limits. Keep existing Authenticator.</small></button>
- <button type="button" className={"staff-choice "+(authResetMode==="reenroll"?"selected":"")} aria-pressed={authResetMode==="reenroll"} disabled={authResetBusy} onClick={()=>{setAuthResetMode("reenroll");setAuthFeedback(null);}}><strong>Reset Authenticator</strong><small>Revoke old keys, backup codes and sessions. Require fresh phone verification and setup.</small></button>
- </div>
- <div className="staff-notice">{authResetMode==="reenroll"?"Confirm the registered phone can receive verification SMS before resetting. The old Authenticator will stop working.":"Previous sessions and pending sign-in requests are revoked. Existing Authenticator and backup codes are retained."} Staff permissions and business records are unchanged.</div>
+ <div className="staff-notice">Unlocking signs out previous sessions without changing the password, permissions or business records.</div>
  <div className="staff-field"><label htmlFor="staff-recovery-reason">Reason for recovery</label><textarea id="staff-recovery-reason" rows={2} value={authResetReason} onChange={e=>setAuthResetReason(e.target.value)} maxLength={500} disabled={authResetBusy} placeholder="E.g. Staff unable to complete sign-in" required /></div>
- <div className="staff-field"><label htmlFor="staff-recovery-code">Your System Administrator Authenticator code</label><input id="staff-recovery-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={authResetCode} onChange={e=>setAuthResetCode(e.target.value.replace(/\D/g,"").slice(0,6))} disabled={authResetBusy} placeholder="6-digit code" required /><small>Use a fresh code from your own Authenticator, not the staff member's.</small></div>
+ <div className="staff-field"><label htmlFor="staff-recovery-code">Your administrator password</label><input id="staff-recovery-code" type="password" autoComplete="current-password" value={authResetCode} onChange={e=>setAuthResetCode(e.target.value)} disabled={authResetBusy} required /></div>
  {authFeedback?.kind==="error"&&<div className="staff-result error" role="alert"><strong>Recovery not confirmed</strong><p>{authFeedback.text}</p></div>}
- <div className="staff-dialog-actions"><button type="button" className="staff-button secondary" disabled={authResetBusy} onClick={closeSecurityRecovery}>Cancel</button><button type="submit" className="staff-button primary" disabled={authResetBusy}>{authResetBusy?"Processing…":authResetMode==="reenroll"?"Confirm Authenticator reset":"Confirm unlock"}</button></div>
+ <div className="staff-dialog-actions"><button type="button" className="staff-button secondary" disabled={authResetBusy} onClick={closeSecurityRecovery}>Cancel</button><button type="submit" className="staff-button primary" disabled={authResetBusy}>{authResetBusy?"Processing…":"Confirm unlock"}</button></div>
  </form>}</StaffActionDialog>)}
       {resetPasswordForm.userId && (
-        <StaffActionDialog title="Legacy password reset" subtitle={resetPasswordForm.fullName+" · @"+resetPasswordForm.username} busy={resettingPassword} onClose={closeResetPassword}>
+        <StaffActionDialog title="Reset temporary password" subtitle={resetPasswordForm.fullName+" · @"+resetPasswordForm.username} busy={resettingPassword} onClose={closeResetPassword}>
           <div className="users-card-header">
-            <h2>Unlock & Reset legacy password</h2>
+            <h2>Issue new temporary password</h2>
             <p>
               Resetting the account for{" "}
               <strong>{resetPasswordForm.fullName}</strong> (
@@ -2195,7 +2194,7 @@ This disables login, revokes all active sessions and assigned access, and preser
           </div>
 
           <div className="users-card-body">
-            <form onSubmit={resetUserPassword}>
+            <form onSubmit={resetUserPassword}><div className="users-form-grid"><label>Your administrator password<input type="password" name="currentPassword" autoComplete="current-password" required value={resetPasswordForm.currentPassword} onChange={handleResetPasswordChange}/></label><label>Reason for reset<input name="reason" minLength={8} maxLength={500} required value={resetPasswordForm.reason} onChange={handleResetPasswordChange}/></label></div>
               <div className="users-form-grid">
                 <div className="users-field">
                   <label>New Password</label>
@@ -2259,24 +2258,22 @@ This disables login, revokes all active sessions and assigned access, and preser
  <div className="staff-directory-grid">{visibleUsers.length===0&&<div className="users-empty-state">No matching staff accounts.</div>}
  {visibleUsers.map(user=>{
  const roleInfo=getRoleCard(user.role),protectedAdmin=isOriginalSystemAdministrator(user),ownAccount=Number(user.id)===Number(currentUser?.id);
- const canRecover=canCurrentUserResetAccounts()&&!protectedAdmin&&!ownAccount&&String(user.role).toLowerCase()!=="admin"&&user.is_active;
+ const canRecover=canCurrentUserResetAccounts()&&!protectedAdmin&&!ownAccount&&user.is_active&&user.is_login_locked;
  const canChangeRole=!protectedAdmin&&!ownAccount&&String(user.primary_workspace_code || "") === "spare_parts"&&String(user.category_assignment_status || "")==="assigned";
  const nextRole=String(roleDraftByUser[user.id]||user.role).toLowerCase(),roleChanged=nextRole!==String(user.role||"").toLowerCase(),isRoleSaving=Number(savingRoleUserId)===Number(user.id),expanded=expandedStaff===user.id;
  return <article key={user.id} className="staff-person-card">
  <div className="staff-person-top"><div className="staff-person-avatar">{getInitials(user.full_name||user.username)}</div><div className="staff-person-name"><h3>{user.full_name||user.username}</h3><span>@{user.username}</span></div><span className={"staff-pill "+(!user.is_active||user.is_login_locked?"attention":"good")}>{user.privileged_invitation_state==="invited"?"Awaiting verification":user.privileged_invitation_state==="prepared"?"Awaiting activation":!user.is_active?"Disabled":user.is_login_locked?"Account Locked":"Active"}</span></div>
- <div className="staff-person-tags"><span className="staff-pill neutral">{roleInfo.title}</span><span className={"staff-pill "+(user.authenticator_active===true?"good":user.authenticator_active===false?"attention":"neutral")}>{user.authenticator_active===true?"Authenticator active":user.authenticator_active===false?"Setup required":"Authenticator status unavailable"}</span></div>
+ <div className="staff-person-tags"><span className="staff-pill neutral">{roleInfo.title}</span><span className={"staff-pill "+(user.must_change_password?"attention":"good")}>{user.must_change_password?"Temporary password":"Password sign-in"}</span></div>
  <dl className="staff-person-info"><div><dt>Staff ID</dt><dd>{user.staff_id||("EVS-"+String(user.id).padStart(6,"0"))}</dd></div><div><dt>Phone</dt><dd>{user.phone||"Not registered"}</dd></div><div><dt>Store access</dt><dd>{getAccessTypeText(user)} · {getUserBranchNames(user)}</dd></div><div><dt>Joined</dt><dd>{formatDate(user.created_at)}</dd></div><div><dt>Failed password attempts</dt><dd>{Number(user.failed_login_attempts||0)}</dd></div></dl>
- <div className="staff-person-actions">{canRecover?<button type="button" className="staff-button primary" onClick={()=>openSecurityRecovery(user)}>Security recovery</button>:protectedAdmin&&isOriginalSystemAdministrator(currentUser)?<a className="staff-button primary" href="/account-security">My Authenticator</a>:null}<button type="button" className="staff-button secondary" aria-expanded={expanded} onClick={()=>setExpandedStaff(expanded?null:user.id)}>{expanded?"Close actions":"Manage account"}</button></div>
- {expanded&&<div className="staff-expanded"><h4>Account diagnostics</h4><p>{!user.is_active?"Account disabled. Review the reason before restoring access. Secure offboarding revokes access while preserving historical business records.":user.is_login_locked?"Account locked. The System Administrator can review and unlock it.":user.authenticator_active===false?"No active Authenticator. Staff must complete registered-phone verification and setup.":user.authenticator_active===true?"Authenticator is enrolled. Temporary sign-in limits can still apply.":"Authenticator enrollment could not be checked."}</p>
+ <div className="staff-person-actions">{canRecover?<button type="button" className="staff-button primary" onClick={()=>openSecurityRecovery(user)}>Security recovery</button>:protectedAdmin&&isOriginalSystemAdministrator(currentUser)?<a className="staff-button primary" href="/account-security">My account security</a>:null}<button type="button" className="staff-button secondary" aria-expanded={expanded} onClick={()=>setExpandedStaff(expanded?null:user.id)}>{expanded?"Close actions":"Manage account"}</button></div>
+ {expanded&&<div className="staff-expanded"><h4>Account diagnostics</h4><p>{!user.is_active?"Account disabled. Review the reason before restoring access. Secure offboarding revokes access while preserving historical business records.":user.is_login_locked?"Account locked. The System Administrator can review and unlock it.":user.must_change_password?"Staff must change their temporary password on next sign-in.":"Password sign-in is enabled."}</p>
  {user.security_last_reset_at&&<p>Last security recovery: {formatDate(user.security_last_reset_at)}</p>}
  {canChangeRole&&<div className="staff-role-editor"><label htmlFor={`role-for-user-${user.id}`}>Change Role</label><select id={`role-for-user-${user.id}`} value={nextRole} disabled={isRoleSaving} onChange={event=>setRoleDraftByUser(previous=>({...previous,[user.id]:event.target.value}))}>{Object.entries(roleCards).filter(([role])=>role!=="admin"||isOriginalSystemAdministrator(currentUser)||String(user.role).toLowerCase()==="admin").map(([role,card])=><option key={role} value={role}>{card.title}</option>)}</select><button type="button" className="staff-button secondary" disabled={!roleChanged||isRoleSaving} onClick={()=>changeUserRole(user)}>{isRoleSaving?"Updating…":"Save Role"}</button></div>}
- <div className="staff-management-actions">{String(currentUser?.role||"").toLowerCase()==="admin"&&Number(user.is_active)===1&&(!["admin"].includes(user.role)||isOriginalSystemAdministrator(currentUser))&&<button type="button" className="staff-button secondary" disabled={isRoleSaving} onClick={()=>sendCurrentAccountStatus(user)}>Send current role SMS</button>}{canRecover&&<><button type="button" className="staff-button secondary" onClick={()=>openSecurityRecovery(user,"unlock")}>Unlock account</button><button type="button" className="staff-button secondary" onClick={()=>openSecurityRecovery(user,"reenroll")}>Reset Authenticator</button></>}
- {canCurrentUserResetAccounts()&&!protectedAdmin&&passwordlessMode===false&&<button type="button" className="staff-button secondary" onClick={()=>openResetPassword(user)}>Legacy password reset</button>}
- {isOriginalSystemAdministrator(currentUser)&&!protectedAdmin&&user.role==="admin"&&["prepared","invited"].includes(user.privileged_invitation_state)&&<button type="button" className="staff-button primary" onClick={()=>sendPrivilegedInvitation(user.id)}>{user.privileged_invitation_state==="invited"?"Resend setup link":"Activate & send setup link"}</button>}
- {!protectedAdmin&&!["prepared","invited"].includes(user.privileged_invitation_state)&&<button type="button" className="staff-button secondary" disabled={staffStatusBusy!==null} onClick={()=>toggleUserStatus(user.id)}>{staffStatusBusy===user.id?"Updating…":user.is_active?"Temporarily disable":"Activate account"}</button>}
+ <div className="staff-management-actions">{String(currentUser?.role||"").toLowerCase()==="admin"&&Number(user.is_active)===1&&(!["admin"].includes(user.role)||isOriginalSystemAdministrator(currentUser))&&<button type="button" className="staff-button secondary" disabled={isRoleSaving} onClick={()=>sendCurrentAccountStatus(user)}>Send current role SMS</button>}{canRecover&&<><button type="button" className="staff-button secondary" onClick={()=>openSecurityRecovery(user,"unlock")}>Unlock account</button></>}
+ {canCurrentUserResetAccounts()&&!protectedAdmin&&!ownAccount&&<button type="button" className="staff-button secondary" onClick={()=>openResetPassword(user)}>Reset temporary password</button>}
+ {!protectedAdmin&&<button type="button" className="staff-button secondary" disabled={staffStatusBusy!==null} onClick={()=>toggleUserStatus(user.id)}>{staffStatusBusy===user.id?"Updating…":user.is_active?"Temporarily disable":"Activate account"}</button>}
  {canSecurelyOffboardUser(user)&&<button type="button" className="staff-button danger" disabled={Number(offboardingUserId)===Number(user.id)} onClick={()=>secureOffboardUser(user)}>{Number(offboardingUserId)===Number(user.id)?"Offboarding…":"Secure Offboard"}</button>}</div>
- {protectedAdmin&&<small className="users-protected-note">Protected original administrator. Use personal security settings to replace your Authenticator.</small>}
- {passwordlessMode!==false&&<small className="staff-helper">Passwordless sign-in uses Authenticator recovery. Legacy password reset is hidden when enforcement is active or cannot be verified.</small>}
+ {protectedAdmin&&<small className="users-protected-note">Protected original administrator. Use your personal account security settings to change your password.</small>}
  </div>}</article>;
  })}</div></section>}
     </div>

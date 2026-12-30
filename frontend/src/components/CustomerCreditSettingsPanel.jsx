@@ -21,10 +21,10 @@ export default function CustomerCreditSettingsPanel(){
     return ()=>{active=false;};
   },[reload]);
   async function save(event){
-    event.preventDefault();if(busy||!settings||!/^\d{6}$/.test(code))return;
+    event.preventDefault();if(busy||!settings||!code)return;
     setBusy(true);setError("");setMessage("");
     try{
-      const {data}=await axiosClient.patch("/settings/customer-credit",{term_months:Number(term),version:settings.version,authenticator_code:code});
+      const {data}=await axiosClient.patch("/settings/customer-credit",{term_months:Number(term),version:settings.version,current_password:code});
       setSettings(data.settings);setTerm(String(data.settings.term_months));setMessage(data.message);
     }catch(e){setError(e.response?.data?.message||"Could not save credit settings.");}
     finally{setCode("");setBusy(false);}
@@ -36,8 +36,8 @@ export default function CustomerCreditSettingsPanel(){
     <p>Set the default repayment term for new debt items. Historical due dates remain unchanged. This preview does not yet enforce sales credit policy.</p>
     <form onSubmit={save} className="ccp-settings-form">
       <label>Default repayment term<select value={term} onChange={e=>setTerm(e.target.value)} disabled={busy}>{Array.from({length:12},(_,i)=><option key={i+1} value={i+1}>{i+1} {i===0?"calendar month":"calendar months"}</option>)}</select></label>
-      <label>Authenticator code<input type="text" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} required disabled={busy}/></label>
-      <div><button type="submit" disabled={busy||term===String(settings.term_months)||code.length!==6}>{busy?"Saving…":"Verify and save"}</button> <button type="button" disabled={busy} onClick={()=>{setCode("");setMessage("");setReload(x=>x+1);}}>Reload settings</button></div>
+      <label>Current password<input type="password" autoComplete="current-password" value={code} onChange={e=>setCode(e.target.value)} required disabled={busy}/></label>
+      <div><button type="submit" disabled={busy||term===String(settings.term_months)||!code}>{busy?"Saving…":"Verify and save"}</button> <button type="button" disabled={busy} onClick={()=>{setCode("");setMessage("");setReload(x=>x+1);}}>Reload settings</button></div>
     </form>
     {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
   </section>;

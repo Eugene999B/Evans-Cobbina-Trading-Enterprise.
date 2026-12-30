@@ -1881,6 +1881,7 @@ router.post(
       const result = await verifyStaffProtectedAction({
         userId: req.user.id,
         code: req.body?.authenticator_code,
+        password: req.body?.current_password,
       });
 
       if (!result.ok) {
@@ -1890,7 +1891,7 @@ router.post(
           actionCode: "PROTECTED_ACTION_UNLOCK_FAILED",
           outcome: "failure",
           severity: "warning",
-          payload: { verification_method: "authenticator", reason: result.code },
+          payload: { verification_method: process.env.EVANS_RAILWAY_ONLY==="true"?"password":"authenticator", reason: result.code },
         });
         if (result.status === 429) res.set("Retry-After", "900");
         return res.status(result.status).json({
@@ -1943,7 +1944,7 @@ router.post(
         payload: {
           window_minutes:
             PROTECTED_WINDOW_MINUTES,
-          verification_method: "authenticator",
+          verification_method: process.env.EVANS_RAILWAY_ONLY==="true"?"password":"authenticator",
           code_recorded: false,
         },
       });

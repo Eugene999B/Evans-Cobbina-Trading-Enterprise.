@@ -19,6 +19,13 @@ async function ensureEvansOperationsSchema(c){
  if(!Number(r.n))await c.query("ALTER TABLE evans_staff_profiles ADD COLUMN "+name+" "+ddl);
  }
  await require("./evansFinanceSchema").ensureEvansFinanceSchema(c);
+ for(const [table,name,ddl] of [["evans_document_issues","staff_user_id","INT NULL"],["evans_payroll_runs","payment_date","DATE NULL"]]){
+ const [[r]]=await c.query("SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?",[table,name]);if(!Number(r.n))await c.query("ALTER TABLE "+table+" ADD COLUMN "+name+" "+ddl);
+ }
+ // Backfill only exact historic Evans employee card filenames.
+ await c.query("UPDATE evans_document_issues i JOIN users u ON i.filename=CONCAT('EVS-',LPAD(u.id,6,'0'),'-ID-card.pdf') SET i.staff_user_id=u.id WHERE i.document_kind='staff identity card' AND i.staff_user_id IS NULL");
+ await c.query("UPDATE auth_sessions SET revoked_at=UTC_TIMESTAMP(),revocation_reason='password_only_cutover' WHERE revoked_at IS NULL AND login_method IN ('authenticator','passkey','google','recovery_code','sms')");
+
  console.log("Evans stock unit and staff profile schema ready.");
 }
 module.exports={ensureEvansOperationsSchema};

@@ -796,7 +796,7 @@ router.post("/login", async (req, res) => {
     const workspaceCode = normalizeWorkspaceCode(req.body.workspace_code);
     const branchId = cleanNumber(req.body.branch_id, null);
 
-    if (!rawIdentifier || !password) {
+    if (!rawIdentifier || rawIdentifier.length>120 || typeof password!=="string" || !password || Buffer.byteLength(password,"utf8")>72) {
       return res.status(400).json({
         status: "error",
         code: "LOGIN_FIELDS_REQUIRED",
@@ -814,7 +814,7 @@ router.post("/login", async (req, res) => {
     if (workspaceCode === DEFAULT_WORKSPACE_CODE && !branchId) {
       return res.status(400).json({
         status: "error",
-        message: "Please choose a Spare Parts store before logging in.",
+        message: "Choose your trading branch before signing in.",
       });
     }
 
@@ -865,7 +865,7 @@ router.post("/login", async (req, res) => {
         status: "error",
         code: "ACCOUNT_LOCKED",
         message:
-          "Account blocked after three unsuccessful login attempts. Use Forgot Password / Unlock Account or contact the System Administrator.",
+          "Account blocked after three unsuccessful login attempts. Contact the System Administrator to unlock your account.",
         recovery_available: true,
       });
     }
@@ -903,7 +903,7 @@ router.post("/login", async (req, res) => {
           status: "error",
           code: "ACCOUNT_LOCKED",
           message:
-            "Account blocked after three unsuccessful login attempts. Use Forgot Password / Unlock Account or contact the System Administrator.",
+            "Account blocked after three unsuccessful login attempts. Contact the System Administrator to unlock your account.",
           recovery_available: true,
           failed_login_attempts: Number(failure.attempts || 3),
           attempts_remaining: 0,
@@ -957,6 +957,7 @@ router.post("/login", async (req, res) => {
       workspaceCode: workspace.code,
       branchId: selectedBranch?.id || null,
       loginMethod: loginIdentity.method,
+      passwordGuard: process.env.EVANS_RAILWAY_ONLY==="true"?{hash:user.password_hash,version:user.token_version}:null,
       deviceEvidence: req.body.device_evidence || {},
     });
 
@@ -996,6 +997,7 @@ router.post("/login", async (req, res) => {
       user: await buildUserResponse(user, selectedBranch, workspace),
     });
   } catch (error) {
+    if(error.statusCode===409)return res.status(409).json({code:error.code,message:error.message});
     console.error("Login error:", error);
 
     return res.status(500).json({
@@ -1134,7 +1136,7 @@ router.post("/change-password", requireAuth, async (req, res) => {
   try {
     const { current_password, new_password, confirm_password } = req.body;
 
-    if (!current_password || !new_password || !confirm_password) {
+    if (typeof current_password!=="string" || !current_password || Buffer.byteLength(current_password,"utf8")>72 || typeof new_password!=="string" || !new_password || typeof confirm_password!=="string" || !confirm_password) {
       return res.status(400).json({
         status: "error",
         message:
@@ -1185,7 +1187,6 @@ router.post("/change-password", requireAuth, async (req, res) => {
       return res.status(400).json({
         status: "error",
         code: "CURRENT_PASSWORD_INCORRECT",
-        code: "CURRENT_PASSWORD_INCORRECT",
         message: "Current password is incorrect.",
       });
     }
@@ -1212,6 +1213,11 @@ router.post("/change-password", requireAuth, async (req, res) => {
       userColumns,
     });
 
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){
+      // The change and session revocation committed. Subsequent notification failures cannot invalidate that result.
+      try{await writeActivityLog(req.user.branch_id||null,user.id,"CHANGE_PASSWORD","Staff member changed password; previous sessions revoked.");}catch(error){console.warn("Password change audit unavailable:",error.code||error.name);}
+      return res.json({status:"success",message:"Password changed successfully. Sign in again with your new password.",user:{id:user.id,must_change_password:false}});
+    }
     const workspaceCode =
       normalizeWorkspaceCode(req.user.workspace_code) ||
       DEFAULT_WORKSPACE_CODE;
@@ -1241,13 +1247,13 @@ router.post("/change-password", requireAuth, async (req, res) => {
       );
     }
 
-    await sendPasswordChangedSecuritySmsAlert({
+    try { await sendPasswordChangedSecuritySmsAlert({
       user,
       branch:
         selectedBranch ||
         (await getDefaultBranchForUser(user)),
       workspace,
-    });
+    }); } catch(error){console.warn("Password changed; optional security notification was unavailable.");}
 
     const updatedUser = {
       ...user,

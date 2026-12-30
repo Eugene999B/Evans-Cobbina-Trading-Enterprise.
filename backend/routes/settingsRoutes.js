@@ -232,10 +232,10 @@ router.patch("/customer-credit", requireAuth, requireRole("admin"), creditSettin
   let conn;
   try {
     const {verifyStaffProtectedAction}=require("../services/staffProtectedActionService");
-    const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code});
+    const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code,password:req.body?.current_password});
     if (!verified.ok) return res.status(verified.status).json({status:"error",code:verified.code,message:verified.message});
     // Do not forward the one-time code into audit metadata.
-    delete req.body.authenticator_code;
+    delete req.body.authenticator_code;delete req.body.current_password;
     conn=await pool.getConnection();
     await conn.beginTransaction();
     const [rows]=await conn.query("SELECT term_months,version FROM customer_credit_settings WHERE branch_id=? FOR UPDATE",[req.creditSettingsBranchId]);
@@ -264,9 +264,9 @@ router.patch("/customer-credit/customers/:id",requireAuth,requireRole("admin"),c
   let conn;
   try{
     const {verifyStaffProtectedAction}=require("../services/staffProtectedActionService");
-    const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code});
+    const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code,password:req.body?.current_password});
     if(!verified.ok)return res.status(verified.status).json({status:"error",code:verified.code,message:verified.message});
-    delete req.body.authenticator_code;
+    delete req.body.authenticator_code;delete req.body.current_password;
     conn=await pool.getConnection();await conn.beginTransaction();
     await conn.query("SELECT id FROM branches WHERE id=? FOR UPDATE",[req.creditSettingsBranchId]);
     const [customers]=await conn.query("SELECT id FROM customers WHERE id=? AND branch_id=? FOR UPDATE",[id,req.creditSettingsBranchId]);
@@ -382,9 +382,9 @@ router.patch("/ownership-reconciliation/planning-settings",requireAuth,requireRo
  let conn;
  try{
    const {verifyStaffProtectedAction}=require("../services/staffProtectedActionService");
-   const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code});
+   const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code,password:req.body?.current_password});
    if(!verified.ok)return res.status(verified.status).json({status:"error",code:verified.code,message:verified.message});
-   delete req.body.authenticator_code;
+   delete req.body.authenticator_code;delete req.body.current_password;
    const {readSettings}=require("../services/managementPlanningService");
    conn=await pool.getConnection();await conn.beginTransaction();
    const current=await readSettings(conn,true);
@@ -429,9 +429,9 @@ router.patch("/ownership-reconciliation/items/:id",requireAuth,requireRole("admi
   let conn;
   try{
     const {verifyStaffProtectedAction}=require("../services/staffProtectedActionService");
-    const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code});
+    const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code,password:req.body?.current_password});
     if(!verified.ok)return res.status(verified.status).json({status:"error",code:verified.code,message:verified.message});
-    delete req.body.authenticator_code;
+    delete req.body.authenticator_code;delete req.body.current_password;
     conn=await pool.getConnection();await conn.beginTransaction();
     await conn.query("SELECT id FROM branches WHERE id=? FOR UPDATE",[req.ownershipBranchId]);
     const [items]=await conn.query("SELECT si.id FROM sale_items si JOIN sales s ON s.id=si.sale_id WHERE si.id=? AND s.branch_id=? AND s.sale_status='completed' AND s.is_voided=0 FOR UPDATE",[id,req.ownershipBranchId]);

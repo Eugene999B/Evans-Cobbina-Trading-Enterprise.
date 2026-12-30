@@ -108,7 +108,7 @@ export default function BackupPage() {
     setMessage("");
     try {
       const response = await axiosClient.post("/release2-final/security/unlock", {
-        authenticator_code: unlockCode,
+        current_password: unlockCode,
       });
       setUnlockCode("");
       setProtectedToken({
@@ -123,7 +123,7 @@ export default function BackupPage() {
     } catch (requestError) {
       setError(
         requestError.response?.data?.message ||
-          "Incorrect or expired Authenticator code. Wait for a new code and retry."
+          "Incorrect password. Check your password and try again."
       );
     } finally {
       setUnlocking(false);
@@ -132,7 +132,7 @@ export default function BackupPage() {
 
   async function downloadBackup() {
     if (!tokenReady) {
-      setError("Unlock protected actions with a fresh Authenticator code first.");
+      setError("Unlock protected actions with your current password first.");
       return;
     }
     setDownloading(true);
@@ -203,7 +203,7 @@ export default function BackupPage() {
       return null;
     }
     if (!tokenReady) {
-      setError("Unlock protected actions with a fresh Authenticator code first.");
+      setError("Unlock protected actions with your current password first.");
       return null;
     }
     const backup = JSON.parse(await selectedFile.text());
@@ -310,8 +310,8 @@ export default function BackupPage() {
 
       <form className="section-card" onSubmit={unlockProtectedActions} autoComplete="off" style={{ marginBottom: 18 }}>
         <h2>Protected Action Confirmation</h2>
-        <p>{tokenReady ? "Protected backup actions are unlocked for this page session." : "Enter a fresh six-digit Authenticator code before downloading, validating or restoring. Codes are never recorded."}</p>
-        {!tokenReady ? <div className="form-row"><input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} aria-label="Authenticator code" value={unlockCode} onChange={(event) => setUnlockCode(event.target.value)} placeholder="6-digit Authenticator code" autoComplete="one-time-code" required /><button type="submit" disabled={unlocking}>{unlocking ? "Unlocking…" : "Unlock Backup Actions"}</button></div> : <div className="success-box">Protected action window is active.</div>}
+        <p>{tokenReady ? "Protected backup actions are unlocked for this page session." : "Enter your current password before downloading, validating or restoring. Passwords are never recorded."}</p>
+        {!tokenReady ? <div className="form-row"><input type="password" autoComplete="current-password" aria-label="Current password" value={unlockCode} onChange={(event) => setUnlockCode(event.target.value)} placeholder="Current password"  required /><button type="submit" disabled={unlocking}>{unlocking ? "Unlocking…" : "Unlock Backup Actions"}</button></div> : <div className="success-box">Protected action window is active.</div>}
       </form>
 
       <div className="backup-grid">

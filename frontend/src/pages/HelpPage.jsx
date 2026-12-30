@@ -79,7 +79,7 @@ const SPARE_PARTS_GUIDE = [
   {
     title: "13. Security, notifications, backups and support",
     detail:
-      "Use passwordless sign-in, keep your Authenticator, passkeys and recovery details secure, review notifications and the Activity Log, and download regular signed Full System Backups. Browser restore is blocked in production. Report unexpected errors before repeating a sensitive action, and never share Authenticator codes, OTPs, recovery codes, secrets or backup files.",
+      "Use your staff password and keep recovery details secure, review notifications and the Activity Log, and download regular signed Full System Backups. Browser restore is blocked in production. Report unexpected errors before repeating a sensitive action, and never share Authenticator codes, OTPs, recovery codes, secrets or backup files.",
     actions: ["Keep recovery details current", "Download and protect signed backups", "Escalate unusual errors promptly"],
   },
 ];

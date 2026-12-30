@@ -1,4 +1,6 @@
 require("dotenv").config();
+// Evans is exclusively password-based, regardless of inherited deployment flags.
+if(process.env.EVANS_RAILWAY_ONLY==="true"){process.env.STAFF_PASSWORDLESS_PILOT="false";process.env.STAFF_PASSWORDLESS_ENFORCED="false";}
 
 const express = require("express");
 const cors = require("cors");
@@ -330,12 +332,12 @@ app.use("/api", systemRoutes);
 app.use("/api/auth", blockLegacySignInWhenEnforced);
 app.use("/api/auth", authRoutes);
 // Pilot is OFF by default and never changes current password authentication.
-if (process.env.EVANS_RAILWAY_ONLY === "true" && process.env.STAFF_PASSWORDLESS_PILOT !== "true") app.get("/api/auth/passwordless/mode", (req,res)=>res.json({pilot:false,enforced:false}));
+if (process.env.EVANS_RAILWAY_ONLY === "true") app.use("/api/auth/account-security", require("./routes/evansAccountSecurityRoutes"));
 if (process.env.STAFF_PASSWORDLESS_PILOT === "true") {
   app.use("/api/auth/passwordless", loginLimiter, staffPasswordlessRoutes);
   app.use("/api/auth/passwordless/google", loginLimiter, staffGoogleLinkRoutes);
 }
-app.use("/api/auth/passkeys", passkeyRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true") app.use("/api/auth/passkeys", passkeyRoutes);
 if (process.env.EVANS_RAILWAY_ONLY === "true") {
   app.use("/api/evans-finance", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/evansFinanceRoutes"));
   app.use("/api/evans-payroll", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/evansPayrollRoutes"));
@@ -522,10 +524,10 @@ async function startServer() {
     );
 
     // A configured account is only prepared disabled; startup never sends its invitation.
-    try { await require("./services/privilegedStaffInvitationService").prepareConfiguredAdmin(); }
+    try { if(process.env.EVANS_RAILWAY_ONLY!=="true")await require("./services/privilegedStaffInvitationService").prepareConfiguredAdmin(); }
     catch (error) { console.warn("Privileged account preparation unavailable:",error.code||error.name); }
 
-    try { await require("./services/financeStaffInvitationService").prepareConfiguredFinanceAdmin(); }
+    try { if(process.env.EVANS_RAILWAY_ONLY!=="true")await require("./services/financeStaffInvitationService").prepareConfiguredFinanceAdmin(); }
     catch (error) { console.warn("Finance administrator preparation unavailable:",error.code||error.name); }
 
     if (process.env.EVANS_RAILWAY_ONLY !== "true" || process.env.EVANS_RELEASE_PUBLIC === "true") {
@@ -535,6 +537,7 @@ async function startServer() {
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
+      if(process.env.EVANS_RAILWAY_ONLY==="true")require("./scripts/evansSecurityReleaseSmoke").runSecurityReleaseSmoke(PORT).catch(e=>console.warn("Evans security smoke unavailable:",e.code||e.name));
       console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
       console.log(`Allowed frontend origins: ${allowedOrigins.join(", ")}`);
       if (process.env.EVANS_RAILWAY_ONLY === "true" && process.env.EVANS_RELEASE_PUBLIC !== "true") {

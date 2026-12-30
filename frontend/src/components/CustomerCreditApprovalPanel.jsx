@@ -17,10 +17,10 @@ export default function CustomerCreditApprovalPanel({branchId,userId}){
     return ()=>{live=false;};
   },[branchId,userId,reload]);
   async function review(action){
-    if(!selected||busy||!allowed||Number(selected.requested_by)===Number(userId)||reason.trim().length<3||!/^\d{6}$/.test(code))return;
+    if(!selected||busy||!allowed||Number(selected.requested_by)===Number(userId)||reason.trim().length<3||!code)return;
     setBusy(true);setError("");setMessage("");
     try{
-      const {data}=await axiosClient.post("/sales/credit-approvals/"+selected.id+"/review",{action,reason:reason.trim(),authenticator_code:code});
+      const {data}=await axiosClient.post("/sales/credit-approvals/"+selected.id+"/review",{action,reason:reason.trim(),current_password:code});
       setSelected(null);setReason("");setMessage(data.message);
       const fresh=await axiosClient.get("/sales/credit-approvals");
       setRequests(fresh.data.requests||[]);
@@ -43,8 +43,8 @@ export default function CustomerCreditApprovalPanel({branchId,userId}){
       <div style={{gridColumn:"1/-1"}}><strong>Sale details</strong><p>Total: GH₵{payload?.total} · Paid amount proposed: GH₵{payload?.paid}</p>{Array.isArray(payload?.items)&&payload.items.map(item=><p key={item.product_id}>Product #{item.product_id} · Qty {item.quantity} · GH₵{item.line_total}</p>)}{selected.review_reason&&<p>Review reason: {selected.review_reason}</p>}</div>
       {allowed&&selected.status==="pending"&&Number(selected.active)===1&&Number(selected.requested_by)!==Number(userId)&&<form className="ccp-settings-form" style={{gridColumn:"1/-1"}} onSubmit={e=>e.preventDefault()}>
         <label>Review reason<input value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} disabled={busy}/></label>
-        <label>Authenticator code<input inputMode="numeric" autoComplete="off" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} disabled={busy}/></label>
-        <div><button type="button" disabled={busy||reason.trim().length<3||code.length!==6} onClick={()=>review("approve")}>Approve request</button><button type="button" disabled={busy||reason.trim().length<3||code.length!==6} onClick={()=>review("reject")}>Reject request</button></div>
+        <label>Current password<input type="password" autoComplete="current-password" value={code} onChange={e=>setCode(e.target.value)} disabled={busy}/></label>
+        <div><button type="button" disabled={busy||reason.trim().length<3||!code} onClick={()=>review("approve")}>Approve request</button><button type="button" disabled={busy||reason.trim().length<3||!code} onClick={()=>review("reject")}>Reject request</button></div>
       </form>}
       <button type="button" disabled={busy} onClick={()=>{setSelected(null);setCode("");setReason("");}}>Close details</button>
     </div>}

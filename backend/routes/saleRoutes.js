@@ -952,9 +952,9 @@ router.post("/credit-approvals/:id/review", requireAuth, async (req,res)=>{
   let conn;
   try{
     const {verifyStaffProtectedAction}=require("../services/staffProtectedActionService");
-    const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code});
+    const verified=await verifyStaffProtectedAction({userId:req.user.id,code:req.body?.authenticator_code,password:req.body?.current_password});
     if(!verified.ok)return res.status(verified.status).json({status:"error",code:verified.code,message:verified.message});
-    delete req.body.authenticator_code;
+    delete req.body.authenticator_code;delete req.body.current_password;
     conn=await pool.getConnection();await conn.beginTransaction();
     const decision=await credit.reviewCreditRequest(conn,{branchId,reviewerId:Number(req.user.id),requestId:id,action,reason});
     await writeAuditEvent({connection:conn,req,branchId,action:"CUSTOMER_CREDIT_REVIEW",actionType:"CUSTOMER_CREDIT_REVIEW",entityType:"credit_approval",entityId:id,workspaceCode:"spare_parts",outcome:"success",severity:"notice",metadata:decision});

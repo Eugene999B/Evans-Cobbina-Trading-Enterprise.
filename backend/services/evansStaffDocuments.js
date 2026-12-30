@@ -2,7 +2,7 @@
 const PDFDocument=require("pdfkit"),path=require("path");
 const logo=path.join(__dirname,"../assets/evans-official-logo.png"),navy="#092552",gold="#F6C339",ink="#1A2F49",muted="#536579";
 const branch=u=>Number(u.can_access_all_branches)?"Takyikrom & Besease":u.branch_name||"Not assigned";
-const value=v=>String(v||"Not recorded");
+const value=v=>String(v??"Not recorded");
 function staffDocument(u,kind,qr){
  return new Promise((resolve,reject)=>{
  const card=kind==="card",appointment=kind==="appointment";
@@ -11,24 +11,34 @@ function staffDocument(u,kind,qr){
  const txt=(t,x,y,w,size=10,b=false,color=ink,align="left",height)=>doc.font(b?"Helvetica-Bold":"Helvetica").fontSize(size).fillColor(color).text(value(t),x,y,{width:w,align,...(height?{height,ellipsis:true}:{})});
  const photo=(x,y,w,h)=>{doc.roundedRect(x,y,w,h,5).fill("#E8EEF5");if(u.photo){try{doc.save().roundedRect(x,y,w,h,5).clip().image(u.photo,x,y,{cover:[w,h],align:"center",valign:"center"}).restore();return}catch(e){doc.restore()}}txt(String(u.full_name||"E").replace(/\[DEMO\]/g,"").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase(),x,y+h/2-10,w,20,true,navy,"center");};
  if(card){
- // Original corporate security-inspired artwork, not a government credential.
- const waves=(dark=false)=>{doc.save().rect(0,0,243,153).clip();for(let i=0;i<23;i++){doc.strokeColor(dark?"#3865A0":"#AFCAE4").lineWidth(.30).opacity(dark?.65:.65).moveTo(-15,39+i*4).bezierCurveTo(61,2+i*4,115,115-i*2,260,24+i*4).stroke();}doc.restore();};
- doc.rect(0,0,243,153).fill("#F5F8FC");waves();doc.save().opacity(.1).image(logo,88,47,{fit:[150,99]});doc.restore();
- doc.rect(0,0,243,37).fill(navy);doc.polygon([0,37],[243,37],[243,29],[178,29],[155,37]).fill(gold);
- doc.roundedRect(9,6,47,29,3).fill("#FFFFFF");doc.image(logo,10,7,{fit:[45,27]});
- txt("EVANS COBBINA",63,8,169,11,true,"#FFFFFF");txt("TRADING ENTERPRISE",63,21,169,7,true,"#F6C339");
- doc.roundedRect(8,45,75,91,4).fill("#D7E3F1");photo(10,47,71,87);doc.roundedRect(8,45,75,91,4).lineWidth(.8).strokeColor("#859BB8").stroke();
- txt("EMPLOYEE IDENTITY CARD",92,45,143,6.8,true,navy);txt(u.full_name,92,57,143,13,true,navy,"left",28);
- txt(u.job_title||u.role,92,87,143,8.5,true,ink,"left",13);
- txt("STAFF NO.",92,105,53,6,true,muted);txt(u.staff_id,92,113,144,13,true,navy);
- txt(branch(u),92,128,143,7,false,ink,"left",9);
- doc.rect(0,142,243,11).fill(navy);txt("COMPANY PERSONNEL  •  AUTHORIZED STAFF",5,144,233,6.5,true,"#FFFFFF","center",8);
- doc.addPage();doc.rect(0,0,243,153).fill(navy);waves(true);doc.save().opacity(.12).image(logo,110,39,{fit:[135,100]});doc.restore();doc.rect(0,0,243,4).fill(gold);
- txt("EVANS  /  STAFF CREDENTIAL",10,11,223,10,true,"#FFFFFF");txt("DIGITAL ISSUE VERIFICATION",10,24,223,6.5,true,gold);
- doc.roundedRect(10,39,88,88,4).fill("#FFFFFF");doc.image(qr,13,42,{width:82});
- txt(u.staff_id,109,42,124,12,true,gold);txt("Scan to confirm issuance. This card identifies company staff only.",109,59,124,8,false,"#FFFFFF","left",40);
- txt("ISSUED",109,104,124,6,true,gold);txt(new Date().toISOString().slice(0,10),109,113,124,8,true,"#FFFFFF");
- doc.rect(0,135,243,18).fill("#071A3C");txt("Return lost cards to Evans management.",8,140,227,7,false,"#FFFFFF","center",9);
+ // Original Evans corporate credential. Physical CR80, front and back.
+ const W=243,H=153,white="#FFFFFF",deep="#071B3F",steel="#D2E2EF";
+ const pattern=(dark)=>{doc.save().rect(0,0,W,H).clip();for(let i=0;i<32;i++){const x=i*9-30;doc.strokeColor(dark?"#305488":"#DBE8F1").lineWidth(.32).moveTo(x,0).bezierCurveTo(x+75,40,x-40,100,x+65,153).stroke();}doc.restore()};
+ const fit=(t,x,y,w,size,min,b,color,h=16)=>{const v=value(t);doc.font(b?"Helvetica-Bold":"Helvetica");while(size>min&&(doc.fontSize(size).heightOfString(v,{width:w})>h))size-=.35;txt(v,x,y,w,size,b,color,"left",h)};
+ const bands=()=>{doc.polygon([0,0],[243,0],[243,4],[54,4],[37,10],[0,10]).fill(gold);doc.rect(0,150,W,3).fill(gold);};
+ const main=doc.linearGradient(0,0,W,H).stop(0,"#FCFDFE").stop(1,"#DBE9F4");doc.rect(0,0,W,H).fill(main);pattern(false);
+ const side=doc.linearGradient(0,0,92,H).stop(0,"#071D41").stop(.8,"#1A4678").stop(1,"#0B244D");doc.polygon([0,0],[99,0],[85,153],[0,153]).fill(side);bands();
+ doc.save().opacity(.085).image(logo,103,39,{fit:[134,91],align:"center",valign:"center"});doc.restore();
+ doc.roundedRect(10,16,70,84,5).fill("#FFF");photo(12,18,66,80);doc.roundedRect(10,16,70,84,5).strokeColor(gold).lineWidth(1).stroke();
+ if(!u.photo)txt("PHOTO NOT ON FILE",12,86,66,5.5,true,navy,"center",8);
+ txt("STAFF NUMBER",10,108,72,5.7,true,"#E7CF8B");fit(u.staff_id,10,117,75,11,8,true,white,13);
+ txt("PERSONNEL ACCESS",10,137,73,5.6,true,white);
+ doc.image(logo,105,9,{fit:[47,31]});txt("EVANS COBBINA",157,13,80,7.7,true,deep);txt("TRADING ENTERPRISE",157,23,82,6.2,true,deep);
+ doc.strokeColor("#ADC3D8").lineWidth(.45).moveTo(103,43).lineTo(234,43).stroke();
+ txt("EMPLOYEE IDENTITY CARD",103,48,131,6.4,true,"#416183");
+ fit(u.full_name,103,59,132,15,8.4,true,deep,33);
+ txt("POSITION",103,94,129,5.7,true,"#45627C");fit(u.job_title||u.role,103,103,131,9,6.8,true,deep,14);
+ txt("WORK LOCATION",103,120,131,5.7,true,"#45627C");fit(branch(u),103,128,131,9,6.8,true,deep,14);
+ doc.addPage();
+ const back=doc.linearGradient(0,0,W,H).stop(0,"#0B244D").stop(1,"#153C6E");doc.rect(0,0,W,H).fill(back);pattern(true);bands();
+ doc.save().opacity(.065).image(logo,110,35,{fit:[128,87]});doc.restore();
+ txt("EVANS  /  PERSONNEL CREDENTIAL",11,12,223,9.5,true,white);txt("VERIFY EMPLOYMENT STATUS",11,25,223,6.4,true,"#EFD17B");
+ doc.roundedRect(11,39,86,86,5).fill(white);doc.image(qr,13,41,{width:82});
+ txt("SCAN TO VERIFY",11,129,86,6.5,true,"#F3D57C","center",8);
+ fit(u.staff_id,109,43,125,13,9.5,true,white,16);
+ txt("Issued: "+new Date().toISOString().slice(0,10),109,61,125,7.2,false,"#E0ECFA");
+ txt("Confirm this credential is current before relying on it. For company use only; not a government ID.",109,77,122,8,false,white,"left",42);
+ txt("Return lost cards to Evans management.",109,125,122,6.8,false,"#E0ECFA","left",20);
  }else{
  const W=523;doc.rect(0,0,595,12).fill(navy);doc.polygon([0,12],[595,12],[595,20],[405,20]).fill(gold);doc.save().opacity(.055).image(logo,105,330,{fit:[385,260]});doc.restore();doc.rect(36,36,W,5).fill(gold);doc.image(logo,36,52,{fit:[135,90]});txt("EVANS COBBINA\nTRADING ENTERPRISE",230,58,329,15,true,navy,"right");txt(appointment?"HUMAN RESOURCES / DRAFT":"PERSONNEL RECORD / CONFIDENTIAL",230,98,329,9,true,muted,"right");doc.strokeColor("#D4DEEA").moveTo(36,150).lineTo(559,150).stroke();
  txt(appointment?"Appointment letter":"Staff profile & registration",36,165,W,25,true,navy);txt("Staff ID: "+u.staff_id+"    •    "+branch(u),36,200,W,11,false,muted);

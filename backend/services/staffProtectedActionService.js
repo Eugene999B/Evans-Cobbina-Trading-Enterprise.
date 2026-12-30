@@ -9,7 +9,20 @@ const {RECOVERY_WINDOW_SQL}=require("./staffRecoveryPolicy");
 const WINDOW_MINUTES = 15;
 const MAX_FAILURES = 10;
 function failure(status, code, message) { return { ok: false, status, code, message }; }
-async function verifyStaffProtectedAction({ userId, code, db = pool, now = Date.now(), env = process.env }) {
+const passwordAttempts=new Map();
+async function verifyStaffProtectedAction({ userId, code, password, db = pool, now = Date.now(), env = process.env }) {
+  if(env.EVANS_RAILWAY_ONLY==="true"){
+    if(!Number.isSafeInteger(Number(userId))||Number(userId)<=0)return failure(403,"AUTHENTICATION_REQUIRED","Sign in again.");
+    if(typeof password!=="string"||!password||Buffer.byteLength(password,"utf8")>72)return failure(400,"PASSWORD_REQUIRED","Enter your current password.");
+    for(const [id,entry] of passwordAttempts)if(now-entry.start>=900000)passwordAttempts.delete(id);
+    const key=Number(userId),attempt=passwordAttempts.get(key)||{start:now,count:0};
+    if(attempt.count>=6)return failure(429,"RATE_LIMITED","Too many password confirmation attempts. Wait 15 minutes.");
+    attempt.count++;passwordAttempts.set(key,attempt);
+    const [[user]]=await db.query("SELECT password_hash,is_active,is_login_locked FROM users WHERE id=?",[userId]);
+    if(!user||!Number(user.is_active)||Number(user.is_login_locked)||!await require("bcryptjs").compare(password,user.password_hash))return failure(403,"CURRENT_PASSWORD_INCORRECT","Your current password is incorrect.");
+    passwordAttempts.delete(key);return {ok:true};
+  }
+
   if (!Number.isInteger(Number(userId)) || Number(userId) <= 0)
     return failure(403, "AUTHENTICATION_REQUIRED", "Sign in again before confirming this action.");
   if (typeof code !== "string" || !/^\d{6}$/.test(code.trim()))

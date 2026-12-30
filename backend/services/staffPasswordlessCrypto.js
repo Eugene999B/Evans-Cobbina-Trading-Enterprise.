@@ -60,8 +60,8 @@ function newBackupCodes(userId,env=process.env){
 function noticeText(){
  return "CHALIN03: Password sign-in is being replaced. Install Google Authenticator or another authenticator app. On first sign-in verify your phone via SMS, scan the QR code and save backup codes. Never share your codes.";
 }
-function pilotEnabled(env=process.env){return String(env.STAFF_PASSWORDLESS_PILOT||"").toLowerCase()==="true";}
-function enforced(env=process.env){return String(env.STAFF_PASSWORDLESS_ENFORCED||"").toLowerCase()==="true";}
+function pilotEnabled(env=process.env){return env.EVANS_RAILWAY_ONLY!=="true"&&String(env.STAFF_PASSWORDLESS_PILOT||"").toLowerCase()==="true";}
+function enforced(env=process.env){return env.EVANS_RAILWAY_ONLY!=="true"&&String(env.STAFF_PASSWORDLESS_ENFORCED||"").toLowerCase()==="true";}
 function assertConfigured(env=process.env){
  if(!pilotEnabled(env)&&!enforced(env))return false;
  secureKey("STAFF_PASSWORDLESS_HMAC_KEY",env);

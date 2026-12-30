@@ -10,10 +10,10 @@ export default function SalesPlanningScenario({branchId,editable=false}){
    return ()=>{active=false;};
  },[branchId,revision,editable]);
  async function save(e){
-  e.preventDefault();if(busy||!scenario||!/^\d{1,3}$/.test(percent)||Number(percent)>100||!/^\d{6}$/.test(code))return;
+  e.preventDefault();if(busy||!scenario||!/^\d{1,3}$/.test(percent)||Number(percent)>100||!code)return;
   setBusy(true);setError("");setMessage("");
   try{
-    const {data}=await axiosClient.patch("/settings/ownership-reconciliation/planning-settings",{assumed_partner_percent:Number(percent),version:scenario.version,authenticator_code:code});
+    const {data}=await axiosClient.patch("/settings/ownership-reconciliation/planning-settings",{assumed_partner_percent:Number(percent),version:scenario.version,current_password:code});
     setMessage(data.message);setRevision(v=>v+1);
   }catch(e){setError(e.response?.data?.message||"Could not save planning assumption.");}
   finally{setBusy(false);setCode("");}
@@ -26,7 +26,7 @@ export default function SalesPlanningScenario({branchId,editable=false}){
   {scenario&&<><div className="ccp-metrics"><div><span>Actual invoice total</span><strong>{money(scenario.actual_invoice_total)}</strong></div><div><span>Assumed partner share · {scenario.assumed_partner_percent}%</span><strong>{money(scenario.assumed_partner_amount)}</strong></div><div><span>Estimated company share · {100-scenario.assumed_partner_percent}%</span><strong>{money(scenario.estimated_company_amount)}</strong></div></div>
   <ScenarioComparison scenario={scenario}/>
   {editable&&scenario.settings_available===false&&<p role="status">The initial 40% planning calculation is read-only. Saving a new percentage requires activation of the protected settings.</p>}
-  {editable&&scenario.settings_available!==false&&<form className="ccp-settings-form" onSubmit={save}><label>Assumed partner percentage (all stores)<input type="number" min="0" max="100" step="1" value={percent} onChange={e=>setPercent(e.target.value)} required disabled={busy}/></label><label>Authenticator code<input inputMode="numeric" autoComplete="off" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} required disabled={busy}/></label><div><button type="submit" disabled={busy||code.length!==6||Number(percent)===scenario.assumed_partner_percent}>Verify and save</button></div></form>}</>}
+  {editable&&scenario.settings_available!==false&&<form className="ccp-settings-form" onSubmit={save}><label>Assumed partner percentage (all stores)<input type="number" min="0" max="100" step="1" value={percent} onChange={e=>setPercent(e.target.value)} required disabled={busy}/></label><label>Current password<input type="password" autoComplete="current-password" value={code} onChange={e=>setCode(e.target.value)} required disabled={busy}/></label><div><button type="submit" disabled={busy||!code||Number(percent)===scenario.assumed_partner_percent}>Verify and save</button></div></form>}</>}
   <button type="button" disabled={busy} onClick={()=>{setCode("");setRevision(v=>v+1);}}>Refresh calculation</button>
  </section>;
 }

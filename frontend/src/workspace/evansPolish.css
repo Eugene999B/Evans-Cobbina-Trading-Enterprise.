@@ -63,3 +63,10 @@
 .evx-module .ev-receipt-preview{background:#fff!important;color:#000!important}
 .evx-module .ev-payroll-toggle{display:flex!important;align-items:center!important;gap:8px!important;flex-direction:row!important}
 .evx-module .ev-payroll-toggle input{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important}
+
+/* Prevent browser-default definition-list indents and edge clipping in inherited modules. */
+.evx-module :where(dl){margin-block:0}
+.evx-module :where(dd){margin-inline-start:0;overflow-wrap:anywhere}
+.evx-module :where(.form-row,.form-grid,.filter-row,.users-form-grid,.users-actions-row,.users-field,.field,.ef-fields){min-width:0;max-width:100%}
+.evx-module :where(.users-actions-row,.button-row,.action-row){gap:8px}
+@media(max-width:600px){.evx-module :where(.form-row,.filter-row,.users-form-grid,.form-grid){min-width:0;max-width:100%}.evx-module :where(input[type=date],input[type=month],input[type=datetime-local]){width:100%;min-width:0;max-width:100%;box-sizing:border-box}}

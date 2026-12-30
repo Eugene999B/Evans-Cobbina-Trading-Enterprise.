@@ -475,6 +475,8 @@ async function getUserById(userId) {
       is_active,
       failed_login_attempts,
       is_login_locked,
+      must_change_password,
+      password_changed_at,
       login_locked_at,
       login_lock_reason,
       last_failed_login_at,
@@ -547,6 +549,8 @@ function normalizeUserRow(user) {
     is_active: Boolean(user.is_active),
     failed_login_attempts:
       Number(user.failed_login_attempts || 0),
+    must_change_password:Boolean(user.must_change_password),
+    password_changed_at:user.password_changed_at||null,
     is_login_locked:
       Boolean(user.is_login_locked),
     login_locked_at:
@@ -586,6 +590,8 @@ router.get("/", requireAuth, requireRole("admin"), async (req, res) => {
         is_active,
         failed_login_attempts,
         is_login_locked,
+        must_change_password,
+        password_changed_at,
         login_locked_at,
         login_lock_reason,
         last_failed_login_at,
@@ -671,7 +677,7 @@ router.get("/", requireAuth, requireRole("admin"), async (req, res) => {
     }
 
     const authByUserId=new Map(),resetByUserId=new Map();
-    if(userIds.length&&isOriginalSystemAdministrator(req.user)){
+    if(process.env.EVANS_RAILWAY_ONLY!=="true"&&userIds.length&&isOriginalSystemAdministrator(req.user)){
       try{
         if(await tableExists(pool,"staff_passwordless_identities")){
           const placeholders=userIds.map(()=>"?").join(",");
@@ -684,7 +690,7 @@ router.get("/", requireAuth, requireRole("admin"), async (req, res) => {
       }catch(error){console.warn("Staff security status query unavailable:",error.code||error.name);}
     }
     const inviteByUserId=new Map();
-    if(isOriginalSystemAdministrator(req.user)&&userIds.length){
+    if(process.env.EVANS_RAILWAY_ONLY!=="true"&&isOriginalSystemAdministrator(req.user)&&userIds.length){
       const keys=userIds.map(id=>"privileged_staff_invite."+id);
       const [markers]=await pool.query("SELECT setting_key,value_text FROM group_configuration WHERE setting_key IN ("+keys.map(()=>"?").join(",")+")",keys);
       for(const marker of markers)inviteByUserId.set(Number(marker.setting_key.split(".").at(-1)),marker.value_text);
@@ -775,6 +781,7 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
       });
     }
 
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){const issue=require("../services/accountRecoveryService").strongPasswordError(password);if(issue)return res.status(400).json({message:issue});}
     const evansProfile=process.env.EVANS_RAILWAY_ONLY==="true"?req.body.staff_profile:undefined;
     if(evansProfile!==undefined){try{require("../services/evansStaffProfile").parseProfile(evansProfile)}catch(e){return res.status(400).json({message:e.message})}}
     const selectedBranchIds = normalizeBranchIds(branch_ids, branchId);
@@ -1088,6 +1095,7 @@ router.put("/:id", requireAuth, requireRole("admin"), async (req, res) => {
       can_access_all_branches,
     } = req.body;
 
+    if(process.env.EVANS_RAILWAY_ONLY==="true"&&password)return res.status(400).json({message:"Use Reset temporary password in Account Management to change staff credentials."});
     const allowedRoles = ["admin", "manager", "staff", "cashier", "auditor", "accountant"];
 
     const cleanFullName = cleanText(full_name);

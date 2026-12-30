@@ -215,6 +215,7 @@ async function createSession({
   loginMethod = "username",
   deviceEvidence = {},
   passkeyGuard = null,
+  passwordGuard = null,
 }) {
   const connection = await pool.getConnection();
   const sessionId = createSessionId();
@@ -243,6 +244,10 @@ async function createSession({
       throw error;
     }
 
+    if(passwordGuard){
+      const [[current]]=await connection.query("SELECT password_hash,token_version,is_active,is_login_locked FROM users WHERE id=? FOR UPDATE",[userId]);
+      if(!current||!Number(current.is_active)||Number(current.is_login_locked)||current.password_hash!==passwordGuard.hash||Number(current.token_version||0)!==Number(passwordGuard.version||0))throw Object.assign(new Error("Account security changed during sign-in. Please sign in again."),{statusCode:409,code:"ACCOUNT_SECURITY_CHANGED"});
+    }
     if(passkeyGuard){
       const [state]=await connection.query("SELECT is_active,is_login_locked,token_version FROM users WHERE id=? FOR UPDATE",[userId]);
       const [keys]=await connection.query("SELECT id FROM user_passkeys WHERE id=? AND user_id=? AND BINARY webauthn_user_id=BINARY ? AND revoked_at IS NULL FOR UPDATE",[passkeyGuard.credentialId,userId,passkeyGuard.handle]);

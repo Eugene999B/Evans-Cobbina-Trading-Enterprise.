@@ -67,6 +67,7 @@ function isOriginalSystemAdministrator(user) {
 function strongPasswordError(password) {
   const text = String(password || "");
 
+  if(process.env.EVANS_RAILWAY_ONLY==="true"&&(typeof password!=="string"||text.length<12||Buffer.byteLength(text,"utf8")>72))return "Password must have at least 12 characters and no more than 72 UTF-8 bytes.";
   if (text.length < 8) {
     return "Password must be at least 8 characters long.";
   }
@@ -1085,7 +1086,7 @@ async function resetAccountBySystemAdministrator({
     await connection.beginTransaction();
 
     const [requesters] = await connection.query(
-      `SELECT id, username, role
+      `SELECT id, username, role, password_hash, is_active
        FROM users
        WHERE id = ?
        LIMIT 1
@@ -1103,6 +1104,11 @@ async function resetAccountBySystemAdministrator({
       );
     }
 
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){
+      const password=req.body.current_password,reason=req.body.reason;
+      if(typeof reason!=="string"||reason.trim().length<8||reason.length>500)throw createServiceError(400,"REASON_REQUIRED","Provide a reset reason of 8–500 characters.");
+      if(!Number(requester.is_active)||typeof password!=="string"||Buffer.byteLength(password,"utf8")>72||!await bcrypt.compare(password,requester.password_hash))throw createServiceError(403,"PASSWORD_INCORRECT","Your administrator password is incorrect.");
+    }
     const [targets] = await connection.query(
       `SELECT
          id,
@@ -1140,7 +1146,7 @@ async function resetAccountBySystemAdministrator({
 
     const passwordHash = await bcrypt.hash(
       newPassword,
-      10
+      process.env.EVANS_RAILWAY_ONLY==="true"?12:10
     );
 
     await connection.query(
@@ -1173,6 +1179,10 @@ async function resetAccountBySystemAdministrator({
       [targetUser.id]
     );
 
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){
+      await connection.query("UPDATE auth_sessions SET revoked_at=UTC_TIMESTAMP(),revocation_reason='administrator_password_reset' WHERE user_id=? AND revoked_at IS NULL",[targetUser.id]);
+      await connection.query("INSERT INTO activity_log(branch_id,user_id,action,details) VALUES (?,?,?,?)",[req.user.branch_id||targetUser.default_branch_id||null,req.user.id,"EVANS_PASSWORD_RESET","Reset EVS-"+String(targetUser.id).padStart(6,"0")+": "+req.body.reason.trim()]);
+    }
     await connection.commit();
   } catch (error) {
     try {
@@ -1186,7 +1196,7 @@ async function resetAccountBySystemAdministrator({
     connection.release();
   }
 
-  await revokeAllUserSessions(
+  if(process.env.EVANS_RAILWAY_ONLY!=="true")await revokeAllUserSessions(
     targetUser.id,
     "administrator_password_reset"
   );

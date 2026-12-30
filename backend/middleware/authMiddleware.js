@@ -122,6 +122,7 @@ async function requireAuth(req, res, next) {
         request_id: req.requestId || null,
       });
     }
+    if(process.env.EVANS_RAILWAY_ONLY==="true"&&!["username","phone","staff_id","password"].includes(decoded.login_method||"username")) return res.status(401).json({code:"TOKEN_REVOKED",message:"Sign in with your staff password to continue."});
     const state = await loadUserSecurityState(decoded.id);
 
     if (!state) {

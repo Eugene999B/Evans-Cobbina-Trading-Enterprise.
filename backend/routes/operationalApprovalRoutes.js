@@ -602,6 +602,7 @@ async function createSaleEditRequest(req, res) {
 }
 
 async function reviewAuthenticatorProof(req){
+ if(process.env.EVANS_RAILWAY_ONLY==="true")return false;
  const code=req.body?.authenticator_code;
  if(code===undefined)return false;
  const result=await verifyStaffProtectedAction({userId:getUserId(req),code:String(code)});

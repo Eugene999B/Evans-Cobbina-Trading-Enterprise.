@@ -15,7 +15,7 @@ function parseProfile(input={}){
  const data=Object.fromEntries(columns.map((k,i)=>[k,values[i]]));
  if(data.payroll_enabled&&(!(Number(data.monthly_salary)>0)||data.ssnit_employee_pct===null||data.ssnit_employer_pct===null))throw invalid("Enabled payroll requires a positive monthly salary and both pension percentages (enter 0 if not applicable).");
  if(Number(data.recurring_deduction)>0&&!data.deduction_label)throw invalid("Name the recurring deduction.");
- if(data.payroll_enabled&&Number(data.monthly_salary)*(1-Number(data.ssnit_employee_pct)/100)<Number(data.recurring_deduction))throw invalid("Recurring deductions and pension exceed base salary.");
+ if(data.payroll_enabled){require("./evansFinance").payrollCalc({base_salary:data.monthly_salary,employee_pct:data.ssnit_employee_pct,employer_pct:data.ssnit_employer_pct,recurring_deduction:data.recurring_deduction});}
  let photo;
  if(input.photo===null)photo=null;
  else if(input.photo!==undefined){const m=/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(input.photo);if(!m)throw invalid("Upload a JPEG staff photograph.");
@@ -23,7 +23,7 @@ function parseProfile(input={}){
  return {values,photo};
 }
 async function saveProfile(db,id,profile,actor){
- const newKeys=["monthly_salary","ssnit_employee_pct","ssnit_employer_pct","recurring_deduction","deduction_label","payroll_enabled"];
+ const newKeys=columns.map(k=>fields[k]==="date"?"DATE_FORMAT("+k+",'%Y-%m-%d') "+k:k);
  const [oldRows]=await db.query("SELECT "+newKeys.join(",")+" FROM evans_staff_profiles WHERE user_id=?",[id]);const merged={...(oldRows[0]||{}),...profile};
  const {values,photo}=parseProfile(merged),keys=["user_id",...columns,"updated_by"],data=[id,...values,actor];
  if(photo!==undefined){keys.push("photo");data.push(photo);}

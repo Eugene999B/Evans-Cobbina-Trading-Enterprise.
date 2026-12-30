@@ -43,7 +43,7 @@ const pages=[
  ["stock-planning","Stock readiness",ops,lazy(()=>import("./pages/EvansStockPlanning"))],
  ["backup","Backups",null,lazy(()=>import("./pages/BackupPage")),"backup.download"]
 ];
-const Security=lazy(()=>import("./pages/StaffAccountSecurityPage"));
+const Security=lazy(()=>import("./pages/EvansAccountSecurityPage"));
 const TradeApprovals=lazy(()=>import("./components/OperationalApprovalLauncher"));
 const Dashboard=lazy(()=>import("./pages/DashboardPage"));
 

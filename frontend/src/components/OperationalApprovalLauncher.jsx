@@ -186,7 +186,7 @@ export default function OperationalApprovalLauncher() {
     return [...managerKinds, "sale_void"].includes(request.approval_kind);
   };
   const useSessionReview=reviewTarget?.approval_kind==="product_price_change"&&priceReviewSession;
-  const useAuthenticator=reviewTarget?.approval_kind!=="product_delete"&&(reviewAuthMethod==="authenticator"||["authenticator","passkey"].includes(user?.login_method));
+
 
   // The launcher badge covers every authorized approval, not just the selected section.
   const pendingCount = Number(summary.pending || 0) + Number(summary.failed || 0);
@@ -550,7 +550,7 @@ export default function OperationalApprovalLauncher() {
   async function submitReview(event) {
     event.preventDefault();
     if (!reviewTarget || (!useSessionReview && !reviewPassword)) {
-      setError(useAuthenticator?"Enter your own current Authenticator code.":"Enter your own account password.");
+      setError("Enter your own account password.");
       return;
     }
     if (!reviewNote.trim()) {
@@ -577,7 +577,7 @@ export default function OperationalApprovalLauncher() {
       const response = await axiosClient.post(
         `/audit-unlock-requests/operational/${reviewTarget.id}/${reviewDecision}`,
         {
-          ...(useSessionReview?{}:useAuthenticator?{authenticator_code:reviewPassword}:{password:reviewPassword}),
+          ...(useSessionReview?{}:{password:reviewPassword}),
           review_note: reviewNote.trim(),
         }
       );
@@ -1014,8 +1014,8 @@ export default function OperationalApprovalLauncher() {
               <textarea style={{ width: "100%", marginTop: 5, padding: 10, borderRadius: 11, border: "1px solid #cbd5e1" }} rows="4" value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} required />
             </label>
             {!useSessionReview && <><label style={{ display: "block", fontWeight: 850, marginTop: 12 }}>
-              {useAuthenticator?"Your Authenticator code":"Your account password"}
-              <input style={{ width: "100%", marginTop: 5, padding: 10, borderRadius: 11, border: "1px solid #cbd5e1" }} type={useAuthenticator?"text":"password"} inputMode={useAuthenticator?"numeric":undefined} maxLength={useAuthenticator?6:undefined} value={reviewPassword} onChange={(event) => setReviewPassword(useAuthenticator?event.target.value.replace(/\D/g,"").slice(0,6):event.target.value)} autoComplete={useAuthenticator?"one-time-code":"current-password"} required />
+              {"Your account password"}
+              <input style={{ width: "100%", marginTop: 5, padding: 10, borderRadius: 11, border: "1px solid #cbd5e1" }} type={"password"} inputMode={undefined} maxLength={undefined} value={reviewPassword} onChange={(event) => setReviewPassword(event.target.value)} autoComplete={"current-password"} required />
             </label>
             <p style={{ color: "#64748b", fontSize: 12 }}>
               Your own verification credential is used only for this decision and is never saved in the approval request.

@@ -14,10 +14,10 @@ export default function OwnershipEvidencePanel({branchId,onSaved}){
   catch(e){setError(e.response?.data?.message||"Could not retrieve the receipt.");}finally{setBusy(false);}
  }
  async function save(event){
-  event.preventDefault();if(busy||!selected||evidence.trim().length<3||!/^\d{6}$/.test(code))return;
+  event.preventDefault();if(busy||!selected||evidence.trim().length<3||!code)return;
   setBusy(true);setError("");setMessage("");
   try{
-    const {data}=await axiosClient.patch("/settings/ownership-reconciliation/items/"+selected.id,{owner_code:owner,evidence_reference:evidence.trim(),version:selected.version,authenticator_code:code});
+    const {data}=await axiosClient.patch("/settings/ownership-reconciliation/items/"+selected.id,{owner_code:owner,evidence_reference:evidence.trim(),version:selected.version,current_password:code});
     setRows(current=>current.map(row=>row.id===selected.id?{...row,owner_code:owner,evidence_reference:evidence.trim(),version:data.version}:row));
     setSelected(null);setEvidence("");setMessage(data.message);onSaved?.(selected.owner_code,owner);
   }catch(e){setError(e.response?.data?.message||"Could not save ownership evidence.");}finally{setCode("");setBusy(false);}
@@ -30,8 +30,8 @@ export default function OwnershipEvidencePanel({branchId,onSaved}){
    {selected&&<form className="ccp-settings-form" onSubmit={save}>
      <label>Ownership for {selected.product_name}<select value={owner} onChange={e=>setOwner(e.target.value)} disabled={busy}><option value="unclassified">Unclassified</option><option value="chalin03">CHALIN03</option><option value="partner">Business partner</option></select></label>
      <label>Verified evidence reference<input value={evidence} onChange={e=>setEvidence(e.target.value)} minLength={3} maxLength={255} disabled={busy} required/></label>
-     <label>Authenticator code<input inputMode="numeric" autoComplete="off" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} maxLength={6} disabled={busy} required/></label>
-     <div><button type="submit" disabled={busy||evidence.trim().length<3||code.length!==6}>Verify and save ownership</button><button type="button" disabled={busy} onClick={()=>{setSelected(null);setCode("");}}>Cancel</button></div>
+     <label>Current password<input type="password" autoComplete="current-password" value={code} onChange={e=>setCode(e.target.value)}  disabled={busy} required/></label>
+     <div><button type="submit" disabled={busy||evidence.trim().length<3||!code}>Verify and save ownership</button><button type="button" disabled={busy} onClick={()=>{setSelected(null);setCode("");}}>Cancel</button></div>
    </form>}
  </div>;
 }
