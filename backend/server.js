@@ -18,6 +18,7 @@ const {
 } = require("./middleware/errorHandler");
 const {
   buildSecurityMiddleware,
+  getTrustedFrontendOrigins,
   loginLimiter,
   sensitiveAdminLimiter,
 } = require("./middleware/securityMiddleware");
@@ -135,7 +136,7 @@ const app = express();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 
-const allowedOrigins = (process.env.EVANS_RAILWAY_ONLY === "true" ? [process.env.FRONTEND_URL, process.env.FRONTEND_URL_ALT] : [
+const allowedOrigins = (process.env.EVANS_RAILWAY_ONLY === "true" ? [...getTrustedFrontendOrigins()] : [
   "http://localhost:5173",
   "http://localhost:3000",
   "https://chalin03.com",

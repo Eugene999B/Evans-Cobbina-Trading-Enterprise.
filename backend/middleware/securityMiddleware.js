@@ -20,6 +20,7 @@ const OFFICIAL_FRONTEND_ORIGINS = new Set([
   "https://work.chalin03.com",
   "https://staff.chalin03.com",
 ]);
+const EVANS_FRONTEND_ORIGINS = ["https://evanscobbinatradingenterprise.com","https://www.evanscobbinatradingenterprise.com","https://evans-frontend-production.up.railway.app"];
 const TRUSTED_BROWSER_METHODS = "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS";
 const INTERNAL_APPROVAL_TOKEN_PATTERN = /^[a-f0-9]{64}$/i;
 const INTERNAL_APPROVAL_REQUEST_ID_PATTERN = /^\d+$/;
@@ -73,7 +74,7 @@ function getTrustedFrontendOrigins() {
   const configured = [process.env.FRONTEND_URL, process.env.FRONTEND_URL_ALT]
     .map(normalizeOrigin)
     .filter(Boolean);
-  const origins = new Set(process.env.EVANS_RAILWAY_ONLY === "true" ? configured : [...OFFICIAL_FRONTEND_ORIGINS, ...configured]);
+  const origins = new Set(process.env.EVANS_RAILWAY_ONLY === "true" ? [...configured,...EVANS_FRONTEND_ORIGINS] : [...OFFICIAL_FRONTEND_ORIGINS, ...configured]);
   if (!isProductionEnvironment()) {
     origins.add("http://localhost:5173");
     origins.add("http://localhost:3000");
@@ -176,7 +177,7 @@ function trustedFrontendOriginMiddleware(req, res, next) {
   return res.status(403).json({
     status: "error",
     code: "UNTRUSTED_FRONTEND_ORIGIN",
-    message: "This browser request must come from an approved Chalin 03 website.",
+    message: process.env.EVANS_RAILWAY_ONLY==="true"?"This browser request must come from an approved Evans website.":"This browser request must come from an approved Chalin 03 website.",
   });
 }
 

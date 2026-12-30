@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-export function createGateway({base,key,publicOrigin,root,release=true,upstreamTimeout=90000}) {
+export function createGateway({base,key,publicOrigin,root,release=true,upstreamTimeout=90000,enforcePublicHosts=false}) {
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.ico':'image/x-icon','.woff2':'font/woff2'};
+const PUBLIC_EVANS_HOSTS = new Set([publicOrigin.hostname,"evans-frontend-production.up.railway.app","evanscobbinatradingenterprise.com","www.evanscobbinatradingenterprise.com","api.evanscobbinatradingenterprise.com"]);
+const requestOrigin=req=>{const host=String(req.headers.host||"").toLowerCase().replace(/:443$/,'');return PUBLIC_EVANS_HOSTS.has(host)?"https://"+host:publicOrigin.origin;};
 const HOP = new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade','host','x-chalin-origin-key','x-forwarded-host','x-forwarded-proto','x-forwarded-for','forwarded']);
 function json(res,code,body) {
   if(res.destroyed || res.writableEnded || res.headersSent)return;
@@ -13,7 +15,7 @@ function json(res,code,body) {
 function proxy(req,res,url) {
   const headers=Object.fromEntries(Object.entries(req.headers).filter(([k])=>!HOP.has(k)));
   // The internal origin key is never taken from the incoming request.
-  if(!headers.origin && req.headers['sec-fetch-site']==='same-origin' && ['GET','HEAD'].includes(req.method))headers.origin=publicOrigin.origin;
+  if(!headers.origin && req.headers['sec-fetch-site']==='same-origin' && ['GET','HEAD'].includes(req.method))headers.origin=requestOrigin(req);
   headers.host=base.host;headers['x-chalin-origin-key']=key;headers['x-forwarded-proto']='https';
   let incoming;
   const closed=()=>res.destroyed||res.writableEnded||req.aborted;
@@ -27,7 +29,7 @@ function proxy(req,res,url) {
     }
     const safe=Object.fromEntries(Object.entries(r.headers).filter(([k])=>!HOP.has(k)));
     if(safe.location){
-      try{if(new URL(safe.location,publicOrigin).origin!==publicOrigin.origin){r.resume();return json(res,502,{status:'blocked-external-redirect'});}}
+      try{if(new URL(safe.location,requestOrigin(req)).origin!==requestOrigin(req)){r.resume();return json(res,502,{status:'blocked-external-redirect'});}}
       catch{r.resume();return json(res,502,{status:'invalid-upstream-redirect'});}
     }
     try {
@@ -58,6 +60,7 @@ return http.createServer((req,res)=>{
   let url;try{url=new URL(req.url,publicOrigin);}catch{return json(res,400,{status:'invalid-path'});}
   if(url.origin!==publicOrigin.origin)return json(res,400,{status:'invalid-origin'});
   if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{status:'success',service:'evans-frontend'});
+  if(enforcePublicHosts&&!PUBLIC_EVANS_HOSTS.has(String(req.headers.host||'').toLowerCase().replace(/:443$/,'')))return json(res,421,{message:'This hostname is not an approved Evans address.'});
   if(!release) {
     if(req.method==='GET'&&url.pathname==='/api/health')return proxy(req,res,url);
     if(req.method==='GET'&&url.pathname==='/api/readiness')return proxy(req,res,url);
@@ -65,6 +68,7 @@ return http.createServer((req,res)=>{
     res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(holding);
   }
   if(url.pathname==='/api'||url.pathname.startsWith('/api/'))return proxy(req,res,url);
+  if(String(req.headers.host||'').toLowerCase().replace(/:443$/,'')==='api.evanscobbinatradingenterprise.com')return json(res,404,{message:'Use the /api/ endpoint for the Evans API.'});
   if(!['GET','HEAD'].includes(req.method))return json(res,405,{status:'method-not-allowed'});
   // Serve only the current official artwork. Old URLs are compatibility redirects
   // for already-open tabs, not stored copies of obsolete branding.
@@ -115,5 +119,5 @@ const release = true; // Public trade landing and staff access; backend retains 
 const publicOrigin = new URL(process.env.EVANS_PUBLIC_ORIGIN || 'https://invalid.up.railway.app');
 if (publicOrigin.protocol !== 'https:' || publicOrigin.hostname.includes('chalin03.com')) throw new Error('Evans gateway requires an independent HTTPS origin.');
 const root = path.resolve('dist');
-  createGateway({base,key,publicOrigin,root,release}).listen(port,'::',()=>console.log('Evans Railway gateway listening on '+port+(release?' (released)':' (foundation mode)')));
+  createGateway({base,key,publicOrigin,root,release,enforcePublicHosts:true}).listen(port,'::',()=>console.log('Evans Railway gateway listening on '+port+(release?' (released)':' (foundation mode)')));
 }

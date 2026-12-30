@@ -6,6 +6,10 @@ const marker="evans_finance_release_20261230_v2";
 async function runSecurityReleaseSmoke(port){
  if(process.env.EVANS_RAILWAY_ONLY!=="true"||process.env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||process.env.DB_NAME!=="evans_business")return;
  await new Promise(resolve=>setTimeout(resolve,18000));
+ // Verify the new browser origins through the existing live gateway before DNS cutover.
+ for(const origin of ["https://evanscobbinatradingenterprise.com","https://www.evanscobbinatradingenterprise.com","https://invalid.evanscobbinatradingenterprise.com"]){
+  try{const r=await fetch("https://evans-frontend-production.up.railway.app/api/auth/me",{headers:{origin},signal:AbortSignal.timeout(12000)});const allowed=!origin.includes("invalid.");const ok=allowed?r.status===401&&r.headers.get("access-control-allow-origin")===origin:r.status===403;console.log("EVANS DOMAIN SMOKE "+origin+" HTTP "+r.status+" "+(ok?"PASS":"FAIL"));}catch(e){console.log("EVANS DOMAIN SMOKE "+origin+" "+e.name+" FAIL");}
+ }
  const c=await pool.getConnection();let account,armed=false,passes=0,failures=0;
  const verify=(ok,label)=>{console.log("EVANS SECURITY SMOKE "+label+" "+(ok?"PASS":"FAIL"));if(ok)passes++;else failures++;return ok};
  try{
