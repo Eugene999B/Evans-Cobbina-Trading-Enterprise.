@@ -495,7 +495,7 @@ export default function ReportsPage() {
       <section className="report-shared-period" style={styles.filterPanel}>
         <div className="report-page-heading">
           <h2 style={styles.panelTitle}>Branch performance analysis</h2>
-          {canViewCost && <Link className="report-business-link" to={{pathname:"/reports/business",search:new URLSearchParams({from,to}).toString()}}>Business Reports →</Link>}
+          {canViewCost && <Link className="report-business-link" to="/audit-accounting">Financial control →</Link>}
         </div>
         <p>{currentStoreCode} — {currentStoreName}</p>
         <form onSubmit={e=>{e.preventDefault();applyPeriod();}} className="report-period-fields">

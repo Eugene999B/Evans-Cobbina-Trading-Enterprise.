@@ -284,6 +284,8 @@ export default function StockTransfersPage() {
 
   const [branches, setBranches] = useState([]);
   const [transfers, setTransfers] = useState([]);
+  const [movementSearch,setMovementSearch]=useState("");
+  const displayedTransfers=transfers.filter(t=>[t.transfer_number,t.from_branch_name,t.to_branch_name,t.from_branch_code,t.to_branch_code,t.requested_by_name].join(" ").toLowerCase().includes(movementSearch.trim().toLowerCase()));
 
   const [statusFilter, setStatusFilter] = useState("all");
   const [branchFilter, setBranchFilter] = useState(
@@ -1182,6 +1184,7 @@ export default function StockTransfersPage() {
           <div>
             <p style={styles.eyebrowDark}>Transfer History</p>
             <h2 style={styles.sectionTitle}>Movement register</h2>
+            <div className="evx-inventory-tools"><input type="search" aria-label="Find movement record" placeholder="Reference, branch or staff" value={movementSearch} onChange={e=>setMovementSearch(e.target.value)}/><span className="evx-inventory-count">{displayedTransfers.length} of {transfers.length} movements</span></div>
             <p style={styles.panelText}>
               Track every stock movement between stores and open any transfer
               for action.
@@ -1224,11 +1227,11 @@ export default function StockTransfersPage() {
 
         {loading ? (
           <div style={styles.info}>Loading stock transfers...</div>
-        ) : transfers.length === 0 ? (
+        ) : displayedTransfers.length === 0 ? (
           <div style={styles.info}>No stock transfers found.</div>
         ) : (
           <div style={styles.transferList}>
-            {transfers.map((transfer) => (
+            {displayedTransfers.map((transfer) => (
               <article key={transfer.id} style={styles.transferCard}>
                 <div style={styles.transferCardTop}>
                   <div>

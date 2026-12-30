@@ -304,8 +304,8 @@ function SavedClosingList({ closings, onOpenDate }) {
           </thead>
           <tbody>
             {closings.map((closing) => {
-              const balanced =
-                Math.abs(safeNumber(closing.difference_total)) < 0.01;
+              const hasDifference=closing.difference_total!==null&&closing.difference_total!==undefined&&closing.difference_total!==""&&Number.isFinite(Number(closing.difference_total));
+              const balanced=hasDifference&&Math.abs(Number(closing.difference_total))<0.01;
               return (
                 <tr key={closing.id}>
                   <td>{formatDate(closing.closing_date)}</td>
@@ -317,7 +317,7 @@ function SavedClosingList({ closings, onOpenDate }) {
                           : "dc-mini-status dc-mini-status-warning"
                       }
                     >
-                      {balanced ? "Balanced" : "Variance"}
+                      {!hasDifference?"Unknown":balanced ? "Balanced" : "Variance"}
                     </span>
                   </td>
                   <td className="dc-number">
@@ -327,7 +327,7 @@ function SavedClosingList({ closings, onOpenDate }) {
                     {formatMoney(closing.total_counted)}
                   </td>
                   <td className="dc-number">
-                    {formatMoney(closing.difference_total)}
+                    {hasDifference?formatMoney(closing.difference_total):"Unavailable"}
                   </td>
                   <td>{closing.closed_by_name || "-"}</td>
                   <td>{formatDateTime(closing.closed_at)}</td>
@@ -351,8 +351,8 @@ function SavedClosingList({ closings, onOpenDate }) {
 
       <div className="dc-mobile-list">
         {closings.map((closing) => {
-          const balanced =
-            Math.abs(safeNumber(closing.difference_total)) < 0.01;
+          const hasDifference=closing.difference_total!==null&&closing.difference_total!==undefined&&closing.difference_total!==""&&Number.isFinite(Number(closing.difference_total));
+          const balanced=hasDifference&&Math.abs(Number(closing.difference_total))<0.01;
           return (
             <article className="dc-saved-card" key={closing.id}>
               <div className="dc-saved-card-head">
@@ -367,7 +367,7 @@ function SavedClosingList({ closings, onOpenDate }) {
                       : "dc-mini-status dc-mini-status-warning"
                   }
                 >
-                  {balanced ? "Balanced" : "Variance"}
+                  {!hasDifference?"Unknown":balanced ? "Balanced" : "Variance"}
                 </span>
               </div>
               <div className="dc-mobile-facts">
@@ -378,7 +378,7 @@ function SavedClosingList({ closings, onOpenDate }) {
                   Counted <b>{formatMoney(closing.total_counted)}</b>
                 </span>
                 <span>
-                  Difference <b>{formatMoney(closing.difference_total)}</b>
+                  Difference <b>{hasDifference?formatMoney(closing.difference_total):"Unavailable"}</b>
                 </span>
                 <span>
                   Closed <b>{formatDateTime(closing.closed_at)}</b>
@@ -433,6 +433,9 @@ function ManagementClosingPage() {
   const [closingDate, setClosingDate] = useState(getTodayDate());
   const [summary, setSummary] = useState(null);
   const [closings, setClosings] = useState([]);
+  const [archiveFilter,setArchiveFilter]=useState("all");
+  const [archiveSearch,setArchiveSearch]=useState("");
+  const displayedClosings=closings.filter(c=>{const difference=c.difference_total==null?null:Number(c.difference_total);const balanced=Number.isFinite(difference)&&Math.abs(difference)<0.01;return (archiveFilter==="all"||(archiveFilter==="balanced"?balanced:!balanced))&&[c.closing_date,c.closed_by_name,c.verification_status].join(" ").toLowerCase().includes(archiveSearch.trim().toLowerCase())});
   const [controlSummary, setControlSummary] = useState(null);
   const [existingClosing, setExistingClosing] = useState(null);
   const [submission, setSubmission] = useState(null);
@@ -925,8 +928,8 @@ function ManagementClosingPage() {
     <main className="dc-page">
       <section className="dc-hero">
         <div className="dc-hero-copy">
-          <span className="dc-kicker">Spare Parts · Financial Control</span>
-          <h1>Advanced Daily Closing</h1>
+          <span className="dc-kicker">Finance · Day-end operations</span>
+          <h1>Branch settlement &amp; reconciliation</h1>
           <p>
             Reconcile sales, debt collections, expenses and counted money for
             one store and one business day.
@@ -1827,7 +1830,8 @@ function ManagementClosingPage() {
             </p>
           </div>
         </div>
-        <SavedClosingList closings={closings} onOpenDate={openClosingDate} />
+        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Closing archive status">{[["all","All closings"],["balanced","Balanced"],["variance","Variance / unknown"]].map(([id,label])=><button type="button" key={id} aria-pressed={archiveFilter===id} onClick={()=>setArchiveFilter(id)}>{label}</button>)}</div><input aria-label="Find closing record" placeholder="Date, staff or verification" value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span className="evx-inventory-count">{displayedClosings.length} of {closings.length} saved closings</span></div>
+        {displayedClosings.length===0&&closings.length>0?<p className="evx-dash-empty">No closings match this filter.</p>:<SavedClosingList closings={displayedClosings} onOpenDate={openClosingDate} />}
       </section>
     </main>
   );

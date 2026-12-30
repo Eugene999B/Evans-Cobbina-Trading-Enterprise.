@@ -204,6 +204,8 @@ function PrivateCountWorkspace() {
   const [newTitle, setNewTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [sessionView,setSessionView]=useState("all");
+  const [sessionQuery,setSessionQuery]=useState("");
+  const [sessionStatus,setSessionStatus]=useState("all");
   const [reportTab,setReportTab]=useState("overview");
   const [sharingOpen,setSharingOpen]=useState(false);
   const [sharing,setSharing]=useState(null);
@@ -269,7 +271,7 @@ function PrivateCountWorkspace() {
 
   const ownedSessions=sessions.filter(session=>Boolean(Number(session.is_owner)));
   const sharedSessions=sessions.filter(session=>!Number(session.is_owner));
-  const shownSessions=sessionView==="mine"?ownedSessions:sessionView==="shared"?sharedSessions:sessions;
+  const shownSessions=(sessionView==="mine"?ownedSessions:sessionView==="shared"?sharedSessions:sessions).filter(session=>(sessionStatus==="all"||sessionStatus===session.status)&&[session.id,session.title,session.stock_date,session.created_at].join(" ").toLowerCase().includes(sessionQuery.trim().toLowerCase()));
   const rows = detail?.items || EMPTY;
   const revealed = Boolean(detail && detail.session.status !== "draft");
   const reportRows = detail?.analysis?.lines || detail?.quantity_analysis?.lines || EMPTY;
@@ -463,8 +465,8 @@ function PrivateCountWorkspace() {
   const shareCount=sharing?.shared_with?.length||0;
   return <main className="blind-page">
     <header className="blind-hero">
-      <div><div className="blind-eyebrow">Spare parts · Inventory control</div>
-        <h1>My blind stock count</h1><p>Your private counting workspace. Reconcile physical stock, then choose who can see your results.</p>
+      <div><div className="blind-eyebrow">Inventory · Independent verification</div>
+        <h1>Physical stock verification</h1><p>Your private counting workspace. Reconcile physical stock, then choose who can see your results.</p>
       </div>
       <div className="blind-store"><small>Current store</small><strong>{branchCode || "Store"} · {branchName || "Selected branch"}</strong><span>{user?.full_name||user?.username||"My account"} · Personal workspace</span></div>
     </header>
@@ -489,9 +491,9 @@ function PrivateCountWorkspace() {
           <button type="button" aria-pressed={sessionView==="mine"} onClick={()=>setSessionView("mine")}>My counts <span>{whole(ownedSessions.length)}</span></button>
           <button type="button" aria-pressed={sessionView==="shared"} onClick={()=>{setSessionView("shared");void loadSessions();}}>Shared with me <span>{whole(sharedSessions.length)}</span></button>
         </div>
-        <div className="blind-sessions">
+        <div className="evx-count-search"><input type="search" aria-label="Find stock count session" placeholder="Find count by name or ID" value={sessionQuery} onChange={e=>setSessionQuery(e.target.value)}/><select aria-label="Count session status" value={sessionStatus} onChange={e=>setSessionStatus(e.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="reviewed">Reviewed</option></select></div><div className="blind-sessions">
           {loading && <p className="blind-empty">Loading count sessions…</p>}
-          {!loading && shownSessions.length === 0 && <p className="blind-empty">{sessionView==="mine"?"You have no counts yet. Start a private count when ready.":"No submitted counts have been shared with you."}</p>}
+          {!loading && shownSessions.length === 0 && <p className="blind-empty">{sessionQuery||sessionStatus!=="all"?"No counts match your filters.":sessionView==="mine"?"You have no counts yet. Start a private count when ready.":"No count sessions available."}</p>}
           {shownSessions.map(session => {
             const completion = session.total_items ? session.completed_items/session.total_items*100:0;
             return <button key={session.id} type="button" className={"blind-session " + (Number(activeId) === Number(session.id) ? "active" : "")}

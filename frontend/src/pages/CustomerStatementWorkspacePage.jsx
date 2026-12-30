@@ -1,3 +1,4 @@
+import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useState } from "react";
 
 import axiosClient from "../api/axiosClient";
@@ -291,10 +292,10 @@ export default function CustomerStatementWorkspacePage() {
     <div className="csw-page">
       <section className="csw-hero">
         <div className="csw-hero-copy">
-          <p>Customer Financial Intelligence • {currentStoreCode}</p>
-          <h1>Customer Statement & Account Analysis</h1>
+          <p>Customer accounts · {currentStoreCode}</p>
+          <h1>Statements & account movement</h1>
           <span>
-            Apply one set of filters, view the exact result beautifully, then print or export that same result to PDF, Word or Excel.
+            Review account activity and export the exact selected customer and reporting period.
           </span>
         </div>
         <div className="csw-store-context">
@@ -313,6 +314,7 @@ export default function CustomerStatementWorkspacePage() {
           <span className="csw-filter-badge">Screen = Export</span>
         </div>
 
+        <DateRangeShortcuts from={draftFilters.from} to={draftFilters.to} onChange={range=>setDraftFilters(current=>({...current,...range}))}/>
         <form className="csw-filter-grid" onSubmit={applyFilters}>
           <label>
             <span>From Date</span>

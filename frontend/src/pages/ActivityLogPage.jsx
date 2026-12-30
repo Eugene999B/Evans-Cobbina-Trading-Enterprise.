@@ -1,3 +1,4 @@
+import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -209,7 +210,9 @@ export default function ActivityLogPage() {
       </div>
 
       <div className="section-card">
-        <h2>Filters</h2>
+        <h2>Investigate activity</h2>
+        <DateRangeShortcuts from={filters.from} to={filters.to} onChange={range=>setFilters(current=>({...current,...range,page:1}))}/>
+        <div className="evx-inventory-tools"><span>Quick outcome</span><div className="evx-filter-chips" role="group" aria-label="Audit outcome shortcuts">{[["","Any outcome"],["success","Successful"],["failure","Failed"]].map(([id,label])=><button type="button" key={id} aria-pressed={filters.outcome===id} onClick={()=>updateFilter("outcome",id)}>{label}</button>)}</div><small>Apply filters to refresh the ledger.</small></div>
         <div className="activity-filter-grid">
           <label>
             Search

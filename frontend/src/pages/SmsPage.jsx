@@ -1,3 +1,4 @@
+import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -1368,6 +1369,7 @@ export default function SmsPage() {
         </div>
 
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,130px),1fr))",gap:10,margin:"14px 0"}}>{[["Matching messages",logTotalCount],["Sent / accepted",smsDashboard.acceptedCount],["Provider reported delivered",smsDashboard.deliveredCount],["Pending / unknown",smsDashboard.unknownCount],["Not sent / failed",smsDashboard.failedCount]].map(([label,value])=><div key={label} style={{padding:12,border:"1px solid #8296a577",borderRadius:10}}><small>{label}</small><h3 style={{margin:"5px 0"}}>{value}</h3></div>)}</div>
+        <DateRangeShortcuts automatic from={historyFrom} to={historyTo} onChange={range=>{setHistoryFrom(range.from);setHistoryTo(range.to);setHistoryPage(0)}}/>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:10,margin:"14px 0"}}><label>Search phone, message or reference<input style={{width:"100%",minWidth:0}} value={historySearch} onChange={e=>{setHistorySearch(e.target.value);setHistoryPage(0);}} /></label><label>From<input style={{width:"100%",minWidth:0}} type="date" value={historyFrom} onChange={e=>{setHistoryFrom(e.target.value);setHistoryPage(0);}}/></label><label>To<input style={{width:"100%",minWidth:0}} type="date" value={historyTo} onChange={e=>{setHistoryTo(e.target.value);setHistoryPage(0);}}/></label></div>
         <div style={styles.logToolbar}>
           <div>

@@ -210,6 +210,7 @@ export default function UsersSettingsPage() {
   const [authFeedback,setAuthFeedback]=useState(null);
   const [staffSearch,setStaffSearch]=useState("");
   const [staffFilter,setStaffFilter]=useState("all");
+  const [staffRoleFilter,setStaffRoleFilter]=useState("all");
   const [expandedStaff,setExpandedStaff]=useState(null);
   const [staffStatusBusy,setStaffStatusBusy]=useState(null);
   const [passwordlessMode,setPasswordlessMode]=useState(null);
@@ -228,8 +229,8 @@ export default function UsersSettingsPage() {
   const selectedRoleCard = getRoleCard(userForm.role);
  const visibleUsers=useMemo(()=>users.filter(u=>{
  const query=staffSearch.trim().toLowerCase();
- return (!query||[u.full_name,u.username,u.role,u.phone].some(v=>String(v||"").toLowerCase().includes(query)))&&(staffFilter==="all"||(staffFilter==="active"&&u.is_active&&!u.is_login_locked)||(staffFilter==="security"&&u.is_active&&(u.is_login_locked||u.authenticator_active===false))||(staffFilter==="disabled"&&!u.is_active));
- }),[users,staffSearch,staffFilter]);
+ return (staffRoleFilter==="all"||String(u.role).toLowerCase()===staffRoleFilter)&&(!query||[u.full_name,u.username,u.role,u.phone].some(v=>String(v||"").toLowerCase().includes(query)))&&(staffFilter==="all"||(staffFilter==="active"&&u.is_active&&!u.is_login_locked)||(staffFilter==="security"&&u.is_active&&(u.is_login_locked||u.authenticator_active===false))||(staffFilter==="disabled"&&!u.is_active));
+ }),[users,staffSearch,staffFilter,staffRoleFilter]);
  useEffect(()=>{let mounted=true;axiosClient.get("/auth/passwordless/mode").then(({data})=>{if(mounted)setPasswordlessMode(data?.enforced===true?true:data?.enforced===false?false:null);}).catch(()=>{if(mounted)setPasswordlessMode(null);});return()=>{mounted=false;};},[]);
 
   const userStats = useMemo(() => {
@@ -1636,7 +1637,7 @@ This disables login, revokes all active sessions and assigned access, and preser
         <div className="users-hero-grid">
           <div>
             <p className="users-eyebrow">⚙️ Admin Control Room</p>
-            <h1>Users & Settings</h1>
+            <h1>People, access &amp; branch settings</h1>
             <p>
               Manage staff logins, role permissions, store access and selected-store
               business settings for Evans Cobbina Trading Enterprise.
@@ -2250,7 +2251,7 @@ This disables login, revokes all active sessions and assigned access, and preser
       {activePanel==="users"&&<section className="users-card staff-directory">
  <div className="staff-directory-head"><div><small>PEOPLE & ACCESS</small><h2>Staff directory</h2><p>Review access and manage account security.</p></div><button type="button" className="staff-button secondary" onClick={()=>setActivePanel("create")}>+ Add staff</button></div>
  <div className="staff-toolbar"><label className="staff-search"><span>Search staff</span><input type="search" placeholder="Name, username, role or phone" value={staffSearch} onChange={e=>setStaffSearch(e.target.value)}/></label><div className="staff-filters" aria-label="Filter staff">{[["all","All staff"],["active","Active"],["security","Needs attention"],["disabled","Disabled"]].map(([key,label])=><button key={key} type="button" aria-pressed={staffFilter===key} onClick={()=>setStaffFilter(key)}>{label}</button>)}</div></div>
- <p className="staff-count">{visibleUsers.length} of {users.length} accounts</p>
+ <div className="evx-inventory-tools"><label>Staff role <select aria-label="Filter staff by role" value={staffRoleFilter} onChange={e=>setStaffRoleFilter(e.target.value)}><option value="all">All roles</option>{[...new Set(users.map(u=>String(u.role||"").toLowerCase()).filter(Boolean))].sort().map(role=><option key={role} value={role}>{role}</option>)}</select></label><span className="evx-inventory-count">{visibleUsers.length} of {users.length} accounts</span></div>
  <div className="staff-directory-grid">{visibleUsers.length===0&&<div className="users-empty-state">No matching staff accounts.</div>}
  {visibleUsers.map(user=>{
  const roleInfo=getRoleCard(user.role),protectedAdmin=isOriginalSystemAdministrator(user),ownAccount=Number(user.id)===Number(currentUser?.id);

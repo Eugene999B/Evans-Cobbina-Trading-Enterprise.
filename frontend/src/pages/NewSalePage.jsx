@@ -1163,12 +1163,13 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
         </div>
       </div>
 
+      <nav className="evx-checkout-steps" aria-label="Checkout steps"><button type="button" onClick={()=>document.getElementById("evx-sale-stock")?.scrollIntoView({block:"start"})}><span>1</span><div><b>Stock selection</b><small>{cart.length} item lines selected</small></div></button><button type="button" onClick={()=>document.getElementById("evx-sale-basket")?.scrollIntoView({block:"start"})}><span>2</span><div><b>Basket review</b><small>{cart.length?"Review items and quantities":"Awaiting items"}</small></div></button><button type="button" onClick={()=>document.getElementById("evx-sale-settlement")?.scrollIntoView({block:"start"})}><span>3</span><div><b>Customer &amp; payment</b><small>{paymentType?"Payment method selected":"Choose payment"}</small></div></button></nav>
       <form onSubmit={completeSale}>
         <div style={{ ...styles.mainGrid, ...oneColumn }}>
-          <section style={styles.panelLarge}>
+          <section id="evx-sale-stock" className="evx-checkout-anchor" style={styles.panelLarge}>
             <div style={styles.panelHeader}>
               <div>
-                <p style={styles.eyebrowDark}>Step 1</p>
+                <p style={styles.eyebrowDark}>Stock selection</p>
                 <h2 style={styles.panelTitle}>1. Select stock</h2>
                 <p style={styles.panelSubtitle}>
                   Search by product name, barcode, category or excavator type.
@@ -1282,7 +1283,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
               </div>
             )}
 
-            <div style={styles.cartHeader}>
+            <div id="evx-sale-basket" className="evx-checkout-anchor" style={styles.cartHeader}>
               <div>
                 <h2 style={styles.panelTitle}>2. Review basket</h2>
                 <p style={styles.panelSubtitle}>
@@ -1346,11 +1347,11 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
             )}
           </section>
 
-          <section style={styles.stickySide}>
+          <section id="evx-sale-settlement" className="evx-checkout-anchor" style={styles.stickySide}>
             <div style={styles.panel}>
               <div style={styles.panelHeader}>
                 <div>
-                  <p style={styles.eyebrowDark}>Step 2</p>
+                  <p style={styles.eyebrowDark}>Settlement</p>
                   <h2 style={styles.panelTitle}>3. Customer & settlement</h2>
                   <p style={styles.panelSubtitle}>
                     Credit and mixed-payment sales require customer details.

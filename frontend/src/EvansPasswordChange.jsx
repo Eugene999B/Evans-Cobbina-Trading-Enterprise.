@@ -29,9 +29,10 @@ export default function EvansPasswordChange(){
  <label>{forced?"Temporary password":"Current password"}<input type={show?"text":"password"} autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)} required/></label>
  <label>New password<input type={show?"text":"password"} autoComplete="new-password" value={next} onChange={e=>setNext(e.target.value)} required/></label>
  <label>Confirm new password<input type={show?"text":"password"} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required/></label>
- <div className="ev-password-rules"><strong>Password requirements</strong><ul><li>At least 12 characters</li><li>Uppercase and lowercase letters</li><li>Number and symbol</li><li>Different from your temporary password</li></ul></div>
+ <div className="ev-password-rules"><strong>Password requirements</strong><ul><li>At least 12 characters</li><li>Uppercase and lowercase letters</li><li>Number and symbol</li><li>Different from your {forced?"temporary":"current"} password</li></ul></div>
  <label className="ev-password-show"><input type="checkbox" checked={show} onChange={e=>setShow(e.target.checked)}/> Show passwords</label>
  <button className="ev-amber-btn ev-submit" type="submit" disabled={busy||!current||!valid||next!==confirm||current===next}>{busy?"Saving securely…":"Save new password"}<Arrow/></button>
  </form>
+ {!forced&&<button className="ev-password-signout" type="button" disabled={busy} onClick={()=>navigate("/account-security")}>Back to account security</button>}
  <button className="ev-password-signout" disabled={busy} onClick={async()=>{await auth.logout();navigate("/login",{replace:true})}}>Sign out</button></div></section></main>
 }
