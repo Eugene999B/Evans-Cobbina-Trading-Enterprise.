@@ -23,7 +23,24 @@ async function seedEvansDemo(c,env=process.env){
  const hashes=JSON.parse(raw);for(const [u] of roles)if(!/^\$2[aby]\$12\$[./A-Za-z0-9]{53}$/.test(hashes[u]||""))throw Error("Demo account hash is invalid.");
  await c.beginTransaction();
  try{
- const [[done]]=await c.query("SELECT COUNT(*) n FROM evans_bootstrap_progress WHERE filename=? FOR UPDATE",[MARKER]);if(Number(done.n)){await c.commit();console.log("Evans demo dataset already inserted; no replay.");return;}
+ const [[done]]=await c.query("SELECT COUNT(*) n FROM evans_bootstrap_progress WHERE filename=? FOR UPDATE",[MARKER]);if(Number(done.n)){
+  const refresh="evans_demo_password_handover_v2";
+  if(env.EVANS_DEMO_HANDOVER===refresh){
+   const [[prior]]=await c.query("SELECT COUNT(*) n FROM evans_bootstrap_progress WHERE filename=? FOR UPDATE",[refresh]);
+   if(!Number(prior.n)){
+    for(const [username,name,role] of roles){
+     const [[u]]=await c.query("SELECT id FROM users WHERE username=? AND full_name=? AND role=? AND phone IS NULL AND id<>1 AND is_active=1 FOR UPDATE",[username,"[DEMO] "+name,role]);
+     if(!u)throw Error("Demo account identity changed; refusing password refresh.");
+     const [updated]=await c.query("UPDATE users SET password_hash=?,must_change_password=1,password_changed_at=NULL,failed_login_attempts=0,locked_until=NULL,token_version=token_version+1 WHERE id=? AND username=?",[hashes[username],u.id,username]);
+     if(updated.affectedRows!==1)throw Error("Demo account update did not match.");
+     await c.query("UPDATE auth_sessions SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()),revocation_reason=COALESCE(revocation_reason,'demo_password_handover') WHERE user_id=?",[u.id]);
+    }
+    await insert(c,"evans_bootstrap_progress",{filename:refresh});
+    console.log("Evans demo handover: six test account passwords refreshed; original admin untouched.");
+   }
+  }
+  await c.commit();console.log("Evans demo dataset already inserted; no replay.");return;
+ }
  const [branches]=await c.query("SELECT id,code,name FROM branches WHERE is_active=1 ORDER BY (code='TAKYIKROM') DESC,id FOR UPDATE");
  if(branches.length!==2||branches[0].code!=="TAKYIKROM"||branches[1].code!=="BESEASE")throw Error("Demo seed expected the two Evans branches.");
  const [[owner]]=await c.query("SELECT id FROM users WHERE id=1 AND username='admin' AND role='admin'");if(!owner)throw Error("Original admin missing.");

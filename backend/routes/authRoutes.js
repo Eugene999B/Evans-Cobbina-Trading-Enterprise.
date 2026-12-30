@@ -260,6 +260,15 @@ async function buildUserSelectByWhere(whereSql, params) {
 
 async function findUsersForLogin(rawIdentifier) {
   const identity = normalizeLoginIdentity(rawIdentifier);
+  if(process.env.EVANS_RAILWAY_ONLY==="true"){
+    const match=String(rawIdentifier||"").trim().match(/^EVS-(\d{6,10})$/i);
+    if(match){
+      const id=Number(match[1]);
+      if(!Number.isSafeInteger(id)||id<1||id>2147483647||String(id).padStart(6,"0")!==match[1])return {identity,users:[]};
+      const users=await buildUserSelectByWhere("WHERE id = ?",[id]);
+      return {identity,users};
+    }
+  }
 
   if (!identity.identifier) {
     return { identity, users: [] };
@@ -791,7 +800,7 @@ router.post("/login", async (req, res) => {
       return res.status(400).json({
         status: "error",
         code: "LOGIN_FIELDS_REQUIRED",
-        message: "Username or phone number and password are required.",
+        message: "Username, staff ID or registered phone number and password are required.",
       });
     }
 
