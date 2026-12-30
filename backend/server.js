@@ -336,6 +336,7 @@ if (process.env.STAFF_PASSWORDLESS_PILOT === "true") {
   app.use("/api/auth/passwordless/google", loginLimiter, staffGoogleLinkRoutes);
 }
 app.use("/api/auth/passkeys", passkeyRoutes);
+if (process.env.EVANS_RAILWAY_ONLY === "true") app.use("/api/record-search", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/evansRecordSearchRoutes"));
 app.use("/api/products", requireAuth, sparePartsBoundary, productPriceApprovalRoutes);
 app.use("/api/products", requireAuth, sparePartsBoundary, require("./middleware/productDeletionGuardMiddleware").productDeletionGuardMiddleware, productRoutes);
 app.use("/api/sales", requireAuth, sparePartsBoundary, require("./middleware/operationalApprovalExecutionMiddleware").operationalApprovalExecutionMiddleware, saleRoutes);

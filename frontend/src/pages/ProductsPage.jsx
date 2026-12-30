@@ -1,3 +1,4 @@
+import {useRecordOpen,useSelectedRecord} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import {inventoryView} from "../workspace/dashboardData";
 import {workspaceStyles} from "../workspace/visualSystem";
@@ -229,6 +230,9 @@ const emptyForm = {
 };
 
 export default function ProductsPage() {
+  const selectedSearchRecord=useSelectedRecord();
+  useRecordOpen("product",()=>{setSearch("");setStockFilter("all");setSortOrder("default");});
+  useRecordOpen("stockmovement",r=>{if(r.target)openStockLedger({id:r.target,name:r.title});});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const role = String(user?.role || "").toLowerCase();
   // Acquisition prices are already readable by verified managers on the API.
@@ -1022,7 +1026,7 @@ export default function ProductsPage() {
     };
   }, [products]);
 
-  const filteredProducts = useMemo(() => inventoryView(products,search,stockFilter,sortOrder),[products,search,stockFilter,sortOrder]);
+  const filteredProducts = useMemo(() => selectedSearchRecord?.kind==="product"?products.filter(p=>String(p.id)===selectedSearchRecord.id):inventoryView(products,search,stockFilter,sortOrder),[products,search,stockFilter,sortOrder,selectedSearchRecord]);
 
   return (
     <div className="boss-mobile-fix ev2-catalog" style={styles.page}>

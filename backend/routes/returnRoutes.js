@@ -460,6 +460,7 @@ router.get(
 
       const params = [branchId];
       let whereClause = "WHERE r.branch_id = ?";
+      if (/^[1-9]\d{0,14}$/.test(String(req.query.record_id||""))) { whereClause += " AND r.id = ?"; params.push(Number(req.query.record_id)); }
 
       if (search) {
         whereClause += ` AND (

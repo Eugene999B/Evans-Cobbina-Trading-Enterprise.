@@ -1692,6 +1692,7 @@ router.get("/", requireAuth, async (req, res) => {
     `;
 
     params.push(branchId);
+    if (/^[1-9]\d{0,14}$/.test(String(req.query.customer_id||""))) { sql += " AND s.customer_id = ?"; params.push(Number(req.query.customer_id)); }
 
     if (cleanSearch) {
       sql += `

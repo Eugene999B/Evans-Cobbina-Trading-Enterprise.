@@ -87,6 +87,7 @@ router.get("/", requireRole("admin", "manager"), async (req, res) => {
     const params = [branchId];
 
     if (!includeVoided) where.push("e.is_voided = 0");
+    if (/^[1-9]\d{0,14}$/.test(String(req.query.record_id||""))) { where.push("e.id = ?"); params.push(Number(req.query.record_id)); }
     if (search) {
       const value = `%${search}%`;
       where.push(`(

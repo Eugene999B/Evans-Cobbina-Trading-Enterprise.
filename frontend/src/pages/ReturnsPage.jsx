@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,6 +18,7 @@ const EMPTY_FORM = {
 };
 
 export default function ReturnsPage() {
+  useRecordOpen("return",r=>{setReturnSearch(r.title);setFrom("");setTo("");setReturnKind("all");loadReturns({record_id:r.id,search:"",from:"",to:""}).catch(()=>{});});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const role = String(user?.role || "").toLowerCase();
   const requestOnly = !["admin","manager"].includes(role);

@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useState } from "react";
@@ -21,6 +22,7 @@ const emptyExpenseForm = {
 };
 
 export default function ExpensesPage() {
+  useRecordOpen("expense",r=>{setSearch(r.title);setFrom("");setTo("");setClosingFilter("all");loadExpenses({record_id:r.id,include_voided:"true",search:"",from:"",to:""});});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const role = String(user?.role || "").toLowerCase();
   const requestOnly = ["staff", "cashier"].includes(role);

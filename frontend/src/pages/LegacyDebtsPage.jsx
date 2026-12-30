@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import evansLogo from "../assets/evans-working-logo.png?inline";
 import { useEffect, useRef, useState } from "react";
@@ -297,6 +298,8 @@ function normalizeLegacyDebtDetail(responseData, customerKey) {
 }
 
 export default function DebtsPage() {
+  useRecordOpen("debt",r=>openAccount(r.target?"customer-"+r.target:"legacy-"+r.id));
+  useRecordOpen("debtpayment",r=>{if(/^(customer|legacy)-\d+$/.test(r.target||""))openAccount(r.target);});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const storeCode = branchCode || user?.branch_code || "STORE";
   const storeName = branchName || user?.branch_name || "Selected Store";

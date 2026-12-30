@@ -264,6 +264,7 @@ async function loadUserScope(req, columns) {
 function buildAuditFilters(req, columns, scope) {
   const where = [...scope.where];
   const params = [...scope.params];
+  if (positiveInt(req.query.record_id)) { where.push("al.id = ?"); params.push(positiveInt(req.query.record_id)); }
 
   addFilter({ where, params }, "DATE(al.created_at) >= ?", req.query.from);
   addFilter({ where, params }, "DATE(al.created_at) <= ?", req.query.to);

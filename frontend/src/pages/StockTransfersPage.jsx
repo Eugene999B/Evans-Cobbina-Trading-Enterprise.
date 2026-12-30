@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
@@ -263,6 +264,7 @@ const statusColors = {
 };
 
 export default function StockTransfersPage() {
+  useRecordOpen("transfer",r=>loadTransferDetails(r.id));
   const {
     user,
     branchId,

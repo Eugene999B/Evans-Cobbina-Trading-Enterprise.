@@ -1092,6 +1092,7 @@ router.get(
           : "sl.archived_at IS NULL";
 
     const filters=[archiveCondition],params=[branchId];
+    if (/^[1-9]\d{0,14}$/.test(String(req.query.record_id||""))) { filters.push("sl.id = ?");params.push(Number(req.query.record_id)); }
     const status=String(req.query.status||"all"),type=String(req.query.type||"all"),q=String(req.query.q||"").trim().slice(0,120);
     if(status!=="all"){filters.push("sl.status = ?");params.push(status);}
     if(type!=="all"){filters.push("sl.sms_type = ?");params.push(type);}

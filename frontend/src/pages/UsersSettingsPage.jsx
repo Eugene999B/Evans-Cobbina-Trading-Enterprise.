@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "../styles/staffManagement.css";
@@ -175,6 +176,7 @@ function StaffActionDialog({title,subtitle,onClose,busy,children}){
  <div className="staff-dialog-body">{children}</div></dialog>,document.body);
 }
 export default function UsersSettingsPage() {
+  useRecordOpen("staff",r=>{setActivePanel("users");setStaffSearch(r.fields.find(f=>f.label==="Username")?.value||r.title);setStaffFilter("all");setStaffRoleFilter("all");setExpandedStaff(Number(r.id));});
   const { user: currentUser } = useAuth();
 
   const [users, setUsers] = useState([]);

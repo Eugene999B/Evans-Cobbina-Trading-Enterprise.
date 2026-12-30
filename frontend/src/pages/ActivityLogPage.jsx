@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useState } from "react";
@@ -49,6 +50,7 @@ function downloadBlob(response, fallbackName) {
 }
 
 export default function ActivityLogPage() {
+  useRecordOpen("activity",r=>{const next={...emptyFilters,record_id:r.id};setFilters(next);loadAuditTrail(next);});
   const { hasPermission } = useAuth();
   const [filters, setFilters] = useState(emptyFilters);
   const [logs, setLogs] = useState([]);

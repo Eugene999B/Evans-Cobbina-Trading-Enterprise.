@@ -234,6 +234,7 @@ router.get(
 
       const params = [branchId];
       let whereClause = "WHERE p.branch_id = ?";
+      if (/^[1-9]\d{0,14}$/.test(String(req.query.supplier_id||""))) { whereClause += " AND p.supplier_id = ?"; params.push(Number(req.query.supplier_id)); }
 
       if (search) {
         whereClause += ` AND (

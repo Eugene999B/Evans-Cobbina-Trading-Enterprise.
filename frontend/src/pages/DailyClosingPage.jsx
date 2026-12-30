@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -407,6 +408,7 @@ export default function DailyClosingPage() {
 }
 
 function ManagementClosingPage() {
+  useRecordOpen("closing",r=>{if(/^\d{4}-\d{2}-\d{2}$/.test(r.target||""))openClosingDate(r.target);});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
 
   const canReviewClosing = ["admin", "manager"].includes(String(user?.role || "").toLowerCase());

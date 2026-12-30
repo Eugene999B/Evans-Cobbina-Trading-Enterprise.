@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools} from "../workspace/ModuleTools";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
@@ -179,6 +180,7 @@ function CountActions({ changesCount, busy, canEdit, onSave, onFinish }) {
 }
 
 export default function SparePartsBlindCountPage() {
+  useRecordOpen("count",r=>chooseCount(r.id));
   const { user,branchId }=useAuth();
   return <PrivateCountWorkspace key={String(user?.id)+":"+String(branchId)}/>;
 }

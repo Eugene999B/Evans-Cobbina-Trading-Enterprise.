@@ -1,3 +1,4 @@
+import {useRecordOpen,useSelectedRecord} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
@@ -8,6 +9,9 @@ import { useAuth } from "../context/AuthContext";
 import useSaleDiscountPermission from "../hooks/useSaleDiscountPermission";
 
 export default function SalesHistoryPage() {
+  const selectedSearchRecord=useSelectedRecord();
+  useRecordOpen("sale",r=>viewReceipt(r.id));
+  useRecordOpen("customer",r=>{setSearch(r.title);setProductSearch("");setFrom("");setTo("");loadSales({customer_id:r.id,search:"",product_search:"",from:"",to:""});});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const role = String(user?.role || "").toLowerCase();
   const isAdmin = role === "admin";
@@ -206,6 +210,7 @@ export default function SalesHistoryPage() {
       product_search: productSearch,
       from,
       to,
+      ...(selectedSearchRecord?.kind==="customer"?{customer_id:selectedSearchRecord.id}:{}),
     };
 
     try {

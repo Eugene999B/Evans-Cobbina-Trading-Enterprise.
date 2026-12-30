@@ -10,7 +10,7 @@ assert.deepEqual([...ids].sort(),Object.keys(catalog).sort());
 assert.deepEqual(groups.flatMap(([,ids])=>ids).sort(),Object.keys(catalog).sort());
 for(const id of ids){const p=pageInfo(id);assert.ok(p.label&&p.icon&&p.group&&p.description);for(const related of p.related)assert.ok(catalog[related]);}
 const staffPages=['workspace','products','sales-history'].map(pageInfo);
-assert.deepEqual(matchPages(staffPages,'stock catalogue').map(p=>p.id),['products']);
+assert.deepEqual(matchPages(staffPages,'manage product records').map(p=>p.id),['products']);
 assert.deepEqual(matchPages(staffPages,'backup'),[]);
 assert.deepEqual(rememberPage(['products','backup','workspace'],'products',['workspace','products']),['products','workspace']);
 assert.equal(numeric(null),null);assert.equal(numeric(''),null);assert.equal(numeric('0'),0);assert.equal(money(null),'Unavailable');

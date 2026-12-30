@@ -1,3 +1,4 @@
+import {useRecordOpen,useSelectedRecord} from "../workspace/RecordSearch";
 import {ModuleTools,MetricStrip} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
@@ -238,6 +239,8 @@ const SMS_TEMPLATES = [
 ];
 
 export default function SmsPage() {
+  const selectedSearchRecord=useSelectedRecord();
+  useRecordOpen("sms",()=>{setLogView("active");setHistorySearch("");setHistoryFrom("");setHistoryTo("");setLogStatusFilter("all");setLogTypeFilter("all");setHistoryPage(0);});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const [smsView,setSmsView]=useState("campaigns");
   const canManageCampaigns=["admin","manager"].includes(String(user?.role||"").toLowerCase());
@@ -557,7 +560,7 @@ export default function SmsPage() {
     setError("");
   }
 
-  function historyParams(){return {view:logView,status:logStatusFilter,type:logTypeFilter,q:historySearch,from:historyFrom,to:historyTo};}
+  function historyParams(){return {view:logView,status:logStatusFilter,type:logTypeFilter,q:historySearch,from:historyFrom,to:historyTo,...(selectedSearchRecord?.kind==="sms"?{record_id:selectedSearchRecord.id}:{})};}
 
   async function loadSmsPageData(options = {}) {
     const silent = Boolean(options.silent);
@@ -607,7 +610,7 @@ export default function SmsPage() {
 
     return () => {window.clearInterval(automaticRefresh);historyRequest.current++;};
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branchId, logView, historyPage, logStatusFilter, logTypeFilter, historySearch, historyFrom, historyTo]);
+  }, [branchId, logView, historyPage, logStatusFilter, logTypeFilter, historySearch, historyFrom, historyTo, selectedSearchRecord?.id]);
 
   function toggleCustomer(customerId) {
     const cleanId = Number(customerId);

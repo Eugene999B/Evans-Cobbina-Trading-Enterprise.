@@ -1,3 +1,4 @@
+import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useState } from "react";
@@ -23,6 +24,9 @@ const emptyPurchaseForm = {
 };
 
 export default function PurchasesPage() {
+  useRecordOpen("purchase",r=>viewPurchase(r.id));
+  useRecordOpen("supplierpayment",r=>{if(r.target)viewPurchase(r.target);});
+  useRecordOpen("supplier",r=>{setSearch(r.title);setFrom("");setTo("");loadPurchases({supplier_id:r.id,search:"",from:"",to:""}).catch(()=>{});});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const role = String(user?.role || "").toLowerCase();
   const requestOnly = !["admin", "manager"].includes(role);
