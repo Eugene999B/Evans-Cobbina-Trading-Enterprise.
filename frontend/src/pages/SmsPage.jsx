@@ -1,3 +1,4 @@
+import {ModuleTools,MetricStrip} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -879,35 +880,7 @@ export default function SmsPage() {
       {canManageCampaigns&&<div className="sms-campaign-workspace" hidden={smsView!=="campaigns"}><TeamSmsCentre key={String(branchId)} contextKey={branchId} canManage={canManageCampaigns} onOpenFullHistory={()=>{setSmsView("history");setHistoryPage(0);loadSmsPageData({silent:true});}}/></div>}
       <div className="sms-legacy-tools" hidden={canManageCampaigns&&smsView!=="tools"}>
       <DebtReminderSettingsPanel key={"debt-reminders-"+String(branchId)} userRole={user?.role} currentStoreCode={currentBranchCode} currentStoreName={currentBranchName}/>
-      <section className="sms-centre-v2__hero" style={styles.hero}>
-        <div style={styles.signalOne} />
-        <div style={styles.signalTwo} />
-
-        <div style={styles.heroContent}>
-          <div>
-            <p style={styles.eyebrow}>SMS Operations Console • {currentBranchCode}</p>
-
-            <h1 style={styles.heroTitle}>Customer communications</h1>
-
-            <p style={styles.heroSubtitle}>
-              Send customer notices, debt reminders, receipt messages, stock
-              alerts and daily summaries for{" "}
-              <strong>{currentBranchName}</strong>
-              {currentBranchLocation ? ` - ${currentBranchLocation}` : ""}.
-              This page uses a communications-control design for management.
-            </p>
-          </div>
-
-          <div style={styles.signalCard}>
-            <span>📡</span>
-            <div>
-              <strong>{smsStatus?.provider_label || "SMS Provider"}</strong>
-              <small>{smsStatus?.live_sending ? "LIVE SMS" : "Mock / Safe Mode"}</small>
-            </div>
-          </div>
-        </div>
-      </section>
-
+      <ModuleTools context={currentBranchName+" · "+(smsStatus?.provider_label||"SMS provider")} icon="message"><span className="ev2-status-small">{smsStatus?.live_sending?"Live sending":"Safe / mock mode"}</span></ModuleTools>
       {notice && (
         <div className="success-box" style={{ whiteSpace: "pre-wrap" }}>
           {notice}

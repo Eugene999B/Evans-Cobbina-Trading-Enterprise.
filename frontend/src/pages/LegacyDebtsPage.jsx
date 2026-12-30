@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import evansLogo from "../assets/evans-working-logo.png?inline";
 import { useEffect, useRef, useState } from "react";
 
@@ -812,41 +813,7 @@ export default function DebtsPage() {
 
   return (
     <main className="debt-desk">
-      <section className="debt-desk__hero">
-        <div className="debt-desk__hero-copy">
-          <span className="debt-desk__eyebrow">
-            Spare Parts · {storeCode}
-          </span>
-          <h1>Customer Debt Desk</h1>
-          <p>
-            Find a customer, understand the balance, and record a full or partial
-            payment without hunting through receipt numbers.
-          </p>
-          <div className="debt-desk__trust-line">
-            <span>✓ Existing debts preserved</span>
-            <span>✓ Payments append to history</span>
-            <span>✓ Current customer names shown</span>
-          </div>
-        </div>
-        <div className="debt-desk__hero-actions">
-          <button
-            type="button"
-            className="debt-desk__resolve-duplicates"
-            onClick={openCustomerIdentityTools}
-          >
-            Resolve duplicate customers
-          </button>
-          <button
-            type="button"
-            className="debt-desk__refresh"
-            onClick={() => loadAccounts()}
-            disabled={loading}
-          >
-            {loading ? "Refreshing…" : "Refresh"}
-          </button>
-        </div>
-      </section>
-
+      <ModuleTools context={storeName||storeCode} icon="wallet"><ToolButton icon="users" onClick={openCustomerIdentityTools}>Resolve duplicates</ToolButton><ToolButton icon="refresh" onClick={()=>loadAccounts()} disabled={loading}>{loading?"Refreshing…":"Refresh accounts"}</ToolButton></ModuleTools>
       <StaffPlanningPeriods user={user} branchKey={branchId}/>
       <section className="debt-desk__metrics" aria-label="Debt summary">
         <Metric

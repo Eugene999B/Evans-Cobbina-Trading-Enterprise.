@@ -1,3 +1,4 @@
+import {ModuleTools} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useState } from "react";
 
@@ -290,20 +291,7 @@ export default function CustomerStatementWorkspacePage() {
 
   return (
     <div className="csw-page">
-      <section className="csw-hero">
-        <div className="csw-hero-copy">
-          <p>Customer accounts · {currentStoreCode}</p>
-          <h1>Statements & account movement</h1>
-          <span>
-            Review account activity and export the exact selected customer and reporting period.
-          </span>
-        </div>
-        <div className="csw-store-context">
-          <small>Selected Store</small>
-          <strong>{currentStoreCode} — {currentStoreName}</strong>
-          <span>{currentStoreLocation || "Store location not set"}</span>
-        </div>
-      </section>
+      <ModuleTools context={currentStoreName} icon="file"><span className="ev2-status-small">Exports match the applied filters</span></ModuleTools>
 
       <section className="csw-filter-card">
         <div className="csw-filter-heading">

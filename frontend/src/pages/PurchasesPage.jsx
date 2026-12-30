@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -494,42 +495,10 @@ export default function PurchasesPage() {
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1>Purchases</h1>
-          <p>
-            {requestOnly ? "Submit purchases and view records for " : "Receive stock and manage supplier payments for "}
-            <strong>
-              {currentStoreCode} — {currentStoreName}
-            </strong>
-          </p>
-        </div>
-
-        <button type="button" onClick={loadPageData}>
-          Refresh
-        </button>
-      </div>
-
-      <div
-        style={{
-          marginBottom: "18px",
-          padding: "14px",
-          borderRadius: "14px",
-          background: "#eff6ff",
-          border: "1px solid #bfdbfe",
-          color: "#1e3a8a",
-          fontWeight: "800",
-        }}
-      >
-        Current selected store: {currentStoreCode} — {currentStoreName}
-        {currentStoreLocation ? ` - ${currentStoreLocation}` : ""}
-        <br />
-        <small>
-          {requestOnly
+      <ModuleTools context={<> {requestOnly ? "Purchase request" : "Goods receiving"} · {currentStoreName} </>}><ToolButton icon="refresh" onClick={loadPageData}>Refresh stock & suppliers</ToolButton></ModuleTools>
+      <div className="ev2-policy"><small>{requestOnly
             ? "Stock, supplier balances and payments change only after approval. Track your request in the Approval Centre."
-            : "Saving a purchase updates stock and supplier balances immediately."}
-        </small>
-      </div>
+            : "Saving a purchase updates stock and supplier balances immediately."}</small></div>
 
       {message && <div className="success-box">{message}</div>}
       {error && <div className="error-box">{error}</div>}

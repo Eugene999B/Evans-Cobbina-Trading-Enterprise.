@@ -1,3 +1,4 @@
+import {ThemeToggle} from "./workspace/Theme";
 import {useState} from "react";
 import {useAuth} from "./context/AuthContext";
 import {useNavigate} from "react-router";
@@ -22,7 +23,7 @@ export default function EvansPasswordChange(){
   }catch(e){setError(e.response?.data?.message||"Unable to change your password. Please try again.");}
   finally{setBusy(false);}
  }
- return <main className="ev-password-page"><section className="ev-password-card"><div className="ev-password-brand"><img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise"/><span><Lock/> ACCOUNT SECURITY</span></div><div className="ev-password-content"><p className="ev-kicker"><span/>{forced?"First-time access":"Account security"}</p><h1>{forced?"Set your new password.":"Change your password."}</h1><p>{forced?"Your temporary password is only for initial access. Create a private password before entering Evans Trade & Stock.":"Enter your current password and choose a new one."}</p>
+ return <main className="ev-password-page"><div className="ev-password-theme"><ThemeToggle label/></div><section className="ev-password-card"><div className="ev-password-brand"><img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise"/><span><Lock/> ACCOUNT SECURITY</span></div><div className="ev-password-content"><p className="ev-kicker"><span/>{forced?"First-time access":"Account security"}</p><h1>{forced?"Set your new password.":"Change your password."}</h1><p>{forced?"Your temporary password is only for initial access. Create a private password before entering Evans Trade & Stock.":"Enter your current password and choose a new one."}</p>
  <div className="ev-password-account"><strong>{auth.user?.username||"Staff account"}</strong><span>{auth.branchName}</span></div>
  {error&&<p className="ev-error" role="alert">{error}</p>}{changed&&<p role="status">Password changed. Please sign in again.</p>}
  <form onSubmit={submit}>

@@ -1633,15 +1633,10 @@ This disables login, revokes all active sessions and assigned access, and preser
         }
       `}</style>
 
-      <section className="users-hero">
+      <section className="users-hero ev2-team-tools">
         <div className="users-hero-grid">
           <div>
-            <p className="users-eyebrow">⚙️ Admin Control Room</p>
-            <h1>People, access &amp; branch settings</h1>
-            <p>
-              Manage staff logins, role permissions, store access and selected-store
-              business settings for Evans Cobbina Trading Enterprise.
-            </p>
+            <strong>Branch administration</strong>
           </div>
 
           <div className="users-hero-actions">
@@ -1657,7 +1652,7 @@ This disables login, revokes all active sessions and assigned access, and preser
               className="users-primary-action"
               onClick={loadPageData}
             >
-              Refresh Control Room
+              Refresh staff records
             </button>
           </div>
         </div>

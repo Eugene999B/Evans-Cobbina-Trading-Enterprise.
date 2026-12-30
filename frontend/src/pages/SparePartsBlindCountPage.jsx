@@ -1,3 +1,4 @@
+import {ModuleTools} from "../workspace/ModuleTools";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import axiosClient from "../api/axiosClient";
@@ -464,12 +465,7 @@ function PrivateCountWorkspace() {
   const eligible=(sharing?.eligible_users||[]).filter(person=>!shareSearch.trim()||[person.name,person.role].some(value=>String(value||"").toLowerCase().includes(shareSearch.trim().toLowerCase())));
   const shareCount=sharing?.shared_with?.length||0;
   return <main className="blind-page">
-    <header className="blind-hero">
-      <div><div className="blind-eyebrow">Inventory · Independent verification</div>
-        <h1>Physical stock verification</h1><p>Your private counting workspace. Reconcile physical stock, then choose who can see your results.</p>
-      </div>
-      <div className="blind-store"><small>Current store</small><strong>{branchCode || "Store"} · {branchName || "Selected branch"}</strong><span>{user?.full_name||user?.username||"My account"} · Personal workspace</span></div>
-    </header>
+    <ModuleTools context={branchName||branchCode||"Selected branch"} icon="check"><span className="ev2-status-small">Private counts until submitted or shared</span></ModuleTools>
     {error && <div className="blind-alert error" role="alert">{error}</div>}
     {notice && <div className="blind-alert success" role="status">{notice}</div>}
     <section className={"blind-workspace"+(detail?" has-detail":"")}>

@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -708,90 +709,19 @@ export default function StockTransfersPage() {
   return (
     <div className="boss-mobile-fix" style={styles.page}>
       <MobilePageFix />
-      <section className="evx-module-hero" style={styles.hero}>
-        <div style={styles.routeLine} />
-
-        <div style={styles.heroTop}>
-          <div>
-            <p style={styles.eyebrow}>Logistics Yard • Two-Store Stock Movement</p>
-
-            <h1 style={styles.heroTitle}>Inter-branch stock movements</h1>
-
-            <p style={styles.heroSubtitle}>
-              Move stock professionally between stores. The system records the
-              full journey from request to approval, dispatch and receiving for
-              audit review.
-            </p>
-          </div>
-
-          <span style={styles.workingStoreBadge}>
-            🏬 Working Store: {currentStoreText}
-          </span>
-        </div>
-
-        <div style={styles.heroMetrics}>
-          <HeroMetric label="Requested :" value={transferDashboard.requested} />
-          <HeroMetric label="Approved : " value={transferDashboard.approved} />
-          <HeroMetric label="Dispatched :" value={transferDashboard.dispatched} />
-          <HeroMetric label="Received : " value={transferDashboard.received} />
-        </div>
-      </section>
-
-      <div style={styles.storeNotice}>
-        <span style={styles.noticeIcon}>🚚</span>
-        <div>
-          <strong>{currentStoreText}</strong>
-          {currentStoreLocation ? <p>{currentStoreLocation}</p> : null}
-          <p>
-            Transfer requests, approval, dispatch, receiving, PDFs and history
-            are controlled here. Dispatch reduces source stock. Receive increases
-            destination stock.
-          </p>
-        </div>
-      </div>
-
+      <ModuleTools context={currentStoreText} icon="swap"><ToolButton icon="plus" primary onClick={()=>document.getElementById("ev2-transfer-builder")?.scrollIntoView({block:"start"})}>Prepare movement</ToolButton><ToolButton icon="history" onClick={()=>document.getElementById("ev2-transfer-register")?.scrollIntoView({block:"start"})}>Movement register</ToolButton></ModuleTools>
+      <MetricStrip label="Movement status (loaded records)" items={[
+        {label:"Requested",value:transferDashboard.requested,icon:"box"},
+        {label:"Approved",value:transferDashboard.approved,icon:"check"},
+        {label:"In transit",value:transferDashboard.dispatched,icon:"truck",tone:"warning"},
+        {label:"Received",value:transferDashboard.received,tone:"primary"}
+      ]}/>
       {notice && <div style={styles.notice}>{notice}</div>}
       {error && <div style={styles.error}>{error}</div>}
 
-      <section style={styles.commandStrip}>
-        <CommandCard
-          icon="📦"
-          title="Cart Items"
-          value={items.length}
-          note={`${formatNumber(transferCartTotalQuantity)} total quantity`}
-        />
-        <CommandCard
-          icon="🛣️"
-          title="Total Qty in List"
-          value={formatNumber(transferDashboard.totalRequestedQuantity)}
-          note="Requested quantity in loaded transfers"
-        />
-        <CommandCard
-          icon="⚠️"
-          title="Cancelled / Rejected"
-          value={transferDashboard.cancelledRejected}
-          note="Transfers that need review"
-        />
-        <CommandCard
-          icon="🏬"
-          title="Stores"
-          value={branches.length}
-          note="Available transfer locations"
-        />
-      </section>
-
-      <section style={styles.flowPanel}>
-        <p style={styles.eyebrowDark}>Transfer Journey</p>
-        <div style={styles.flowSteps}>
-          <FlowStep number="1" title="Request" note="Create transfer request" />
-          <FlowStep number="2" title="Approve" note="Manager approves movement" />
-          <FlowStep number="3" title="Dispatch" note="Source stock reduces" />
-          <FlowStep number="4" title="Receive" note="Destination stock increases" />
-        </div>
-      </section>
-
+      <div className="ev2-movement-notice"><b>Request → Approve → Dispatch → Receive</b><span>Dispatch reduces source stock. Receiving increases destination stock.</span></div>
       <section style={styles.mainGrid}>
-        <form style={styles.transferBuilder} onSubmit={createTransfer}>
+        <form id="ev2-transfer-builder" style={styles.transferBuilder} onSubmit={createTransfer}>
           <div style={styles.panelHeader}>
             <div>
               <p style={styles.eyebrowDark}>Transfer Builder</p>
@@ -1183,7 +1113,7 @@ export default function StockTransfersPage() {
         <div style={styles.historyHeader}>
           <div>
             <p style={styles.eyebrowDark}>Transfer History</p>
-            <h2 style={styles.sectionTitle}>Movement register</h2>
+            <h2 id="ev2-transfer-register" style={styles.sectionTitle}>Movement register</h2>
             <div className="evx-inventory-tools"><input type="search" aria-label="Find movement record" placeholder="Reference, branch or staff" value={movementSearch} onChange={e=>setMovementSearch(e.target.value)}/><span className="evx-inventory-count">{displayedTransfers.length} of {transfers.length} movements</span></div>
             <p style={styles.panelText}>
               Track every stock movement between stores and open any transfer

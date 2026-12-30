@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import { useEffect, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -148,58 +149,9 @@ export default function LowStockPage() {
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1>Stock replenishment queue</h1>
-          <p>
-            See products that are low or out of stock for{" "}
-            <strong>
-              {currentStoreCode} — {currentStoreName}
-            </strong>
-          </p>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            gap: "10px",
-            flexWrap: "wrap",
-          }}
-        >
-          <button type="button" onClick={loadLowStockProducts}>
-            Refresh
-          </button>
-
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={sendAllLowStockSms}
-            disabled={sendingAllSms || products.length === 0}
-          >
-            {sendingAllSms ? "Sending SMS..." : "Send All SMS Alerts"}
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{
-          marginBottom: "18px",
-          padding: "14px",
-          borderRadius: "14px",
-          background: "#eff6ff",
-          border: "1px solid #bfdbfe",
-          color: "#1e3a8a",
-          fontWeight: "800",
-        }}
-      >
-        Current selected store: {currentStoreCode} — {currentStoreName}
-        {currentStoreLocation ? ` - ${currentStoreLocation}` : ""}
-        <br />
-        <small>
-          Low-stock products, out-of-stock products, suggested restock quantities and
-          SMS alerts are filtered to this selected store only.
-        </small>
-      </div>
+      <ModuleTools context={<> Replenishment · {currentStoreName} </>}><ToolButton icon="refresh" onClick={loadLowStockProducts}>Refresh queue</ToolButton><ToolButton icon="message" onClick={sendAllLowStockSms} disabled={sendingAllSms || products.length===0}>{sendingAllSms ? "Sending…" : "Send SMS alerts"}</ToolButton></ModuleTools>
+      <div className="ev2-policy"><small>Low-stock products, out-of-stock products, suggested restock quantities and
+          SMS alerts are filtered to this selected store only.</small></div>
 
       {message && <div className="success-box">{message}</div>}
       {error && <div className="error-box">{error}</div>}

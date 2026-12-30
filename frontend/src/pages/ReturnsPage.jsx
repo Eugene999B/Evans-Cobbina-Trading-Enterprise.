@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -341,34 +342,10 @@ export default function ReturnsPage() {
 
   return (
     <div className="returns-security-page">
-      <div className="page-header">
-        <div>
-          <h1>Returns</h1>
-          <p>
-            Record returned goods for <strong>{currentStoreCode} — {currentStoreName}</strong>.
-          </p>
-        </div>
-        <button type="button" onClick={loadPageData}>Refresh</button>
-      </div>
-
-      <div style={{
-        marginBottom: 18,
-        padding: 14,
-        borderRadius: 14,
-        background: "#eff6ff",
-        border: "1px solid #bfdbfe",
-        color: "#1e3a8a",
-        fontWeight: 800,
-      }}>
-        Current selected store: {currentStoreCode} — {currentStoreName}
-        {currentStoreLocation ? ` - ${currentStoreLocation}` : ""}
-        <br />
-        <small>
-          {requestOnly ? "Stock and money change only after a manager or administrator approves your return." :
+      <ModuleTools context={<> Returns desk · {currentStoreName} </>}><ToolButton icon="refresh" onClick={loadPageData}>Refresh returns</ToolButton></ModuleTools>
+      <div className="ev2-policy"><small>{requestOnly ? "Stock and money change only after a manager or administrator approves your return." :
             "Your returns are recorded immediately."}
-          {role === "manager" && " Returns involving money back notify the Boss, administrators and auditor."}
-        </small>
-      </div>
+          {role === "manager" && " Returns involving money back notify the Boss, administrators and auditor."}</small></div>
 
       {message && <div className="success-box">{message}</div>}
       {error && <div className="error-box">{error}</div>}

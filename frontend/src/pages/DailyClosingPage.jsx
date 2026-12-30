@@ -926,14 +926,10 @@ function ManagementClosingPage() {
 
   return (
     <main className="dc-page">
-      <section className="dc-hero">
+      <section className="dc-hero ev2-closing-tools">
         <div className="dc-hero-copy">
-          <span className="dc-kicker">Finance · Day-end operations</span>
-          <h1>Branch settlement &amp; reconciliation</h1>
-          <p>
-            Reconcile sales, debt collections, expenses and counted money for
-            one store and one business day.
-          </p>
+
+
           <div className="dc-store-line">
             <span aria-hidden="true">🏪</span>
             <div>

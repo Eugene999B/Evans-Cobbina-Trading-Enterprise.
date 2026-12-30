@@ -1,3 +1,4 @@
+import {ModuleTools} from "../workspace/ModuleTools";
 import { useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -301,7 +302,7 @@ export default function BackupPage() {
 
   return (
     <div>
-      <div className="page-header"><div><h1>Backup & Restore</h1><p>Validated, protected full-system disaster recovery.</p></div></div>
+      <ModuleTools context="System-wide recovery · Protected actions" icon="shield"/>
       {message ? <div className="success-box">{message}</div> : null}
       {error ? <div className="error-box">{error}</div> : null}
 

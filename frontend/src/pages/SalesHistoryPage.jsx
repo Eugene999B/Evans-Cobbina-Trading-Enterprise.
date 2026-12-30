@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
@@ -729,104 +730,17 @@ export default function SalesHistoryPage() {
           }
         }
       `}</style>
-      <div className="evx-module-hero" style={{ ...styles.hero, ...compactHero }}>
-        <div style={styles.heroGlowOne} />
-        <div style={styles.heroGlowTwo} />
-
-        <div style={styles.heroContent}>
-          <div style={styles.heroTop}>
-            <div>
-              <p style={styles.eyebrow}>Receipt Control Center • {currentStoreCode}</p>
-
-              <h1 style={{ ...styles.heroTitle, ...compactHeroTitle }}>
-                Sales History
-              </h1>
-
-              <p style={styles.heroSubtitle}>
-                {isAuditor
-                  ? "Read-only access to past sales, sale corrections, void history and downloadable receipts for "
-                  : "View past sales, reprint receipts, download PDF receipts and void wrong sales for "}
-                <strong>{currentStoreName}</strong>
-                {currentStoreLocation ? ` - ${currentStoreLocation}` : ""}.
-                Every record shown here belongs to the selected store.
-              </p>
-            </div>
-
-            <button type="button" style={styles.heroButton} onClick={() => loadSales()}>
-              {loading ? "Refreshing..." : "Refresh Sales"}
-            </button>
-          </div>
-
-          <div style={{ ...styles.heroMetrics, ...oneColumn }}>
-            <HeroMetric label="Valid Sales : " value={summary.activeCount} />
-            <HeroMetric label="Net after refunds : " value={formatCompactMoney(summary.totalSales)} />
-            <HeroMetric label="Paid : " value={formatCompactMoney(summary.totalPaid)} />
-            <HeroMetric label="Balance : " value={formatCompactMoney(summary.totalBalance)} />
-          </div>
-        </div>
-      </div>
-
-      <StaffPlanningPeriods user={user} branchKey={branchId}/>
-      <div style={{ ...styles.storeNotice, ...compactStoreNotice }}>
-        <span style={styles.noticeIcon}>🏬</span>
-        <div>
-          <strong>
-            {currentStoreCode} — {currentStoreName}
-          </strong>
-          <p>
-            {isAuditor
-              ? "Auditor workspace: inspect and download store receipts, and record authorised sales from New Sale. Voiding remains administrator-controlled and all records remain branch-scoped."
-              : "Sales history, receipt preview, PDF download and void actions are filtered to this selected store only."}
-          </p>
-        </div>
-      </div>
-
+      <ModuleTools context={isAuditor?"Read-only receipt review":currentStoreName} icon="receipt">
+        <ToolButton icon="refresh" onClick={()=>loadSales()} disabled={loading}>{loading?"Refreshing…":"Refresh register"}</ToolButton>
+      </ModuleTools>
+      <MetricStrip label="Loaded transaction figures" items={[
+         {label:"Valid receipts",value:summary.activeCount,icon:"receipt"},
+         {label:"Net sales (after refunds)",value:formatCompactMoney(summary.totalSales),tone:"primary"},
+         {label:"Paid",value:formatCompactMoney(summary.totalPaid)},
+         {label:"Outstanding",value:formatCompactMoney(summary.totalBalance),tone:"warning",detail:summary.voidedCount+" voided receipts"}
+      ]}/>
       {message && <div className="success-box">{message}</div>}
       {error && <div className="error-box">{error}</div>}
-
-      <div style={{ ...styles.summaryGrid, ...oneColumn }}>
-        <SummaryCard
-          icon="🧾"
-          title="Valid Receipts"
-          value={summary.activeCount}
-          note="Completed sales counted as income"
-          tone="blue"
-        />
-
-        <SummaryCard
-          icon="💰"
-          title="Net Sales After Refunds"
-          value={`GHS ${formatMoney(summary.totalSales)}`}
-          note="Voided sales excluded"
-          tone="gold"
-        />
-
-        <SummaryCard
-          icon="✅"
-          title="Money Paid"
-          value={`GHS ${formatMoney(summary.totalPaid)}`}
-          note="Cash and other payments received"
-          tone="green"
-        />
-
-        {summary.productFilterActive && (
-          <SummaryCard
-            icon="🔎"
-            title="Product Found"
-            value={`${summary.productQuantity} unit(s)`}
-            note={summary.productValue==null?"Retained value not fully evidenced":`Retained value: GHS ${formatMoney(summary.productValue)}`}
-            tone="blue"
-          />
-        )}
-
-        <SummaryCard
-          icon="⚠️"
-          title="Outstanding"
-          value={`GHS ${formatMoney(summary.totalBalance)}`}
-          note={`${summary.voidedCount} voided receipt(s) in list`}
-          tone="red"
-        />
-      </div>
 
       <section style={{ ...styles.panel, ...compactPanel }}>
         <div style={styles.panelHeader}>

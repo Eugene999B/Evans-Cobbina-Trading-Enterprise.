@@ -1,3 +1,4 @@
+import {themedStyleMap} from "./themeColors.js";
 // Surface recipes are intentionally limited to presentation attributes. No
 // permission checks, data contracts, form state or workflow logic is changed.
 const variants={
@@ -36,5 +37,5 @@ export function workspaceStyles(raw,variant){
  merge('productValueStrip',{background:'#f1f5fa',color:'#284967',borderRadius:'7px'});
  merge('totalPanel',{background:'#092552',color:'#fff',borderRadius:'10px',boxShadow:'none'});
  merge('tableWrap',{border:'1px solid #dbe4ee',borderRadius:'8px'});
- return styles;
+ return themedStyleMap(styles);
 }

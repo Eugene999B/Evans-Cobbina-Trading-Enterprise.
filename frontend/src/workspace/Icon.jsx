@@ -1,4 +1,6 @@
 const paths={
+ sun:'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+ moon:'M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4z',
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  cart:'M3 4h3l3 12h10l2-9H7M10 21h.01M18 21h.01',
  receipt:'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6M9 13h6',
@@ -27,6 +29,7 @@ const paths={
  close:'M5 5l14 14M19 5L5 19',
  logout:'M11 4H4v16h7M13 8l4 4-4 4M8 12h13',
  refresh:'M20 7A9 9 0 0 0 4 10M20 3v5h-5M4 17a9 9 0 0 0 16-3M4 21v-5h5',
+ download:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5',
  settings:'M4 7h16M4 17h16M9 4v6M15 14v6',
  plus:'M12 4v16M4 12h16',
  clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6l4 2'

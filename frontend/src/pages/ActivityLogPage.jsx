@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -144,33 +145,27 @@ export default function ActivityLogPage() {
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1>Audit Trail</h1>
-          <p>Search structured user, security and operational activity.</p>
-        </div>
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          <button type="button" onClick={() => loadAuditTrail()} disabled={loading}>
+      <ModuleTools context="Activity evidence · Search and export" icon="shield">
+          <ToolButton icon="refresh" onClick={() => loadAuditTrail()} disabled={loading}>
             {loading ? "Refreshing..." : "Refresh"}
-          </button>
+          </ToolButton>
           {[
-            ["xlsx", "📊 Excel"],
-            ["pdf", "📄 PDF"],
-            ["doc", "📝 Word"],
+            ["xlsx", "Excel"],
+            ["pdf", "PDF"],
+            ["doc", "Word"],
             ["csv", "CSV"],
           ].map(([format, text]) => (
-            <button
+            <ToolButton
               key={format}
               type="button"
-              className="secondary-button"
+              icon="download"
               onClick={() => exportActivity(format)}
               disabled={!canExport || Boolean(exporting)}
             >
               {exporting === format ? "Preparing..." : text}
-            </button>
+            </ToolButton>
           ))}
-        </div>
-      </div>
+      </ModuleTools>
 
       {error && <div className="error-box">{error}</div>}
 

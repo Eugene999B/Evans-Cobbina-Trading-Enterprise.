@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -1050,44 +1051,18 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
   const compactReceiptActions = isMobile ? styles.receiptActionsMobile : {};
 
   return (
-    <div style={pageStyle}>
-      <div className="evx-module-hero" style={{ ...styles.hero, ...compactHero }}>
-        <div style={styles.heroGlowOne} />
-        <div style={styles.heroGlowTwo} />
-
-        <div style={styles.heroContent}>
-          <div style={styles.heroTop}>
-            <div>
-              <p style={styles.eyebrow}>Cashier Sales Center • {currentStoreCode}</p>
-              <h1 style={{ ...styles.heroTitle, ...compactHeroTitle }}>
-                New Sale
-              </h1>
-              <p style={styles.heroSubtitle}>
-                Record cash, MoMo, bank, mixed and credit sales for{" "}
-                <strong>{currentStoreName}</strong>
-                {currentStoreLocation ? ` - ${currentStoreLocation}` : ""}.
-                Stock will reduce immediately after a successful receipt.
-              </p>
-            </div>
-
-            <div style={{ ...styles.heroActions, ...compactHeroActions }}>
-              <button type="button" style={styles.heroButton} onClick={loadProducts}>
-                Refresh Products
-              </button>
-
-              <button type="button" style={styles.heroDangerButton} onClick={clearSale}>
-                Clear Sale
-              </button>
-            </div>
-          </div>
-
-          <div style={{ ...styles.heroMetrics, ...oneColumn }}>
-            <HeroMetric label="Cart Items : " value={cart.length} />
-            <HeroMetric label="Subtotal : " value={formatCompactMoney(subtotal)} />
-            <HeroMetric label="Amount Due : " value={formatCompactMoney(estimatedAmountDue)} />
-            <HeroMetric label="Expected Balance : " value={formatCompactMoney(expectedBalance)} />
-          </div>
-        </div>
+    <div className="ev2-counter" style={pageStyle}>
+      <div className="ev2-counter-top">
+        <ModuleTools context={currentStoreName} icon="cart">
+          <ToolButton icon="refresh" onClick={loadProducts}>Refresh stock</ToolButton>
+          <ToolButton icon="close" danger onClick={clearSale}>Clear basket</ToolButton>
+        </ModuleTools>
+        <MetricStrip label="Current basket totals" items={[
+          {label:"Items",value:cart.length,icon:"box"},
+          {label:"Subtotal",value:formatCompactMoney(subtotal)},
+          {label:"Amount due",value:formatCompactMoney(estimatedAmountDue),tone:"primary"},
+          {label:"Balance",value:formatCompactMoney(expectedBalance),tone:expectedBalance>0?"warning":""}
+        ]}/>
       </div>
 
       {message && <div className="success-box">{message}</div>}
@@ -1116,61 +1091,15 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
         />
       )}
 
-      <div style={styles.storeNotice}>
-        <span style={styles.noticeIcon}>🏬</span>
-        <div>
-          <strong>
-            {currentStoreCode} — {currentStoreName}
-          </strong>
-          <p>
-            This sale will reduce stock, create receipt records and create debts
-            only inside this selected store.
-          </p>
-        </div>
-      </div>
-
-      <div style={{ ...styles.commandGrid, ...oneColumn }}>
-        <div style={styles.commandCard}>
-          <span>📦</span>
-          <div>
-            <strong>{products.length}</strong>
-            <small>available product records</small>
-          </div>
-        </div>
-
-        <div style={styles.commandCard}>
-          <span>🚨</span>
-          <div>
-            <strong>{lowStockProducts.length}</strong>
-            <small>low-stock item(s)</small>
-          </div>
-        </div>
-
-        <div style={styles.commandCard}>
-          <span>⛔</span>
-          <div>
-            <strong>{outOfStockProducts.length}</strong>
-            <small>out-of-stock item(s)</small>
-          </div>
-        </div>
-
-        <div style={styles.commandCard}>
-          <span>✅</span>
-          <div>
-            <strong>{saleProgress}%</strong>
-            <small>sale readiness</small>
-          </div>
-        </div>
-      </div>
-
+      <div className="ev2-counter-hint"><span>{products.length} product records · {lowStockProducts.length} low stock · {outOfStockProducts.length} unavailable</span><span>Stock changes when a sale is successfully posted.</span></div>
       <nav className="evx-checkout-steps" aria-label="Checkout steps"><button type="button" onClick={()=>document.getElementById("evx-sale-stock")?.scrollIntoView({block:"start"})}><span>1</span><div><b>Stock selection</b><small>{cart.length} item lines selected</small></div></button><button type="button" onClick={()=>document.getElementById("evx-sale-basket")?.scrollIntoView({block:"start"})}><span>2</span><div><b>Basket review</b><small>{cart.length?"Review items and quantities":"Awaiting items"}</small></div></button><button type="button" onClick={()=>document.getElementById("evx-sale-settlement")?.scrollIntoView({block:"start"})}><span>3</span><div><b>Customer &amp; payment</b><small>{paymentType?"Payment method selected":"Choose payment"}</small></div></button></nav>
       <form onSubmit={completeSale}>
         <div style={{ ...styles.mainGrid, ...oneColumn }}>
           <section id="evx-sale-stock" className="evx-checkout-anchor" style={styles.panelLarge}>
             <div style={styles.panelHeader}>
               <div>
-                <p style={styles.eyebrowDark}>Stock selection</p>
-                <h2 style={styles.panelTitle}>1. Select stock</h2>
+
+                <h2 style={styles.panelTitle}>Find an item</h2>
                 <p style={styles.panelSubtitle}>
                   Search by product name, barcode, category or excavator type.
                 </p>
@@ -1179,7 +1108,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
               <span style={styles.goldBadge}>{currentStoreCode}</span>
             </div>
 
-            <div style={{ ...styles.searchGrid, ...compactSearchGrid }}>
+            <div className="ev2-counter-search" style={{ ...styles.searchGrid, ...compactSearchGrid }}>
               <div>
                 <label>Search Product</label>
                 <input
@@ -1189,7 +1118,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
                     setProductSearch(event.target.value);
                     setSelectedProductId("");
                   }}
-                  placeholder="Example: filter, CAT 320, barcode..."
+                  placeholder="Search part name or barcode…"
                 />
               </div>
 
@@ -1285,7 +1214,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
             <div id="evx-sale-basket" className="evx-checkout-anchor" style={styles.cartHeader}>
               <div>
-                <h2 style={styles.panelTitle}>2. Review basket</h2>
+                <h2 style={styles.panelTitle}>Basket</h2>
                 <p style={styles.panelSubtitle}>
                   Review quantities before completing the sale.
                 </p>
@@ -1351,8 +1280,8 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
             <div style={styles.panel}>
               <div style={styles.panelHeader}>
                 <div>
-                  <p style={styles.eyebrowDark}>Settlement</p>
-                  <h2 style={styles.panelTitle}>3. Customer & settlement</h2>
+
+                  <h2 style={styles.panelTitle}>Checkout</h2>
                   <p style={styles.panelSubtitle}>
                     Credit and mixed-payment sales require customer details.
                   </p>
@@ -1615,7 +1544,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
       {receipt && (
         <section style={styles.receiptPanel}>
-          <div style={styles.receiptPreview}>
+          <div className="receipt-paper" style={styles.receiptPreview}>
             <div style={styles.receiptCenter}>
               <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(receipt)}</h2>
               <p>{getReceiptBusinessAddress(receipt)}</p>

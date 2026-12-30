@@ -2,6 +2,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import evansThemePostcss from "./evansThemePostcss.js";
 
 function restoreCompleteFinanceCustomerProfile() {
   return {
@@ -72,6 +73,7 @@ if (isCloudflarePagesBuild()) {
 const chalin03BuildId = resolveBuildId();
 
 export default defineConfig({
+  css: { postcss: { plugins: [evansThemePostcss()] } },
   plugins: [
     restoreCompleteFinanceCustomerProfile(),
     react(),

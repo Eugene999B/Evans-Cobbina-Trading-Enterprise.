@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import {inventoryView} from "../workspace/dashboardData";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
@@ -288,6 +289,7 @@ export default function ProductsPage() {
   const [catalogView,setCatalogView]=useState("cards");
 
   const [isEditing, setIsEditing] = useState(false);
+  const [showEditor,setShowEditor]=useState(false);
   const [editingProductId, setEditingProductId] = useState(null);
   const [priceRequestProduct, setPriceRequestProduct] = useState(null);
   const [priceChangeReason, setPriceChangeReason] = useState("");
@@ -588,6 +590,7 @@ export default function ProductsPage() {
   }
 
   function startEdit(product) {
+    setShowEditor(true);
     setMessage("");
     setError("");
 
@@ -607,10 +610,7 @@ export default function ProductsPage() {
       image_url: product.image_url || "",
     });
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+    requestAnimationFrame(()=>document.getElementById("ev2-product-editor")?.scrollIntoView({block:"start"}));
   }
 
   function cancelEdit() {
@@ -1025,132 +1025,26 @@ export default function ProductsPage() {
   const filteredProducts = useMemo(() => inventoryView(products,search,stockFilter,sortOrder),[products,search,stockFilter,sortOrder]);
 
   return (
-    <div className="boss-mobile-fix" style={styles.page}>
+    <div className="boss-mobile-fix ev2-catalog" style={styles.page}>
       <MobilePageFix />
-      <div className="evx-module-hero" style={styles.hero}>
-        <div style={styles.heroGlowOne} />
-        <div style={styles.heroGlowTwo} />
-
-        <div style={styles.heroContent}>
-          <div style={styles.heroTop}>
-            <div>
-              <p style={styles.eyebrow}>Catalogue operations</p>
-              <h1 style={styles.heroTitle}>Stock records & pricing</h1>
-              <p style={styles.heroSubtitle}>
-                Manage spare parts, prices, stock quantities, low-stock alerts,
-                stock adjustments and movement ledger records for{" "}
-                <strong>
-                  {currentStoreCode} — {currentStoreName}
-                </strong>
-                {currentStoreLocation ? ` - ${currentStoreLocation}` : ""}.
-              </p>
-            </div>
-
-            <div style={styles.heroActions}>
-              <button
-                type="button"
-                onClick={refreshPageData}
-                disabled={productsLoading || recentAdjustmentsLoading}
-                style={styles.heroButton}
-              >
-                {productsLoading ? "Refreshing..." : "Refresh Stock"}
-              </button>
-
-              {canAddOrEdit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    cancelEdit();
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  style={styles.heroButtonGold}
-                >
-                  + New Product
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div style={styles.heroMetrics}>
-            <HeroMetric
-              label="Products : "
-              value={formatNumber(productSummary.totalProducts)}
-            />
-            <HeroMetric
-              label="Stock Health : "
-              value={`${productSummary.stockHealth}%`}
-            />
-            <HeroMetric
-              label="Stock Value : "
-              value={formatCompactMoney(productSummary.stockSellingValue)}
-            />
-            <HeroMetric
-              label="Low Stock : "
-              value={formatNumber(productSummary.lowStockCount)}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div style={styles.storeNotice}>
-        <span>🏬</span>
-        <div>
-          <strong>
-            Current selected store: {currentStoreCode} — {currentStoreName}
-          </strong>
-          <p>
-            Product list, stock adjustments, stock movement ledger, low-stock
-            warnings and barcode checks are filtered to this selected store only.
-          </p>
-        </div>
-      </div>
-
+      <ModuleTools context={currentStoreName} icon="box">
+        <ToolButton icon="refresh" onClick={refreshPageData} disabled={productsLoading||recentAdjustmentsLoading}>{productsLoading?"Refreshing…":"Refresh"}</ToolButton>
+        {canAddOrEdit&&<ToolButton icon="plus" primary onClick={()=>{cancelEdit();setShowEditor(true);requestAnimationFrame(()=>document.getElementById("ev2-product-editor")?.scrollIntoView({block:"start"}));}}>Add product</ToolButton>}
+        <ToolButton icon="chart" onClick={()=>document.getElementById("ev2-inventory-profile")?.scrollIntoView({block:"start"})}>Stock profile</ToolButton>
+      </ModuleTools>
       {message && <div className="success-box">{message}</div>}
       {error && <div className="error-box">{error}</div>}
 
-      <div style={styles.summaryGrid}>
-        <SummaryCard
-          title="Total Products"
-          value={formatNumber(productSummary.totalProducts)}
-          note={`${productSummary.categoryCount} categor${
-            productSummary.categoryCount === 1 ? "y" : "ies"
-          } recorded`}
-          icon="📦"
-          tone="navy"
-        />
-        <SummaryCard
-          title="Stock Quantity"
-          value={formatNumber(productSummary.totalQuantity)}
-          note="Total pieces currently recorded"
-          icon="🏗️"
-          tone="blue"
-        />
-        <SummaryCard
-          title="Selling Stock Value"
-          value={formatMoney(productSummary.stockSellingValue)}
-          note="Estimated selling value"
-          icon="💰"
-          tone="green"
-        />
-        {canViewCost && (<SummaryCard
-          title="Expected Margin"
-          value={formatMoney(productSummary.expectedMargin)}
-          note="Selling value minus cost value"
-          icon="📈"
-          tone="gold"
-        />)}
-        <SummaryCard
-          title="Low Stock"
-          value={formatNumber(productSummary.lowStockCount)}
-          note={`${productSummary.outOfStockCount} out of stock`}
-          icon="🚨"
-          tone={productSummary.lowStockCount > 0 ? "danger" : "green"}
-        />
-      </div>
-
-      <div style={styles.controlGrid}>
-        {canAddOrEdit ? (
-          <form style={styles.formPanel} onSubmit={handleSubmit}>
+      <MetricStrip label="Inventory position" items={[
+        {label:"Products",value:formatNumber(productSummary.totalProducts),icon:"box",detail:productSummary.categoryCount+" categories"},
+        {label:"Units in stock",value:formatNumber(productSummary.totalQuantity)},
+        {label:"Selling value",value:formatCompactMoney(productSummary.stockSellingValue),tone:"primary"},
+        canViewCost&&{label:"Expected margin",value:formatCompactMoney(productSummary.expectedMargin)},
+        {label:"Needs restock",value:formatNumber(productSummary.lowStockCount),tone:"warning",detail:productSummary.outOfStockCount+" out of stock"}
+      ]}/>
+      <div className={"ev2-catalog-control"+(showEditor&&canAddOrEdit?" editor-open":"")} style={styles.controlGrid}>
+        {canAddOrEdit&&showEditor ? (
+          <form id="ev2-product-editor" style={styles.formPanel} onSubmit={handleSubmit}>
             <div style={styles.panelHeader}>
               <div>
                 <p style={styles.eyebrowDark}>Stock Master Record</p>
@@ -1162,7 +1056,7 @@ export default function ProductsPage() {
                 </p>
               </div>
 
-              {isEditing && <span style={styles.editBadge}>Editing</span>}
+              <ToolButton icon="close" onClick={()=>setShowEditor(false)}>Close editor</ToolButton>{isEditing && <span style={styles.editBadge}>Editing</span>}
             </div>
 
             {isEditing && (
@@ -1321,18 +1215,9 @@ export default function ProductsPage() {
               )}
             </div>
           </form>
-        ) : (
-          <div style={styles.formPanel}>
-            <p style={styles.eyebrowDark}>View Only</p>
-            <h2 style={styles.panelTitle}>Products</h2>
-            <p style={styles.panelSubtitle}>
-              You can view products, but only an admin or manager can add, edit
-              or adjust products.
-            </p>
-          </div>
-        )}
+        ) : null}
 
-        <div style={styles.insightPanel}>
+        <div id="ev2-inventory-profile" className="ev2-inventory-profile" style={styles.insightPanel}>
           <div style={styles.panelHeader}>
             <div>
               <p style={styles.eyebrowDark}>Inventory Intelligence</p>
@@ -1395,11 +1280,11 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <section style={styles.productPanel}>
+      <section className="ev2-catalog-products" style={styles.productPanel}>
         <div style={styles.productPanelTop}>
           <div>
-            <p style={styles.eyebrowDark}>Product List</p>
-            <h2 style={styles.panelTitle}>Products - {currentStoreCode}</h2>
+
+            <h2 style={styles.panelTitle}>Find products</h2>
             <p style={styles.panelSubtitle}>
               Search, edit, adjust stock, open stock ledger and review low-stock
               products quickly.
@@ -1797,8 +1682,8 @@ export default function ProductsPage() {
                     }}
                   >
                     <option value="increase">Increase Stock</option>
-                    
-                    
+
+
                   </select>
                 </label>
 

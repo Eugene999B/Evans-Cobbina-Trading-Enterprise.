@@ -1,3 +1,4 @@
+import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -238,41 +239,10 @@ export default function ExpensesPage() {
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1>Expenses</h1>
-          <p>
-            Record business costs such as fuel, transport, rent, repairs and
-            salary for{" "}
-            <strong>
-              {currentStoreCode} — {currentStoreName}
-            </strong>
-          </p>
-        </div>
-
-        {!requestOnly && <button onClick={() => loadExpenses()}>Refresh</button>}
-      </div>
-
-      <div
-        style={{
-          marginBottom: "18px",
-          padding: "14px",
-          borderRadius: "14px",
-          background: "#eff6ff",
-          border: "1px solid #bfdbfe",
-          color: "#1e3a8a",
-          fontWeight: "800",
-        }}
-      >
-        Current selected store: {currentStoreCode} — {currentStoreName}
-        {currentStoreLocation ? ` - ${currentStoreLocation}` : ""}
-        <br />
-        <small>
-          {requestOnly
+      <ModuleTools context={<> {requestOnly ? "Expense request" : "Expense register"} · {currentStoreName} </>}>{!requestOnly && <ToolButton icon="refresh" onClick={() => loadExpenses()}>Refresh expenses</ToolButton>}</ModuleTools>
+      <div className="ev2-policy"><small>{requestOnly
             ? "A manager or administrator must approve your expense before it affects the accounts or Daily Closing."
-            : "Expenses are recorded immediately for this store. Voiding an expense requires a different authorised approver."}
-        </small>
-      </div>
+            : "Expenses are recorded immediately for this store. Voiding an expense requires a different authorised approver."}</small></div>
 
       {message && <div className="success-box">{message}</div>}
       {error && <div className="error-box">{error}</div>}

@@ -1,3 +1,4 @@
+import {ModuleTools} from "../workspace/ModuleTools";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -457,17 +458,7 @@ export default function UserPermissionManagerPage() {
 
   return (
     <div className="upm-page">
-      <header className="upm-hero">
-        <div>
-          <p>Staff access governance</p>
-          <h1>Roles, permissions & page access</h1>
-          <span>
-            Choose a staff account to review which trading pages they can open and which are restricted. Every change remains Authenticator-protected and audited.
-          </span>
-        </div>
-        <div className="upm-hero-badge">🔐 Protected changes</div>
-      </header>
-
+      <ModuleTools context="Trading permissions" icon="shield"><span className="ev2-status-small">Authenticator-protected changes · audited</span></ModuleTools>
       {error ? <Notice type="error">{error}</Notice> : null}
       {message ? <Notice type="success">{message}</Notice> : null}
 
