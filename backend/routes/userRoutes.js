@@ -188,10 +188,10 @@ async function ensureUserRoleSupportsAuditor(connection = pool) {
   // If we insert "auditor" before expanding the enum, MySQL throws:
   // Data truncated for column 'role'.
   if (roleType.startsWith("enum(")) {
-    if (!roleType.includes("'auditor'") || !roleType.includes("'staff'")) {
+    if (!roleType.includes("'auditor'") || !roleType.includes("'staff'") || (process.env.EVANS_RAILWAY_ONLY==="true"&&!roleType.includes("'accountant'"))) {
       await connection.query(`
         ALTER TABLE users
-        MODIFY role ENUM('admin', 'manager', 'staff', 'cashier', 'auditor') NOT NULL DEFAULT 'cashier'
+        MODIFY role ENUM('admin', 'manager', 'staff', 'cashier', 'auditor', 'accountant') NOT NULL DEFAULT 'cashier'
       `);
     }
 
@@ -733,7 +733,7 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
       can_access_all_branches,
     } = req.body;
 
-    const allowedRoles = ["admin", "manager", "cashier", "auditor", "staff"];
+    const allowedRoles = ["admin", "manager", "cashier", "auditor", "staff", "accountant"];
 
     const cleanFullName = cleanText(full_name);
     const cleanUsername = cleanText(username);
@@ -764,7 +764,7 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
     if (!allowedRoles.includes(cleanRole)) {
       return res.status(400).json({
         status: "error",
-        message: "Choose Admin, Manager, Cashier, Auditor or Staff.",
+        message: "Choose Admin, Manager, Cashier, Auditor, Accountant or Staff.",
       });
     }
 
@@ -907,12 +907,12 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
 router.patch("/:id/role", requireAuth, requireRole("admin"), async (req, res) => {
   const targetUserId = Number(req.params.id);
   const newRole = cleanText(req.body?.role).toLowerCase();
-  const assignableRoles = new Set(["admin", "manager", "cashier", "auditor", "staff"]);
+  const assignableRoles = new Set(["admin", "manager", "cashier", "auditor", "staff", "accountant"]);
   if (!Number.isSafeInteger(targetUserId) || targetUserId < 1 ||
       !assignableRoles.has(newRole)) {
     return res.status(400).json({
       status: "error",
-      message: "Select a valid user and role: Admin, Manager, Cashier, Auditor or Staff.",
+      message: "Select a valid user and role: Admin, Manager, Cashier, Auditor, Accountant or Staff.",
     });
   }
   // Role changes on yourself can accidentally remove the ability to manage
@@ -1088,7 +1088,7 @@ router.put("/:id", requireAuth, requireRole("admin"), async (req, res) => {
       can_access_all_branches,
     } = req.body;
 
-    const allowedRoles = ["admin", "manager", "staff", "cashier", "auditor"];
+    const allowedRoles = ["admin", "manager", "staff", "cashier", "auditor", "accountant"];
 
     const cleanFullName = cleanText(full_name);
     const cleanUsername = cleanText(username);
@@ -1114,7 +1114,7 @@ router.put("/:id", requireAuth, requireRole("admin"), async (req, res) => {
     if (!allowedRoles.includes(cleanRole)) {
       return res.status(400).json({
         status: "error",
-        message: "Role must be admin, manager, staff, cashier, or auditor.",
+        message: "Role must be admin, manager, staff, cashier, auditor, or accountant.",
       });
     }
 

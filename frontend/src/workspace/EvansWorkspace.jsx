@@ -52,7 +52,7 @@ export default function EvansWorkspace({auth,visible,children,approvals}){
  const openSearch=()=>{setDrawer(false);setCommand(true)};
  const pin=()=>setFavorites(old=>{const list=Array.isArray(old)?old:[];return list.includes(current.id)?list.filter(x=>x!==current.id):[...list,current.id]});
  const displayName=auth.user?.full_name||auth.user?.username||'Staff';
- const mobileIds=(auth.role==='auditor'?['audit-accounting','reports','products']:['workspace','new-sale','products','sales-history']).map(id=>allowed.find(p=>p.id===id)).filter(Boolean);
+ const mobileIds=(auth.role==='accountant'?['advanced-accounting-intelligence','business-reports','payroll']:auth.role==='auditor'?['audit-accounting','reports','products']:['workspace','new-sale','products','sales-history']).map(id=>allowed.find(p=>p.id===id)).filter(Boolean);
  const related=current.related.map(id=>allowed.find(p=>p.id===id)).filter(Boolean);
  return <div className={'evx-work'+(collapsed?' evx-rail':'')+(compact?' evx-compact':'')} data-evx-page={current.id}>
    <a className="evx-skip" href="#evx-content">Skip to main content</a>

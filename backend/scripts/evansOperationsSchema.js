@@ -18,6 +18,7 @@ async function ensureEvansOperationsSchema(c){
  const [[r]]=await c.query("SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='evans_staff_profiles' AND COLUMN_NAME=?",[name]);
  if(!Number(r.n))await c.query("ALTER TABLE evans_staff_profiles ADD COLUMN "+name+" "+ddl);
  }
+ await require("./evansFinanceSchema").ensureEvansFinanceSchema(c);
  console.log("Evans stock unit and staff profile schema ready.");
 }
 module.exports={ensureEvansOperationsSchema};

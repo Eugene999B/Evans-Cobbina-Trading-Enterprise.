@@ -1,3 +1,4 @@
+import thermalLogo from "../components/evansThermalLogo";
 import {useRecordOpen,useSelectedRecord} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
@@ -967,11 +968,7 @@ export default function SalesHistoryPage() {
           <div className="receipt-modal" style={styles.receiptModal}>
             <div className="modal-header">
               <div>
-                <h2>Receipt Preview - {getReceiptStoreCode(selectedReceipt)}</h2>
-                <p>
-                  {selectedReceipt.receipt_number} •{" "}
-                  {getReceiptStoreName(selectedReceipt)}
-                </p>
+                <h2>Receipt</h2>
               </div>
 
               <button
@@ -985,14 +982,11 @@ export default function SalesHistoryPage() {
 
             <div className="receipt-preview ev-receipt-preview">
               <div className="receipt-center ev-receipt-brand">
-                <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(selectedReceipt)}</h2>
+                <img src={thermalLogo} alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(selectedReceipt)}</h2>
                 <p>{getReceiptBusinessAddress(selectedReceipt)}</p>
                 {getReceiptBusinessPhone(selectedReceipt)&&<p>Tel: {getReceiptBusinessPhone(selectedReceipt)}</p>}
 
-                <p>
-                  Store: {getReceiptStoreCode(selectedReceipt)} —{" "}
-                  {getReceiptStoreName(selectedReceipt)}
-                </p>
+
                 <strong>Sales Receipt</strong>
               </div>
 
@@ -1015,8 +1009,7 @@ export default function SalesHistoryPage() {
 
               <div className="receipt-info-grid">
                 <p>
-                  <strong>Store:</strong> {getReceiptStoreCode(selectedReceipt)}{" "}
-                  — {getReceiptStoreName(selectedReceipt)}
+                  <strong>Branch:</strong> {getReceiptStoreName(selectedReceipt)}
                 </p>
 
                 <p>
@@ -1039,7 +1032,7 @@ export default function SalesHistoryPage() {
                 </p>
 
                 <p>
-                  <strong>Staff:</strong> {selectedReceipt.staff_name || "-"}
+                  <strong>Served by:</strong> {selectedReceipt.staff_name || "Not recorded"}
                 </p>
 
                 <p>

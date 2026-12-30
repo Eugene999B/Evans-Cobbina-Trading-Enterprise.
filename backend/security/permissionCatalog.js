@@ -306,6 +306,7 @@ const SPARE_PARTS_GRANTS = Object.freeze({
     "installments.export",
     "exports.download",
   ],
+  accountant: ["workspace.view","audit.view","shared.reports.view","shared.reports.export","shared.documents.view","spare_parts.read","exports.download"],
   staff: ["workspace.view", "spare_parts.read", "spare_parts.sell"],
 });
 

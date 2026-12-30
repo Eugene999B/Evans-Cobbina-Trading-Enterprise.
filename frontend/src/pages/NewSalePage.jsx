@@ -1,3 +1,4 @@
+import thermalLogo from "../components/evansThermalLogo";
 import UnitQuantity from "../workspace/UnitQuantity";
 import {baseQuantity,stockLabel,unitsLabel} from "../workspace/stockUnits";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
@@ -1541,20 +1542,16 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
         <section style={styles.receiptPanel}>
           <div className="receipt-paper ev-receipt-preview" style={styles.receiptPreview}>
             <div className="ev-receipt-brand" style={styles.receiptCenter}>
-              <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(receipt)}</h2>
+              <img src={thermalLogo} alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(receipt)}</h2>
               <p>{getReceiptBusinessAddress(receipt)}</p>
               {getReceiptBusinessPhone(receipt)&&<p>Tel: {getReceiptBusinessPhone(receipt)}</p>}
 
-              <p>
-                Store: {getReceiptStoreCode(receipt)} —{" "}
-                {getReceiptStoreName(receipt)}
-              </p>
+              <strong>Sales Receipt</strong>
             </div>
 
             <div style={{ ...styles.receiptInfoGrid, ...oneColumn }}>
               <p>
-                <strong>Store:</strong> {getReceiptStoreCode(receipt)} —{" "}
-                {getReceiptStoreName(receipt)}
+                <strong>Branch:</strong> {getReceiptStoreName(receipt)}
               </p>
 
               <p>
@@ -1583,7 +1580,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
               </p>
 
               <p>
-                <strong>Served by:</strong> {receipt.staff?.full_name || "-"}
+                <strong>Served by:</strong> {receipt.staff?.full_name || user?.full_name || user?.username || "Not recorded"}
               </p>
             </div>
 

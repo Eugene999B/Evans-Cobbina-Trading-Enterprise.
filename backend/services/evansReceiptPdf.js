@@ -16,7 +16,7 @@ function renderReceipt(res,sale,items,branch,settings,wide=false){
  const t=(v,x,y,w,b=false,s=9,a="left",c=ink)=>font(b,s,c).text(safe(v),x,y,{width:w,align:a,lineGap:1});
  const num=(v,x,y,w,b=false,s=9)=>{while(s>5&&font(b,s).widthOfString(safe(v))>w)s-=.25;t(v,x,y,w,b,s,"right")};
  const ref=safe(sale.receipt_number),status=voided(sale)?"VOIDED — NOT VALID INCOME":"SALES RECEIPT";
- const info=[["Branch",branch],["Date",date(sale.created_at)],["Customer",sale.customer_name||"Walk-in customer"],["Phone",sale.customer_phone||"—"],["Served by",sale.staff_name||"—"],["Payment",sale.payment_type],...(voided(sale)?[["Void reason",sale.void_reason||"Not recorded"]]:[])];
+ const info=[["Branch",branch],["Date",date(sale.created_at)],["Customer",sale.customer_name||"Walk-in customer"],["Phone",sale.customer_phone||"—"],["Served by",sale.staff_name||"—"],["Issued by",settings.printed_by||"—"],["Payment",sale.payment_type],...(voided(sale)?[["Void reason",sale.void_reason||"Not recorded"]]:[])];
  const rows=items.map(i=>({i,h:wide?Math.max(29,h(i.product_name,I*.49,true,10)+14):h(i.product_name,I,true,9)+23}));
  const infoH=info.reduce((n,[k,v])=>n+Math.max(14,h(v,I*.64,false,8)+4),0);
  const height=wide?841.89:Math.min(12000,Math.max(440,475+infoH+h(ref,I,true,10)+rows.reduce((n,r)=>n+r.h,0)));

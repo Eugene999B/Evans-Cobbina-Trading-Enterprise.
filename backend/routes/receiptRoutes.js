@@ -70,6 +70,8 @@ router.get("/sales/:id/pdf", requireAuth, async (req, res) => {
     const [[branch]] = await pool.query("SELECT name FROM branches WHERE id=?", [sale.branch_id]);
     const [settingsRows] = await pool.query("SELECT business_phone FROM settings WHERE branch_id=? ORDER BY id DESC LIMIT 1",[sale.branch_id]);
     const settings = settingsRows[0] || {};
+    const [[issuer]] = await pool.query("SELECT full_name,username FROM users WHERE id=?",[req.user.id]);
+    settings.printed_by=issuer?.full_name||issuer?.username||"Not recorded";
     if (settings.business_phone && /0249469080|0249995510|0543421127/.test(settings.business_phone)) settings.business_phone = null;
     const proof = require("../services/evansDocumentProof");
     proof.recordReceipt(sale, branch?.name || "Trading branch");

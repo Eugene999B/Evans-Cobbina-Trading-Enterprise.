@@ -63,6 +63,7 @@ const roleCards = {
     description:
       "Can record sales, view daily work pages, handle receipts and customer-facing activity.",
   },
+  accountant: {title:"Accountant",subtitle:"Finance and payroll preparation",badge:"Finance",icon:"▤",tone:"auditor",description:"Prepare balanced journals and monthly payroll, review branch accounting and export verified financial documents. Posting, period locks and payroll approval require an administrator."},
   auditor: {
     title: "Auditor",
     subtitle: "Audit and accounting",
@@ -1765,7 +1766,7 @@ This disables login, revokes all active sessions and assigned access, and preser
                 <div className="users-card-header">
                   <h2>Create Staff User</h2>
                   <p>
-                    Add a new cashier, auditor, manager or admin account with the
+                    Add a new staff, accountant, auditor, manager or admin account with the
                     correct store access.
                   </p>
                 </div>
@@ -1823,7 +1824,7 @@ This disables login, revokes all active sessions and assigned access, and preser
                       >
                         <option value="cashier">Cashier</option>
                         <option value="staff">Sales Personnel</option>
-                        <option value="auditor">Auditor</option>
+                        <option value="auditor">Auditor</option><option value="accountant">Accountant</option>
                         <option value="manager">Manager</option>
                         <option value="admin">Admin</option>
                       </select>
