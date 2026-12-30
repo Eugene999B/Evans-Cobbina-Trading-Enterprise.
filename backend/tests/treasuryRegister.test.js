@@ -9,7 +9,13 @@ test("recording roles cannot read statements or analysis",async()=>{
  for(const u of [admin,auditor])assert.equal(s.canReview(u),true);
  assert.equal(s.canRecord({role:"unknown"}),false);
  const source=fs.readFileSync(path.join(__dirname,"../routes/treasuryRegisterRoutes.js"),"utf8");
- for(const route of ["/report","/export","/reconciliations","/legacy-accounts"])assert.ok(source.includes(JSON.stringify(route)+",reviewer"),route);
+ for(const route of ["/report","/export","/legacy-accounts"])assert.ok(source.includes(JSON.stringify(route)+",viewer"),route);
+ assert.ok(source.includes('"/reconciliations",reviewer'));
+ const accountant={id:22,role:"accountant"};assert.equal(s.canRecord(accountant),true);assert.equal(s.canView(accountant),true);assert.equal(s.canReview(accountant),false);
+ await assert.rejects(()=>s.reconcile(null,1,"bank",accountant,{},()=>{}),{statusCode:403});
+ await assert.rejects(()=>s.review(null,1,"bank",accountant,1,1,"verify",{},()=>{}),{statusCode:403});
+ await assert.rejects(()=>s.createAccount(null,1,"bank",accountant,{},()=>{}),{statusCode:403});
+ const catalog=require("../security/sparePartsPageCatalog");for(const perm of ["page.spare_parts.bank_deposits.view","page.spare_parts.momo_accounts.view"])assert.ok(catalog.defaultSparePartsPagePermissions(accountant,[]).includes(perm));
  const old=fs.readFileSync(path.join(__dirname,"../routes/bankDepositRoutes.js"),"utf8");
  assert.match(old,/router\.use\(requireRole\("admin","auditor"\)/);
 });

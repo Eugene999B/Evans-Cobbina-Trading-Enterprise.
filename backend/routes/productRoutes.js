@@ -39,7 +39,7 @@ function getBranchId(req) {
 function toMoney(value) {
   const number = Number(value);
 
-  if (Number.isNaN(number) || number < 0) {
+  if (value === null || value === undefined || typeof value === "boolean" || String(value).trim() === "" || !Number.isFinite(number) || number < 0 || number > 9999999999.99) {
     return null;
   }
 
@@ -49,7 +49,7 @@ function toMoney(value) {
 function toNonNegativeInt(value) {
   const number = Number(value);
 
-  if (!Number.isInteger(number) || number < 0) {
+  if (!Number.isSafeInteger(number) || number < 0 || number > 2147483647) {
     return null;
   }
 

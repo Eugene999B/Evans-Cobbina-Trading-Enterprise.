@@ -74,13 +74,13 @@ function harness({ initial = [], readFailure = false, auditFailure = false, lock
           ).map((p) => ({ id: p.id }))];
         }
         if (sql.includes("INSERT INTO products")) {
-          const [branch_id, name, size, category, cost_price, selling_price, quantity, low_stock_threshold, barcode, image_url, created_by] = args;
+          const [branch_id, name, size, category, cost_price, selling_price, quantity, stock_unit, pack_label, pack_size, low_stock_threshold, barcode, image_url, created_by] = args;
           if (barcode && products.some((p) => p.branch_id === branch_id && p.barcode === barcode)) {
             const error = new Error("duplicate barcode");
             error.code = "ER_DUP_ENTRY";
             throw error;
           }
-          const row = { id: nextId++, branch_id, name, size, category, cost_price, selling_price, quantity, low_stock_threshold, barcode, image_url, created_by, is_active: true };
+          const row = { id: nextId++, branch_id, name, size, category, cost_price, selling_price, quantity, stock_unit, pack_label, pack_size, low_stock_threshold, barcode, image_url, created_by, is_active: true };
           pending.products.push(row);
           return [{ insertId: row.id }];
         }
@@ -116,6 +116,7 @@ function harness({ initial = [], readFailure = false, auditFailure = false, lock
     switch (name) {
       case "express": return { Router: () => router };
       case "../config/db": return { pool };
+      case "../services/evansStockUnits": return require("../services/evansStockUnits");
       case "../middleware/authMiddleware": return { requireAuth: middleware };
       case "../middleware/roleMiddleware": return { requireRole: noopFactory };
       case "../middleware/requestValidationMiddleware": return { validateRequest: noopFactory };
@@ -234,3 +235,9 @@ test("zero opening quantity creates a product and audit without a movement", asy
   assert.equal(h.adjustments.length, 0);
   assert.equal(h.audits.length, 1);
 });
+
+test("measured stock and packages retain their base unit in the opening balance", async()=>{
+ const h=harness(); const result=await h.submit({stock_unit:"cm",pack_label:"roll",pack_size:100});assert.equal(result.code,400);
+ const valid=await h.submit({stock_unit:"cm",pack_label:"bundle",pack_size:100,quantity:250});assert.equal(valid.code,201);assert.equal(h.products[0].stock_unit,"cm");assert.equal(h.products[0].pack_size,100);assert.equal(h.adjustments[0].quantity,250);
+});
+test("invalid prices and oversized quantities never write stock",async()=>{const h=harness();for(const override of [{cost_price:"Infinity"},{cost_price:""},{selling_price:true},{quantity:2147483648}])assert.equal((await h.submit(override)).code,400);assert.equal(h.products.length,0);});

@@ -39,7 +39,7 @@ export function workspaceStyles(raw,variant){
  merge('tableWrap',{border:'1px solid #dbe4ee',borderRadius:'8px'});
  for(const key of Object.keys(styles)){
  if(!/button$/i.test(key)||!styles[key]||typeof styles[key]!=="object")continue;
- if(/(tab|toggle|icon|close|nav|chip|sort|hero|gold|badge|selected|active)/i.test(key))continue;
+ if(/(tab|toggle|icon|close|nav|chip|sort|hero|gold|badge|selected|active|paymenttype)/i.test(key))continue;
  const danger=/(delete|void|remove|cancel|danger|reject)/i.test(key);
  const secondary=/(secondary|clear|reset|download|edit|refresh|back|print|muted|outline)/i.test(key);
  merge(key,{borderRadius:'8px',boxShadow:'none',fontSize:'13px',fontWeight:650,padding:'9px 13px',minHeight:'40px',...(danger?{background:'var(--ev-ui-surface)',color:'var(--ev-ui-danger)',border:'1px solid var(--ev-ui-danger)'}:secondary?{background:'var(--ev-ui-surface)',color:'var(--ev-ui-heading)',border:'1px solid var(--ev-ui-border)'}:{background:'var(--ev-action,#143d6d)',color:'var(--ev-action-text,#fff)',border:'1px solid var(--ev-action,#143d6d)'})});

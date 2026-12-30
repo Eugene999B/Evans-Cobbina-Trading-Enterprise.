@@ -1,13 +1,16 @@
 const express = require("express");
 const { pool } = require("../config/db");
 const { requireAuth } = require("../middleware/authMiddleware");
+const { requireAnyPermission } = require("../middleware/permissionMiddleware");
 
 const router = express.Router();
 
 // GET /api/receipts/sales/:id/pdf
-router.get("/sales/:id/pdf", requireAuth, async (req, res) => {
+router.get("/sales/:id/pdf", requireAuth, requireAnyPermission("page.spare_parts.sales_history.view","page.spare_parts.new_sale.view"), async (req, res) => {
   try {
     const { id } = req.params;
+    const selectedBranchId = Number(req.user?.branch_id || 0);
+    if (!Number.isSafeInteger(selectedBranchId) || selectedBranchId <= 0) return res.status(404).json({status:"error",message:"Receipt not found in the selected store."});
 
     const [sales] = await pool.query(
       `SELECT
@@ -35,22 +38,21 @@ router.get("/sales/:id/pdf", requireAuth, async (req, res) => {
        FROM sales s
        LEFT JOIN users u ON s.staff_id = u.id
        LEFT JOIN users vu ON s.voided_by = vu.id
-       WHERE s.id = ?
+       WHERE s.id = ? AND s.branch_id = ?
        LIMIT 1`,
-      [id]
+      [id, selectedBranchId]
     );
 
     if (sales.length === 0) {
       return res.status(404).json({
         status: "error",
-        message: "Sale not found.",
+        message: "Receipt not found in the selected store.",
       });
     }
 
     const sale = sales[0];
-    const selectedBranchId = Number(req.user?.branch_id || req.user?.default_branch_id || 0);
     if (!selectedBranchId || Number(sale.branch_id) !== selectedBranchId) {
-      return res.status(404).json({status:"error",message:"Receipt not found in the selected branch."});
+      return res.status(404).json({status:"error",message:"Receipt not found in the selected store."});
     }
 
     const [items] = await pool.query(

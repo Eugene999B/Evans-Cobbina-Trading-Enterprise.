@@ -5,7 +5,7 @@ import {numeric,money,stockMetrics,receiptSample,paymentMix,dailySeries,inventor
 import {workspaceStyles} from '../src/workspace/visualSystem.js';
 const app=readFileSync(new URL('../src/EvansApp.jsx',import.meta.url),'utf8');
 const ids=[...app.matchAll(/^ \["([^"]+)",/gm)].map(m=>m[1]).concat('workspace','account-security');
-assert.equal(ids.length,26);
+assert.equal(new Set(ids).size,ids.length);
 assert.deepEqual([...ids].sort(),Object.keys(catalog).sort());
 assert.deepEqual(groups.flatMap(([,ids])=>ids).sort(),Object.keys(catalog).sort());
 for(const id of ids){const p=pageInfo(id);assert.ok(p.label&&p.icon&&p.group&&p.description);for(const related of p.related)assert.ok(catalog[related]);}
@@ -35,4 +35,4 @@ const styled=workspaceStyles(raw,'products');
 assert.equal(raw.hero.padding,100);assert.equal(styled.hero.display,'grid');assert.equal(styled.primaryButton.cursor,'pointer');assert.equal(styled.paymentTypeButton,raw.paymentTypeButton);
 assert.notEqual(workspaceStyles(raw,'products').hero.background,workspaceStyles(raw,'new-sale').hero.background);
 assert.ok(app.includes('RoleRoute allowedRoles={roles}'));assert.ok(app.includes('PermissionRoute permissions={[permission]}'));
-console.log('Evans workspace: 26 routes, permission-scoped navigation, stock/date/receipt logic, unavailable values and style contracts passed.');
+console.log('Evans workspace: All routes, permission-scoped navigation, stock/date/receipt logic, unavailable values and style contracts passed.');

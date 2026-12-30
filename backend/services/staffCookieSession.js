@@ -1,7 +1,7 @@
 "use strict";
 const crypto=require("node:crypto");
 const EVANS=process.env.EVANS_RAILWAY_ONLY==="true";
-const STAFF_ORIGINS=new Set(EVANS?[process.env.FRONTEND_URL].filter(Boolean):["https://work.chalin03.com","https://staff.chalin03.com"]);
+const STAFF_ORIGINS=new Set(EVANS?[...require("../middleware/securityMiddleware").getTrustedFrontendOrigins()].filter(x=>x.startsWith("https://")):["https://work.chalin03.com","https://staff.chalin03.com"]);
 const API_HOST="api.chalin03.com";
 const COOKIE=EVANS?"__Host-evans-staff-session":"__Host-chalin03-staff-session";
 const PORTAL_COOKIE="__Host-chalin03-reporting-session";

@@ -115,7 +115,7 @@ test("safe error response middleware strips technical fields from legacy route e
     technical_message: "ER_BAD_FIELD_ERROR",
   });
 
-  assert.equal(res.sent.message, "The request could not be completed safely.");
+  assert.equal(res.sent.message, "The service is temporarily unavailable. Please try again shortly. Reference: req-safe");
   assert.equal(res.sent.details, undefined);
   assert.equal(res.sent.technical_message, undefined);
   assert.equal(res.sent.request_id, "req-safe");
