@@ -1,0 +1,36 @@
+const paths={
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ cart:'M3 4h3l3 12h10l2-9H7M10 21h.01M18 21h.01',
+ receipt:'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6M9 13h6',
+ return:'M9 5l-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3',
+ wallet:'M4 6h15v14H4zM4 6l12-3v3M19 11h-5v5h5M15 13.5h.01',
+ file:'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6',
+ box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M7.5 5l9 4',
+ truck:'M3 5h12v12H3zM15 9h4l3 4v4h-7M7 17v3h2v-3M17 17v3h2v-3',
+ alert:'M12 3L2 21h20zM12 9v4M12 17h.01',
+ swap:'M3 7h17l-4-4M20 7l-4 4M21 17H4l4-4M4 17l4 4',
+ check:'M4 4h16v16H4zM8 12l3 3 5-6',
+ chart:'M3 3v18h18M7 16v-5M12 16V7M17 16V4',
+ shield:'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6',
+ users:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2a7 7 0 0 1 14 0v2M17 4a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6',
+ message:'M3 4h18v13H9l-6 4zM7 9h10M7 13h6',
+ lock:'M6 10h12v11H6zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+ history:'M3 12a9 9 0 1 0 3-7L3 8M3 3v5h5M12 7v5l4 2',
+ database:'M20 5c0 2-4 3-8 3S4 7 4 5s4-3 8-3 8 1 8 3zM4 5v14c0 2 4 3 8 3s8-1 8-3V5M4 12c0 2 4 3 8 3s8-1 8-3',
+ search:'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM15 15l6 6',
+ menu:'M3 6h18M3 12h18M3 18h18',
+ collapse:'M4 4h16v16H4zM9 4v16M15 9l-3 3 3 3',
+ pin:'M12 21S5 14 5 9a7 7 0 0 1 14 0c0 5-7 12-7 12zM12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+ star:'M12 3l2.8 6 6.2 1-4.5 4.6 1 6.4-5.5-3-5.5 3 1-6.4L3 10l6.2-1z',
+ arrow:'M5 12h14M13 6l6 6-6 6',
+ down:'M6 9l6 6 6-6',
+ close:'M5 5l14 14M19 5L5 19',
+ logout:'M11 4H4v16h7M13 8l4 4-4 4M8 12h13',
+ refresh:'M20 7A9 9 0 0 0 4 10M20 3v5h-5M4 17a9 9 0 0 0 16-3M4 21v-5h5',
+ settings:'M4 7h16M4 17h16M9 4v6M15 14v6',
+ plus:'M12 4v16M4 12h16',
+ clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6l4 2'
+};
+export default function Icon({name,size=20,...props}) {
+ return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={paths[name]||paths.grid}/></svg>;
+}

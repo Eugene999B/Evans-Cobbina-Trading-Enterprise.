@@ -1,3 +1,4 @@
+import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import StaffPlanningPeriods from "../components/StaffPlanningPeriods";
@@ -493,7 +494,7 @@ export default function ReportsPage() {
       <StaffPlanningPeriods user={user} branchKey={branchId}/>
       <section className="report-shared-period" style={styles.filterPanel}>
         <div className="report-page-heading">
-          <h2 style={styles.panelTitle}>Report analysis</h2>
+          <h2 style={styles.panelTitle}>Branch performance analysis</h2>
           {canViewCost && <Link className="report-business-link" to={{pathname:"/reports/business",search:new URLSearchParams({from,to}).toString()}}>Business Reports →</Link>}
         </div>
         <p>{currentStoreCode} — {currentStoreName}</p>
@@ -912,7 +913,7 @@ function EmptyLine({ text }) {
   return <div style={styles.emptyLine}>{text}</div>;
 }
 
-const styles = {
+const styles = workspaceStyles({
   page: {
     width: "100%",
     maxWidth: "1720px",
@@ -1325,5 +1326,5 @@ const styles = {
     fontWeight: "800",
     textAlign: "center",
   },
-};
+}, "reports");
 

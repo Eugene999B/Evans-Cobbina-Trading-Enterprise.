@@ -1,3 +1,5 @@
+import {inventoryView} from "../workspace/dashboardData";
+import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import ProductPriceRequestModal from "../components/ProductPriceRequestModal";
@@ -281,6 +283,9 @@ export default function ProductsPage() {
   }
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState("");
+  const [stockFilter,setStockFilter]=useState("all");
+  const [sortOrder,setSortOrder]=useState("default");
+  const [catalogView,setCatalogView]=useState("cards");
 
   const [isEditing, setIsEditing] = useState(false);
   const [editingProductId, setEditingProductId] = useState(null);
@@ -1017,36 +1022,20 @@ export default function ProductsPage() {
     };
   }, [products]);
 
-  const filteredProducts = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) return products;
-
-    return products.filter((product) => {
-      return [
-        product.name,
-        product.size,
-        product.category,
-        product.barcode,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query);
-    });
-  }, [products, search]);
+  const filteredProducts = useMemo(() => inventoryView(products,search,stockFilter,sortOrder),[products,search,stockFilter,sortOrder]);
 
   return (
     <div className="boss-mobile-fix" style={styles.page}>
       <MobilePageFix />
-      <div style={styles.hero}>
+      <div className="evx-module-hero" style={styles.hero}>
         <div style={styles.heroGlowOne} />
         <div style={styles.heroGlowTwo} />
 
         <div style={styles.heroContent}>
           <div style={styles.heroTop}>
             <div>
-              <p style={styles.eyebrow}>Inventory Command Center</p>
-              <h1 style={styles.heroTitle}>Products & Stock Control</h1>
+              <p style={styles.eyebrow}>Catalogue operations</p>
+              <h1 style={styles.heroTitle}>Stock records & pricing</h1>
               <p style={styles.heroSubtitle}>
                 Manage spare parts, prices, stock quantities, low-stock alerts,
                 stock adjustments and movement ledger records for{" "}
@@ -1347,9 +1336,9 @@ export default function ProductsPage() {
           <div style={styles.panelHeader}>
             <div>
               <p style={styles.eyebrowDark}>Inventory Intelligence</p>
-              <h2 style={styles.panelTitle}>Stock Health Brief</h2>
+              <h2 style={styles.panelTitle}>Inventory profile</h2>
               <p style={styles.panelSubtitle}>
-                Quick view for the boss before restocking or transfer decisions.
+                Inventory position before restocking or branch movements.
               </p>
             </div>
           </div>
@@ -1447,6 +1436,14 @@ export default function ProductsPage() {
           </form>
         </div>
 
+        <div className="evx-inventory-tools">
+          <div className="evx-filter-chips" role="group" aria-label="Filter catalogue stock">
+            {[["all","All stock"],["available","In stock"],["low","Low stock"],["out","Out of stock"]].map(([id,label])=><button type="button" key={id} aria-pressed={stockFilter===id} onClick={()=>setStockFilter(id)}>{label}</button>)}
+          </div>
+          <label>Sort <select aria-label="Sort products" value={sortOrder} onChange={e=>setSortOrder(e.target.value)}><option value="default">Default order</option><option value="name">Name A–Z</option><option value="quantity">Lowest quantity</option><option value="category">Category</option></select></label>
+          <div className="evx-filter-chips" role="group" aria-label="Catalogue layout"><button type="button" aria-pressed={catalogView==="cards"} onClick={()=>setCatalogView("cards")}>Cards</button><button type="button" aria-pressed={catalogView==="list"} onClick={()=>setCatalogView("list")}>List</button></div>
+          <span className="evx-inventory-count" role="status">{filteredProducts.length} of {products.length} products</span>
+        </div>
         {productsLoading ? (
           <div style={styles.emptyState}>Loading products...</div>
         ) : filteredProducts.length === 0 ? (
@@ -1454,7 +1451,7 @@ export default function ProductsPage() {
             No products found for {currentStoreCode} — {currentStoreName}.
           </div>
         ) : (
-          <div style={styles.productGrid}>
+          <div className={catalogView==="list"?"evx-catalog-list":"evx-catalog-cards"} style={catalogView==="list"?{...styles.productGrid,gridTemplateColumns:"1fr"}:styles.productGrid}>
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -2189,7 +2186,7 @@ function ProductCard({
   const stockValue = hasSellingPrice ? quantity * Number(product.selling_price) : null;
 
   return (
-    <article style={styles.productCard}>
+    <article className="evx-product-card" style={styles.productCard}>
       <div style={styles.productCardTop}>
         <div style={styles.productImageBox}>
           {product.image_url ? (
@@ -2325,7 +2322,7 @@ const summaryTones = {
   danger: { background: "#fee2e2", color: "#991b1b" },
 };
 
-const styles = {
+const styles = workspaceStyles({
   page: {
     width: "100%",
     maxWidth: "1680px",
@@ -2825,4 +2822,4 @@ const styles = {
     textAlign: "center",
     fontWeight: "800",
   },
-};
+}, "products");

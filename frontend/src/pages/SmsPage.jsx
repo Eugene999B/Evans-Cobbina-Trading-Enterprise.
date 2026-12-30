@@ -1,3 +1,4 @@
+import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -210,27 +211,27 @@ const SMS_TEMPLATES = [
   {
     title: "Goods Ready",
     message:
-      "CHALIN03: Dear customer, your goods are ready for collection at Chalin 03. Thank you.",
+      "EVANS: Dear customer, your goods are ready for collection at Evans Trading. Thank you.",
   },
   {
     title: "Payment Reminder",
     message:
-      "CHALIN03: Dear customer, kindly settle your outstanding balance at Chalin 03. Thank you.",
+      "EVANS: Dear customer, kindly settle your outstanding balance at Evans Trading. Thank you.",
   },
   {
     title: "New Stock",
     message:
-      "CHALIN03: New spare parts are available at Chalin 03. Kindly visit us for quality parts. Thank you.",
+      "EVANS: New spare parts are available at Evans Trading. Kindly visit us for quality parts. Thank you.",
   },
   {
     title: "Shop Notice",
     message:
-      "CHALIN03: Dear customer, thank you for doing business with Chalin 03 Company Limited.",
+      "EVANS: Dear customer, thank you for doing business with Evans Cobbina Trading Enterprise.",
   },
   {
     title: "Thank You",
     message:
-      "CHALIN03: Thank you for buying from Chalin 03 Company Limited. We appreciate your business.",
+      "EVANS: Thank you for buying from Evans Cobbina Trading Enterprise. We appreciate your business.",
   },
 ];
 
@@ -282,7 +283,7 @@ export default function SmsPage() {
 
   const [testPhone, setTestPhone] = useState("");
   const [testMessage, setTestMessage] = useState(
-    "CHALIN03 test SMS. Your SMS setup is working."
+    "EVANS test SMS. Your SMS setup is working."
   );
 
   const [liveBulkConfirmed, setLiveBulkConfirmed] = useState(false);
@@ -658,7 +659,7 @@ export default function SmsPage() {
     try {
       const response = await axiosClient.post("/sms/logs/archive", {
         confirmation,
-        reason: "Cleared by administrator from SMS Center",
+        reason: "Cleared by administrator from Customer communications",
       });
 
       setNotice(response.data.message || "SMS history cleared safely.");
@@ -885,7 +886,7 @@ export default function SmsPage() {
           <div>
             <p style={styles.eyebrow}>SMS Operations Console • {currentBranchCode}</p>
 
-            <h1 style={styles.heroTitle}>SMS Center</h1>
+            <h1 style={styles.heroTitle}>Customer communications</h1>
 
             <p style={styles.heroSubtitle}>
               Send customer notices, debt reminders, receipt messages, stock
@@ -955,7 +956,7 @@ export default function SmsPage() {
 
       <div className="warning-box">
         Sent means Arkesel accepted the SMS submission. Delivered appears only
-        when Arkesel confirms delivery to the phone. Chalin 03 checks Sent
+        when Arkesel confirms delivery to the phone. Evans Trading checks Sent
         records briefly in the background and stops checking terminal failures.
       </div>
 
@@ -986,10 +987,6 @@ export default function SmsPage() {
           <article>
             <span className="sms-centre-v2__coverage-icon">▤</span>
             <div><strong>Month-end analysis</strong><p>Performance against the previous period, cash quality, outstanding exposure and closing-control exceptions.</p></div>
-          </article>
-          <article>
-            <span className="sms-centre-v2__coverage-icon">◆</span>
-            <div><strong>Finance alerts</strong><p>Installment approvals, deposits, payments and customer Finance campaigns stay within the Equipment Finance workflow.</p></div>
           </article>
         </div>
       </section>
@@ -1573,7 +1570,7 @@ function MetricCard({ label, value, icon }) {
   );
 }
 
-const styles = {
+const styles = workspaceStyles({
   page: {
     width: "100%",
     maxWidth: "1720px",
@@ -2102,4 +2099,4 @@ const styles = {
     fontWeight: "950",
     color: "#166534",
   },
-};
+}, "sms");

@@ -1,3 +1,4 @@
+import evansLogo from "../assets/evans-working-logo.png?inline";
 import { useEffect, useRef, useState } from "react";
 
 import axiosClient from "../api/axiosClient";
@@ -638,7 +639,7 @@ export default function DebtsPage() {
       let recipient = phone;
       let reminderMessage = `Hello ${
         selected?.customer?.customer_name || "Customer"
-      }, this is a friendly reminder from Chalin 03 Company Limited. Your outstanding balance is ${money(
+      }, this is a friendly reminder from Evans Cobbina Trading Enterprise. Your outstanding balance is ${money(
         selectedOutstanding
       )}.`;
 
@@ -720,7 +721,7 @@ export default function DebtsPage() {
       <html><head><title>Customer Debt Statement</title><style>
       body{font-family:Arial,sans-serif;color:#14213d;margin:32px;font-size:12px}h1,h2{margin:0 0 8px}header{border-bottom:3px solid #14213d;padding-bottom:18px;margin-bottom:20px}.meta{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 24px;margin:16px 0}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.summary div{border:1px solid #d7deea;padding:12px;border-radius:8px}.summary span{display:block;color:#667085;margin-bottom:5px}.summary strong{font-size:16px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #d7deea;padding:8px;text-align:left}th{background:#f3f6fb}.footer{border-top:1px solid #d7deea;padding-top:12px;color:#667085}@media print{body{margin:10mm}}
       </style></head><body>
-      <header><h1>Chalin 03 Company Limited</h1><div>${escapeHtml(
+      <header><img src="${evansLogo}" alt="Evans Trading Enterprise" style="display:block;width:150px;height:auto;margin:0 auto 8px"/><h1>Evans Cobbina Trading Enterprise</h1><div>${escapeHtml(
         storeCode
       )} — ${escapeHtml(storeName)}${
       storeLocation ? ` — ${escapeHtml(storeLocation)}` : ""
@@ -771,7 +772,7 @@ export default function DebtsPage() {
 
     printWindow.document.write(`<!doctype html><html><head><title>Debt Payment Receipt</title><style>
       body{font-family:Arial,sans-serif;color:#111827;margin:0;padding:18px;font-size:12px}.receipt{max-width:360px;margin:auto}h1,h2{text-align:center;margin:0 0 8px}.line{border-top:1px dashed #111827;margin:12px 0}.row{display:flex;justify-content:space-between;gap:12px;margin:7px 0}.row strong:last-child{text-align:right}.total{font-size:16px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px dashed #9ca3af;padding:7px 2px;text-align:left}.footer{text-align:center;margin-top:18px}@media print{body{padding:0}}
-      </style></head><body><div class="receipt"><h1>Chalin 03 Company Limited</h1><h2>Customer Debt Payment Receipt</h2><div style="text-align:center">${escapeHtml(
+      </style></head><body><div class="receipt"><img src="${evansLogo}" alt="Evans Trading Enterprise" style="display:block;width:145px;max-width:85%;height:auto;margin:0 auto 8px"/><h1>Evans Cobbina Trading Enterprise</h1><h2>Customer Debt Payment Receipt</h2><div style="text-align:center">${escapeHtml(
         storeCode
       )} — ${escapeHtml(
       storeName

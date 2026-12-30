@@ -1,3 +1,4 @@
+import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -705,14 +706,14 @@ export default function StockTransfersPage() {
   return (
     <div className="boss-mobile-fix" style={styles.page}>
       <MobilePageFix />
-      <section style={styles.hero}>
+      <section className="evx-module-hero" style={styles.hero}>
         <div style={styles.routeLine} />
 
         <div style={styles.heroTop}>
           <div>
             <p style={styles.eyebrow}>Logistics Yard • Two-Store Stock Movement</p>
 
-            <h1 style={styles.heroTitle}>Stock Transfers</h1>
+            <h1 style={styles.heroTitle}>Inter-branch stock movements</h1>
 
             <p style={styles.heroSubtitle}>
               Move stock professionally between stores. The system records the
@@ -792,7 +793,7 @@ export default function StockTransfersPage() {
           <div style={styles.panelHeader}>
             <div>
               <p style={styles.eyebrowDark}>Transfer Builder</p>
-              <h2 style={styles.sectionTitle}>Create Transfer Request</h2>
+              <h2 style={styles.sectionTitle}>Prepare a movement</h2>
               <p style={styles.panelText}>
                 Build a professional transfer request by selecting source store,
                 destination store and products to move.
@@ -991,7 +992,7 @@ export default function StockTransfersPage() {
             style={styles.submitButton}
             disabled={saving}
           >
-            {saving ? "Creating Transfer..." : "Create Transfer Request"}
+            {saving ? "Creating Transfer..." : "Prepare a movement"}
           </button>
         </form>
 
@@ -1180,7 +1181,7 @@ export default function StockTransfersPage() {
         <div style={styles.historyHeader}>
           <div>
             <p style={styles.eyebrowDark}>Transfer History</p>
-            <h2 style={styles.sectionTitle}>Movement Board</h2>
+            <h2 style={styles.sectionTitle}>Movement register</h2>
             <p style={styles.panelText}>
               Track every stock movement between stores and open any transfer
               for action.
@@ -1321,7 +1322,7 @@ function MiniStat({ label, value, raw }) {
   );
 }
 
-const styles = {
+const styles = workspaceStyles({
   page: {
     width: "100%",
     maxWidth: "1720px",
@@ -1874,4 +1875,4 @@ const styles = {
     fontWeight: "950",
     fontSize: "12px",
   }),
-};
+}, "stock-transfers");

@@ -1,3 +1,4 @@
+import {workspaceStyles} from "../workspace/visualSystem";
 import evansWorkingLogo from "../assets/evans-working-logo.png?inline";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -1877,7 +1878,7 @@ export default function AuditAccountingPage() {
         <div style={styles.signOffHeader}>
           <div>
             <p style={styles.eyebrowDark}>Audit Sign-Off & Accounting Approval</p>
-            <h2 style={{ margin: "5px 0" }}>Sign-Off Control Room</h2>
+            <h2 style={{ margin: "5px 0" }}>Period sign-off</h2>
             <p style={styles.panelText}>
               Save the audit approval to MySQL after the accountant and boss review the period for {currentStoreCode}.
             </p>
@@ -2081,7 +2082,7 @@ function RecentRecordsPanel({ title, records, emptyText, renderRecord }) {
   );
 }
 
-const styles = {
+const styles = workspaceStyles({
   page: {
     width: "100%",
     maxWidth: "1680px",
@@ -2470,4 +2471,4 @@ const styles = {
     textAlign: "center",
     fontWeight: "800",
   },
-};
+}, "audit-accounting");

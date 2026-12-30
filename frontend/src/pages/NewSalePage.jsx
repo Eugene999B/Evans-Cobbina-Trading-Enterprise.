@@ -1,3 +1,4 @@
+import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import AuditUnlockRequestBox from "../components/AuditUnlockRequestBox";
@@ -1050,7 +1051,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
   return (
     <div style={pageStyle}>
-      <div style={{ ...styles.hero, ...compactHero }}>
+      <div className="evx-module-hero" style={{ ...styles.hero, ...compactHero }}>
         <div style={styles.heroGlowOne} />
         <div style={styles.heroGlowTwo} />
 
@@ -1168,7 +1169,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
             <div style={styles.panelHeader}>
               <div>
                 <p style={styles.eyebrowDark}>Step 1</p>
-                <h2 style={styles.panelTitle}>Find Product & Build Cart</h2>
+                <h2 style={styles.panelTitle}>1. Select stock</h2>
                 <p style={styles.panelSubtitle}>
                   Search by product name, barcode, category or excavator type.
                 </p>
@@ -1283,7 +1284,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
             <div style={styles.cartHeader}>
               <div>
-                <h2 style={styles.panelTitle}>Sale Items</h2>
+                <h2 style={styles.panelTitle}>2. Review basket</h2>
                 <p style={styles.panelSubtitle}>
                   Review quantities before completing the sale.
                 </p>
@@ -1350,7 +1351,7 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
               <div style={styles.panelHeader}>
                 <div>
                   <p style={styles.eyebrowDark}>Step 2</p>
-                  <h2 style={styles.panelTitle}>Customer & Payment</h2>
+                  <h2 style={styles.panelTitle}>3. Customer & settlement</h2>
                   <p style={styles.panelSubtitle}>
                     Credit and mixed-payment sales require customer details.
                   </p>
@@ -1806,7 +1807,7 @@ function HeroMetric({ label, value }) {
   );
 }
 
-const styles = {
+const styles = workspaceStyles({
   page: {
     width: "100%",
     maxWidth: "1680px",
@@ -2355,4 +2356,4 @@ const styles = {
     fontWeight: "800",
     textAlign: "center",
   },
-};
+}, "new-sale");

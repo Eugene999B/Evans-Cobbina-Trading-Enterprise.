@@ -259,7 +259,7 @@ export default function CustomerStatementWorkspacePage() {
         );
         const printWindow = window.open(url, "_blank", "noopener,noreferrer");
         if (!printWindow) {
-          downloadBlob(response, "chalin03-customer-statement.pdf");
+          downloadBlob(response, "evans-customer-statement.pdf");
           setMessage(
             "The browser blocked the print tab, so the PDF was downloaded. Open it and choose Print."
           );
@@ -271,7 +271,7 @@ export default function CustomerStatementWorkspacePage() {
         const extension = format === "word" ? "docx" : format === "excel" ? "xlsx" : "pdf";
         downloadBlob(
           response,
-          `chalin03-${currentStoreCode.toLowerCase()}-customer-statement.${extension}`
+          `evans-${currentStoreCode.toLowerCase()}-customer-statement.${extension}`
         );
         setMessage(`${titleCase(format)} export downloaded using the current filters.`);
       }

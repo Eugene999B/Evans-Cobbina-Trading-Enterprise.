@@ -111,7 +111,7 @@ export default function UserPermissionManagerPage() {
 
       const loadedUsers = usersResponse.data?.users || [];
       setCatalog(catalogResponse.data?.permissions || []);
-      setWorkspaceOptions(catalogResponse.data?.workspace_options || []);
+      setWorkspaceOptions((catalogResponse.data?.workspace_options || []).filter(item=>item.code==="spare_parts"));
       setUsers(loadedUsers);
       setConflicts(conflictResponse.data?.conflicts || []);
       setWorkerConflicts(conflictResponse.data?.worker_conflicts || []);
@@ -459,10 +459,10 @@ export default function UserPermissionManagerPage() {
     <div className="upm-page">
       <header className="upm-hero">
         <div>
-          <p>Release 3F-C2 · Independent Category Control</p>
-          <h1>Pages & User Permissions</h1>
+          <p>Staff access governance</p>
+          <h1>Roles, permissions & page access</h1>
           <span>
-            Choose a business category and a staff account. For Spare Parts, see exactly which pages they can open, which are blocked, and change page access directly. Every change remains Authenticator-protected and audited.
+            Choose a staff account to review which trading pages they can open and which are restricted. Every change remains Authenticator-protected and audited.
           </span>
         </div>
         <div className="upm-hero-badge">🔐 Protected changes</div>
@@ -483,7 +483,7 @@ export default function UserPermissionManagerPage() {
 
           <label className="upm-conflict-reason">
             Resolution reason for the next conflict
-            <textarea value={conflictReason} onChange={(event) => setConflictReason(event.target.value)} rows={2} maxLength={500} placeholder="Example: Management confirmed this worker belongs only to Mining Operations" />
+            <textarea value={conflictReason} onChange={(event) => setConflictReason(event.target.value)} rows={2} maxLength={500} placeholder="Example: Management confirmed this worker belongs to Trade & Stock" />
           </label>
 
           <div className="upm-conflict-list">
@@ -496,9 +496,7 @@ export default function UserPermissionManagerPage() {
                 </div>
                 <select value={conflictSelections[conflict.user_id] || ""} onChange={(event) => setConflictSelections((current) => ({ ...current, [conflict.user_id]: event.target.value }))}>
                   <option value="">Choose retained category</option>
-                  <option value="spare_parts">Spare Parts</option>
-                  <option value="mining">Mining Operations</option>
-                  <option value="equipment_hire">Equipment Hire</option>
+                  <option value="spare_parts">Trade &amp; Stock</option>
                 </select>
                 <button type="button" onClick={() => resolveCategoryConflict(conflict)} disabled={actionLoading === `conflict:${conflict.user_id}`}>
                   {actionLoading === `conflict:${conflict.user_id}` ? "Resolving..." : "Resolve safely"}
@@ -517,9 +515,7 @@ export default function UserPermissionManagerPage() {
                   </div>
                   <select value={conflictSelections[selectionKey] || ""} onChange={(event) => setConflictSelections((current) => ({ ...current, [selectionKey]: event.target.value }))}>
                     <option value="">Choose retained category</option>
-                    <option value="spare_parts">Spare Parts</option>
-                    <option value="mining">Mining Operations</option>
-                    <option value="equipment_hire">Equipment Hire</option>
+                    <option value="spare_parts">Trade &amp; Stock</option>
                   </select>
                   <button type="button" onClick={() => resolveWorkerCategoryConflict(conflict)} disabled={actionLoading === `worker-conflict:${conflict.worker_id}`}>
                     {actionLoading === `worker-conflict:${conflict.worker_id}` ? "Resolving..." : "Resolve worker safely"}

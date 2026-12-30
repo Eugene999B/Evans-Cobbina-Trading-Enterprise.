@@ -254,9 +254,7 @@ export default function ActivityLogPage() {
               onChange={(event) => updateFilter("workspace", event.target.value)}
             >
               <option value="">All workspaces</option>
-              <option value="spare_parts">Spare Parts</option>
-              <option value="mining">Mining Operations</option>
-              <option value="equipment_hire">Equipment Hire</option>
+              <option value="spare_parts">Trade &amp; Stock</option>
             </select>
           </label>
           <label>

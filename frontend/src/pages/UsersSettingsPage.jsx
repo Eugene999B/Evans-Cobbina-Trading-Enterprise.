@@ -1639,7 +1639,7 @@ This disables login, revokes all active sessions and assigned access, and preser
             <h1>Users & Settings</h1>
             <p>
               Manage staff logins, role permissions, store access and selected-store
-              business settings for Chalin 03 Company Limited.
+              business settings for Evans Cobbina Trading Enterprise.
             </p>
           </div>
 
@@ -1999,7 +1999,7 @@ This disables login, revokes all active sessions and assigned access, and preser
                           name="branch_name"
                           value={settings.branch_name || ""}
                           onChange={handleSettingsChange}
-                          placeholder="Example: Chalin 03 Main Store"
+                          placeholder="Example: Evans Takyikrom"
                         />
                       </div>
 
@@ -2046,7 +2046,7 @@ This disables login, revokes all active sessions and assigned access, and preser
                   <div className="users-settings-section">
                     <h3>Worker Identity Cards</h3>
                     <p style={{ marginTop: 0, color: "#64748b", fontWeight: 750 }}>
-                      These group-wide rules automatically control employee numbers and every new or reissued worker ID card across Spare Parts, Mining and Equipment Hire.
+                      These group-wide rules automatically control employee numbers and every new or reissued worker ID card across the Evans trading branches.
                     </p>
                     <div className="users-form-grid">
                       <div className="users-field">
@@ -2125,7 +2125,7 @@ This disables login, revokes all active sessions and assigned access, and preser
                           name="receipt_footer"
                           value={settings.receipt_footer || ""}
                           onChange={handleSettingsChange}
-                          placeholder="Example: Thank you for doing business with Chalin 03."
+                          placeholder="Example: Thank you for doing business with Evans Trading."
                         />
                       </div>
                     </div>

@@ -305,7 +305,7 @@ export default function BackupPage() {
       {message ? <div className="success-box">{message}</div> : null}
       {error ? <div className="error-box">{error}</div> : null}
 
-      <div className="warning-box"><strong>Current context:</strong> {currentStoreCode} — {currentStoreName}{currentStoreLocation ? ` — ${currentStoreLocation}` : ""}<br /><small>Backup and restore remain system-wide across Spare Parts, Mining Operations, Equipment Hire, users, permissions and audit evidence.</small></div>
+      <div className="warning-box"><strong>Current context:</strong> {currentStoreCode} — {currentStoreName}{currentStoreLocation ? ` — ${currentStoreLocation}` : ""}<br /><small>Backup and restore remain system-wide across trading branches, users, permissions and audit evidence.</small></div>
 
       <form className="section-card" onSubmit={unlockProtectedActions} autoComplete="off" style={{ marginBottom: 18 }}>
         <h2>Protected Action Confirmation</h2>
@@ -317,7 +317,7 @@ export default function BackupPage() {
         <div className="section-card backup-card">
           <h2>Download Full-System Backup</h2>
           <p>Creates one private JSON recovery package containing every current canonical application table.</p>
-          <ul style={{ lineHeight: 1.8, fontWeight: 700 }}><li>All three independent business workspaces</li><li>Users, permissions and location access</li><li>Sales, finance, mining and hire records</li><li>Audit, security, SMS and system evidence</li><li>SHA-256 integrity checksum</li></ul>
+          <ul style={{ lineHeight: 1.8, fontWeight: 700 }}><li>Both trading branches</li><li>Users, permissions and location access</li><li>Inventory, sales and financial records</li><li>Audit, security, SMS and system evidence</li><li>SHA-256 integrity checksum</li></ul>
           <button type="button" onClick={downloadBackup} disabled={!canDownload || !tokenReady || downloading}>{downloading ? "Preparing & Downloading…" : "Download Full-System Backup"}</button>
         </div>
 

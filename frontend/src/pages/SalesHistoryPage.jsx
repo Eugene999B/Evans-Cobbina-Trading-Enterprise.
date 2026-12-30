@@ -1,3 +1,5 @@
+import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
+import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import StaffPlanningPeriods from "../components/StaffPlanningPeriods";
@@ -33,6 +35,8 @@ export default function SalesHistoryPage() {
     "";
 
   const [sales, setSales] = useState([]);
+  const [receiptStatus,setReceiptStatus]=useState("all");
+  const displayedSales=sales.filter(s=>receiptStatus==="all"||(receiptStatus==="voided"?isSaleVoided(s):!isSaleVoided(s)));
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [selectedItems, setSelectedItems] = useState([]);
   const [selectedDebt, setSelectedDebt] = useState(null);
@@ -725,7 +729,7 @@ export default function SalesHistoryPage() {
           }
         }
       `}</style>
-      <div style={{ ...styles.hero, ...compactHero }}>
+      <div className="evx-module-hero" style={{ ...styles.hero, ...compactHero }}>
         <div style={styles.heroGlowOne} />
         <div style={styles.heroGlowTwo} />
 
@@ -828,7 +832,7 @@ export default function SalesHistoryPage() {
         <div style={styles.panelHeader}>
           <div>
             <p style={styles.eyebrowDark}>Search & Audit</p>
-            <h2 style={styles.panelTitle}>Filter Sales - {currentStoreCode}</h2>
+            <h2 style={styles.panelTitle}>Search transactions · {currentStoreCode}</h2>
             <p style={styles.panelSubtitle}>
               Search by receipt number, customer name, phone number, or a
               particular product name. Add a date range to pull that product's
@@ -837,6 +841,7 @@ export default function SalesHistoryPage() {
           </div>
         </div>
 
+        <DateRangeShortcuts from={from} to={to} onChange={range=>{setFrom(range.from);setTo(range.to)}}/>
         <div style={{ ...styles.filterGrid, ...compactFilterGrid }}>
           <div>
             <label>Product name / product ID</label>
@@ -852,7 +857,7 @@ export default function SalesHistoryPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Example: Kwame or CHL-"
+              placeholder="Receipt number or customer"
             />
           </div>
 
@@ -890,7 +895,7 @@ export default function SalesHistoryPage() {
         <div style={styles.panelHeader}>
           <div>
             <p style={styles.eyebrowDark}>Receipt List</p>
-            <h2 style={styles.panelTitle}>Sales List - {currentStoreCode}</h2>
+            <h2 style={styles.panelTitle}>Transaction records · {currentStoreCode}</h2>
             <p style={styles.panelSubtitle}>
               Open a receipt to reprint, download PDF or void the sale.
               {summary.productFilterActive
@@ -902,13 +907,14 @@ export default function SalesHistoryPage() {
           <span style={styles.goldBadge}>{sales.length} record(s)</span>
         </div>
 
-        {sales.length === 0 ? (
+        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Receipt status">{[["all","All records"],["active","Not voided"],["voided","Voided"]].map(([id,label])=><button type="button" key={id} aria-pressed={receiptStatus===id} onClick={()=>setReceiptStatus(id)}>{label}</button>)}</div><span className="evx-inventory-count">{displayedSales.length} of {sales.length} loaded receipts · totals above remain unfiltered</span></div>
+        {displayedSales.length === 0 ? (
           <div style={styles.emptyState}>
             No sales found for {currentStoreCode} — {currentStoreName}.
           </div>
         ) : (
           <div style={styles.salesList}>
-            {sales.map((sale) => {
+            {displayedSales.map((sale) => {
               const voided = isSaleVoided(sale);
 
               return (
@@ -1667,7 +1673,7 @@ const summaryTones = {
   red: { background: "#fee2e2", color: "#991b1b" },
 };
 
-const styles = {
+const styles = workspaceStyles({
   page: {
     width: "100%",
     maxWidth: "1680px",
@@ -2100,4 +2106,4 @@ const styles = {
     display: "grid",
     gridTemplateColumns: "1fr",
   },
-};
+}, "sales-history");

@@ -1,3 +1,4 @@
+import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import AuditUnlockRequestBox from "../components/AuditUnlockRequestBox";
@@ -46,6 +47,8 @@ export default function ExpensesPage() {
     "";
 
   const [expenses, setExpenses] = useState([]);
+  const [closingFilter,setClosingFilter]=useState("all");
+  const displayedExpenses=expenses.filter(p=>closingFilter==="all"||(closingFilter==="deduct"?Number(p.affects_daily_closing)===1:Number(p.affects_daily_closing)!==1));
   const [summary, setSummary] = useState({
     total_expenses: 0,
     expense_count: 0,
@@ -472,7 +475,8 @@ export default function ExpensesPage() {
             </button>
           </section>
         ) : <div className="section-card">
-          <h2>Filter Expenses - {currentStoreCode}</h2>
+          <h2>Find expenditure · {currentStoreCode}</h2>
+          <DateRangeShortcuts from={from} to={to} onChange={range=>{setFrom(range.from);setTo(range.to)}}/>
 
           <label>Search</label>
           <input
@@ -517,9 +521,10 @@ export default function ExpensesPage() {
       </div>
 
       {!requestOnly && <div className="section-card">
-        <h2>Expense Records - {currentStoreCode}</h2>
+        <h2>Expenditure register · {currentStoreCode}</h2>
+        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Cash treatment">{[["all","All expenses"],["deduct","Deduct from closing"],["accounting","Accounting only"]].map(([id,label])=><button type="button" key={id} aria-pressed={closingFilter===id} onClick={()=>setClosingFilter(id)}>{label}</button>)}</div><span className="evx-inventory-count">{displayedExpenses.length} of {expenses.length} loaded expenses</span></div>
 
-        {expenses.length === 0 ? (
+        {displayedExpenses.length === 0 ? (
           <p>No expenses recorded yet for {currentStoreCode}.</p>
         ) : (
           <>
@@ -541,7 +546,7 @@ export default function ExpensesPage() {
               </thead>
 
               <tbody>
-                {expenses.map((expense) => (
+                {displayedExpenses.map((expense) => (
                   <tr key={expense.id}>
                     <td data-label="Date">
                       {new Date(expense.expense_date).toLocaleDateString()}
@@ -606,7 +611,7 @@ export default function ExpensesPage() {
             className="expense-mobile-history"
             aria-label={`Expense history for ${currentStoreCode}`}
           >
-            {expenses.map((expense) => {
+            {displayedExpenses.map((expense) => {
               const storeCode =
                 expense.branch_code ||
                 expense.store_code ||

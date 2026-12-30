@@ -1,3 +1,4 @@
+import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -52,6 +53,8 @@ export default function PurchasesPage() {
   const [products, setProducts] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [purchases, setPurchases] = useState([]);
+  const [settlementFilter,setSettlementFilter]=useState("all");
+  const displayedPurchases=purchases.filter(p=>settlementFilter==="all"||String(p.payment_status).toLowerCase()===settlementFilter);
 
   const [summary, setSummary] = useState({
     total_purchases: 0,
@@ -788,6 +791,7 @@ export default function PurchasesPage() {
       <div className="section-card">
         <h2>Filter Purchases - {currentStoreCode}</h2>
 
+        <DateRangeShortcuts from={from} to={to} onChange={range=>{setFrom(range.from);setTo(range.to)}}/>
         <div className="filter-grid">
           <div>
             <label>Search</label>
@@ -833,11 +837,12 @@ export default function PurchasesPage() {
       </div>
 
       <div className="section-card">
-        <h2>Purchase Records - {currentStoreCode}</h2>
+        <h2>Receiving register · {currentStoreCode}</h2>
+        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Supplier payment status">{[["all","All invoices"],["paid","Paid"],["partial","Partially paid"],["unpaid","Unpaid"]].map(([id,label])=><button type="button" key={id} aria-pressed={settlementFilter===id} onClick={()=>setSettlementFilter(id)}>{label}</button>)}</div><span className="evx-inventory-count">{displayedPurchases.length} of {purchases.length} loaded invoices</span></div>
 
         {detailsLoading && <div className="success-box">Loading details...</div>}
 
-        {purchases.length === 0 ? (
+        {displayedPurchases.length === 0 ? (
           <p>No purchases recorded yet for {currentStoreCode}.</p>
         ) : (
           <table>
@@ -855,7 +860,7 @@ export default function PurchasesPage() {
             </thead>
 
             <tbody>
-              {purchases.map((purchase) => {
+              {displayedPurchases.map((purchase) => {
                 const balance = Number(purchase.balance || 0);
 
                 return (

@@ -28,6 +28,9 @@ export default function LowStockPage() {
     "";
 
   const [products, setProducts] = useState([]);
+  const [severity,setSeverity]=useState("all");
+  const [stockSearch,setStockSearch]=useState("");
+  const filtered=products.filter(p=>(severity==="all"||(severity==="out"?p.stock_status==="out_of_stock":p.stock_status==="low_stock"))&&[p.name,p.product_name,p.category,p.barcode].join(" ").toLowerCase().includes(stockSearch.trim().toLowerCase())).sort((a,b)=>Number(a.quantity)-Number(b.quantity));
   const [summary, setSummary] = useState({
     count: 0,
     out_of_stock_count: 0,
@@ -147,7 +150,7 @@ export default function LowStockPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1>Low Stock / Restock List</h1>
+          <h1>Stock replenishment queue</h1>
           <p>
             See products that are low or out of stock for{" "}
             <strong>
@@ -246,10 +249,11 @@ export default function LowStockPage() {
           </button>
         </div>
 
+        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Stock severity">{[["all","All alerts"],["out","Out of stock"],["low","Low stock"]].map(([id,label])=><button type="button" key={id} aria-pressed={severity===id} onClick={()=>setSeverity(id)}>{label}</button>)}</div><input aria-label="Search stock alerts" placeholder="Search product or category" value={stockSearch} onChange={e=>setStockSearch(e.target.value)}/><span className="evx-inventory-count">{filtered.length} matching items · SMS all includes every alert</span></div>
         {loading ? (
           <p>Loading low stock products for {currentStoreCode}...</p>
-        ) : products.length === 0 ? (
-          <p>No low stock products found for {currentStoreCode}.</p>
+        ) : filtered.length === 0 ? (
+          <p>No matching low stock products found for {currentStoreCode}.</p>
         ) : (
           <table>
             <thead>
@@ -267,7 +271,7 @@ export default function LowStockPage() {
             </thead>
 
             <tbody>
-              {products.map((product) => (
+              {filtered.map((product) => (
                 <tr key={product.id}>
                   <td>{getProductStoreCode(product)}</td>
 

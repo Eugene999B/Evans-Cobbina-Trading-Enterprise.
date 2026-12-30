@@ -1,3 +1,4 @@
+import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -37,6 +38,8 @@ export default function ReturnsPage() {
   const [selectedSale, setSelectedSale] = useState(null);
   const [saleItems, setSaleItems] = useState([]);
   const [returnsList, setReturnsList] = useState([]);
+  const [returnKind,setReturnKind]=useState("all");
+  const displayedReturns=returnsList.filter(r=>returnKind==="all"||(returnKind==="refund"?r.return_type==="refund":r.return_type!=="refund"));
   const [summary, setSummary] = useState({
     return_count: 0,
     total_quantity_returned: 0,
@@ -126,10 +129,10 @@ export default function ReturnsPage() {
     setSales(response.data.sales || []);
   }
 
-  async function loadReturns() {
+  async function loadReturns(overrides=null) {
     if (!canReadHistory) return;
     const response = await axiosClient.get("/returns", {
-      params: { search: returnSearch, from, to },
+      params: overrides && !overrides.nativeEvent ? overrides : { search: returnSearch, from, to },
     });
     setReturnsList(response.data.returns || []);
     setSummary(response.data.summary || {});
@@ -562,7 +565,8 @@ export default function ReturnsPage() {
 
       {canReadHistory && <>
       <div className="section-card">
-        <h2>Filter Return Records - {currentStoreCode}</h2>
+        <h2>Find return records · {currentStoreCode}</h2>
+        <DateRangeShortcuts from={from} to={to} onChange={range=>{setFrom(range.from);setTo(range.to)}}/>
         <div className="filter-grid">
           <div><label>Search</label><input value={returnSearch} onChange={(event) => setReturnSearch(event.target.value)} placeholder="Receipt, customer, product or reason" /></div>
           <div><label>From Date</label><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></div>
@@ -573,15 +577,16 @@ export default function ReturnsPage() {
               setReturnSearch("");
               setFrom("");
               setTo("");
-              window.setTimeout(() => loadReturns(), 0);
+              loadReturns({search:"",from:"",to:""});
             }}>Clear</button>
           </div>
         </div>
       </div>
 
       <div className="section-card">
-        <h2>Executed Return Records - {currentStoreCode}</h2>
-        {returnsList.length === 0 ? (
+        <h2>Processed return register · {currentStoreCode}</h2>
+        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Return outcome">{[["all","All returns"],["refund","Refunded"],["goods","Goods only"]].map(([id,label])=><button type="button" key={id} aria-pressed={returnKind===id} onClick={()=>setReturnKind(id)}>{label}</button>)}</div><span className="evx-inventory-count">{displayedReturns.length} of {returnsList.length} loaded returns</span></div>
+        {displayedReturns.length === 0 ? (
           <p>No executed returns recorded yet for {currentStoreCode}.</p>
         ) : (
           <div className="returns-table-wrap">
@@ -594,7 +599,7 @@ export default function ReturnsPage() {
                 </tr>
               </thead>
               <tbody>
-                {returnsList.map((returnItem) => (
+                {displayedReturns.map((returnItem) => (
                   <tr key={returnItem.id}>
                     <td>{new Date(returnItem.returned_at).toLocaleString()}</td>
                     <td>{getRecordStoreCode(returnItem)}</td>
