@@ -273,6 +273,17 @@ router.get("/", requireAuth, async (req, res) => {
 });
 
 // GET /api/products/low-stock
+router.get("/stock-readiness", requireAuth, async (req,res) => {
+  try {
+    const branchId=requireSelectedBranch(req,res); if(!branchId)return;
+    const days=Number(req.query.days||30),horizon=Number(req.query.horizon||14);
+    if(![7,30,90].includes(days)||![7,14,30].includes(horizon))return res.status(400).json({message:"Choose an available demand period and planning horizon."});
+    const [rows]=await pool.query(`SELECT p.id,p.name,p.category,p.quantity,p.stock_unit,p.pack_label,p.pack_size,p.low_stock_threshold,p.barcode,COALESCE(d.sold,0) sold FROM products p LEFT JOIN (SELECT i.product_id,SUM(i.quantity) sold FROM sale_items i JOIN sales s ON s.id=i.sale_id WHERE s.branch_id=? AND s.created_at>=DATE_SUB(UTC_DATE(),INTERVAL ? DAY) AND s.created_at<DATE_ADD(UTC_DATE(),INTERVAL 1 DAY) AND COALESCE(s.is_voided,0)=0 AND COALESCE(s.sale_status,'completed') NOT IN ('voided','cancelled','canceled') GROUP BY i.product_id) d ON d.product_id=p.id WHERE p.branch_id=? AND p.is_active=TRUE ORDER BY p.name`,[branchId,days-1,branchId]);
+    const {plan}=require("../services/evansStockReadiness");
+    res.set("Cache-Control","no-store").json({days,horizon,asOf:new Date().toISOString().slice(0,10),products:rows.map(p=>plan(p,days,horizon))});
+  } catch(error){console.error("Stock readiness failed",error.message);res.status(500).json({message:"Unable to calculate stock readiness. Please try again."})}
+});
+
 router.get("/low-stock", requireAuth, async (req, res) => {
   try {
     const branchId = requireSelectedBranch(req, res);

@@ -2,7 +2,7 @@ import {workspaceStyles} from "../workspace/visualSystem";
 import evansWorkingLogo from "../assets/evans-working-logo.png?inline";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
-import ExecutiveReportingStudio from "../components/ExecutiveReportingStudio";
+import {Link} from "react-router";
 import { useAuth } from "../context/AuthContext";
 
 function MobilePageFix() {
@@ -1578,12 +1578,8 @@ export default function AuditAccountingPage() {
   return (
     <div className="boss-mobile-fix" style={styles.page}>
       <MobilePageFix />
-      <ExecutiveReportingStudio context="audit" storeCode={currentStoreCode}
-        storeKey={branchId}
-        from={period.start ? apiDate(period.start) : ""}
-        to={period.end ? apiDate(period.end) : ""} />
       <div className="rpt-audit-operational-actions">
-        <span>Audit sign-off, original evidence and period controls continue below.</span>
+        <Link to="/business-reports" className="ef-secondary">Open business reporting studio ↗</Link>
         <div>
           <button type="button" onClick={refreshEverything} disabled={loading}>
             {loading ? "Refreshing…" : "Refresh review"}

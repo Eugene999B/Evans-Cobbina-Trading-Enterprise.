@@ -2,7 +2,7 @@
 // One-off post-listen checks against the NEW running backend. Only the prior
 // disabled release-audit account may be used, never real employees or records.
 const bcrypt=require("bcryptjs"),crypto=require("node:crypto"),{pool}=require("../config/db");
-const marker="evans_debt_brand_release_20261230_v1";
+const marker="evans_finance_release_20261230_v1";
 async function runSecurityReleaseSmoke(port){
  if(process.env.EVANS_RAILWAY_ONLY!=="true"||process.env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||process.env.DB_NAME!=="evans_business")return;
  await new Promise(resolve=>setTimeout(resolve,18000));
@@ -32,6 +32,13 @@ async function runSecurityReleaseSmoke(port){
  await req("/auth/passkeys",404,b.token);await req("/auth/passwordless/mode",404,b.token);
  const month=new Date().toISOString().slice(0,7);
  for(const path of ["/evans-staff","/evans-staff/"+account.id,"/evans-payroll?period="+month,"/evans-finance","/products","/sales","/expenses","/returns","/debts/summary","/daily-closing/summary","/users"])await req(path,200,b.token);
+ const range="from="+month+"-01&to="+new Date().toISOString().slice(0,10);
+ const ledger=await req("/evans-finance?"+range,200,b.token);
+ verify(Array.isArray(ledger.coverage)&&ledger.coverage.length===5&&!!ledger.reports?.trial,"financial reports and source coverage");
+ for(const kind of ["sale","expense","purchase","collection","return"])await req("/evans-finance/sources?kind="+kind+"&"+range,200,b.token);
+ const stock=await req("/products/stock-readiness?days=30&horizon=14",200,b.token);verify(Array.isArray(stock.products),"stock readiness forecast");
+ for(const kind of ["bank","momo"]){const accounts=await req("/treasury/"+kind+"/accounts",200,b.token);if(accounts.accounts?.length){const a=accounts.accounts[0],from=[month+"-01",a.opening_date||""].sort().at(-1),to=new Date().toISOString().slice(0,10);if(from<=to)await req("/treasury/"+kind+"/report?account_id="+a.id+"&from="+from+"&to="+to,200,b.token);}}
+ for(const kind of ["overview","journal","trial","income","balance","operational","sources"])for(const format of ["pdf","xlsx"]){try{const path="/evans-finance/export?kind="+kind+"&format="+format+"&"+range;const r=await fetch(base+"/api"+path,{headers:{origin,authorization:"Bearer "+b.token},signal:AbortSignal.timeout(20000)});const buffer=Buffer.from(await r.arrayBuffer());verify(r.ok&&buffer.subarray(0,format==="pdf"?4:2).toString()===(format==="pdf"?"%PDF":"PK"),"export "+kind+" "+format+" HTTP "+r.status);}catch(e){verify(false,"export "+kind+" "+format+" "+e.name)}}
  for(const token of [a.token,b.token].slice(1)){
   const accounts=await req("/debts/customers?include_paid=true&credit_profiles=1",200,token);
   verify(Array.isArray(accounts.accounts)&&!Object.hasOwn(accounts,"credit_profiles")&&!Object.hasOwn(accounts,"owner_sites"),"simple debt list");

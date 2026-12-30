@@ -1,0 +1,19 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict");
+const F=require("../services/evansFinance"),M=require("../services/evansFinanceReportModel"),S=require("../services/evansFinanceSources"),{plan}=require("../services/evansStockReadiness");
+test("posted ledger reports use exact cent math and cumulative balance sheet",()=>{
+ const data=Object.values(F.chart).map(a=>({...a,debit:0,credit:0,period_debit:0,period_credit:0}));const set=(code,d,c,pd,pc)=>Object.assign(data.find(a=>a.code===code),{debit:d,credit:c,period_debit:pd,period_credit:pc});
+ set("1000",140,10,40,10);set("1200",0,30,0,30);set("3000",0,100,0,0);set("4000",0,40,0,40);set("5000",30,0,30,0);set("6000",10,0,10,0);
+ const metrics=M.financialModel(data);assert.equal(metrics.profit,0);assert.equal(metrics.gross,10);assert.equal(metrics.trialDifference,0);assert.equal(metrics.balanceDifference,0);assert.equal(metrics.assets,100);assert.equal(metrics.equity,100);
+ for(const kind of ["overview","trial","income","balance","operational","sources","journal"]){const r=M.buildFinanceReport(kind,{accounts:data,metrics,from:"2026-12-01",to:"2026-12-30",coverage:[],evidence:{}});assert.ok(r.headers.length);assert.ok(r.summary.length);assert.equal(r.period.to,"2026-12-30");assert.equal(r.rows.every(x=>x.length===r.headers.length),true);}
+});
+test("sales original checkout receipts are distinct from later repayments",async()=>{
+ const db={query:async(sql)=>{if(sql.includes("SELECT * FROM ("))return [[{id:4,date:"2026-12-29",amount:"100.00",tax_amount:"0.00",reference:"TEST",description:"Test",manual_reason:""}]];if(sql.includes("SELECT amount_paid"))return [[{amount_paid:"60.00"}]];if(sql.includes("collected"))return [[{collected:"20.00"}]];if(sql.includes("sale_payment_allocations"))return [[{payment_channel:"cash",amount:"40.00"}]];if(sql.includes("cost_price_at_sale"))return [[{n:1,missing:0,cost:"50.00"}]];throw Error("Unexpected query");}};
+ const draft=await S.draft(db,1,"sale",4,"2026-12-01","2026-12-30");F.entries(draft.lines);assert.equal(draft.lines.find(x=>x.account_code==="1000").debit,40);assert.equal(draft.lines.find(x=>x.account_code==="1100").debit,60);await assert.rejects(S.draft(db,1,"collection",4,"2026-12-01","2026-12-30"),/manual journal/);
+});
+test("stock demand projections respect base units and packages",()=>{const p=plan({quantity:5,sold:30,low_stock_threshold:10,stock_unit:"piece",pack_size:12},30,14);assert.equal(p.coverage,5);assert.equal(p.order,12);assert.equal(p.packs,1);assert.equal(p.status,"minimum");assert.equal(plan({quantity:1,sold:3,stock_unit:"cm"},7,14).order,5);assert.equal(plan({quantity:100,sold:0,low_stock_threshold:0},30,14).coverage,null);});
+test("PDF and Excel exports contain numeric details and a separate chart-data worksheet",async()=>{
+ const QRCode=require("qrcode"),{renderFinanceDocument}=require("../services/evansFinanceDocuments"),excel=require("exceljs"),Excel=excel.default||excel,url="https://example.com/verify/test",qr=await QRCode.toBuffer(url),r={title:"Income statement",subtitle:"Besease | 2026-12-01 to 2026-12-30",headers:["Measure","Amount (GHS)"],rows:[["Revenue",1234.56],["NET RESULT",-23.45]],summary:[{label:"Revenue",value:1234.56,unit:"GHS"}],chart:[["Revenue",1234.56],["Net result",-23.45]],note:"Unreconciled source activity"};
+ const pdf=await renderFinanceDocument({...r,format:"pdf"},{qr,url});assert.equal(pdf.subarray(0,4).toString(),"%PDF");
+ const xlsx=await renderFinanceDocument({...r,format:"xlsx"},{qr,url});const b=new Excel.Workbook();await b.xlsx.load(xlsx);assert.equal(b.getWorksheet("Records").getCell("B8").value,1234.56);assert.equal(b.getWorksheet("Records").getCell("B9").value,-23.45);assert.equal(b.getWorksheet("Chart data").getCell("B9").value,-23.45);assert.ok(b.getWorksheet("Summary"));assert.ok(b.getWorksheet("Verification"));
+});
