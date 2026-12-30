@@ -2,9 +2,10 @@
 // One-off post-listen checks against the NEW running backend. Only the prior
 // disabled release-audit account may be used, never real employees or records.
 const bcrypt=require("bcryptjs"),crypto=require("node:crypto"),{pool}=require("../config/db");
-const marker="evans_security_release_20261230_v1";
+const marker="evans_security_release_20261230_v2";
 async function runSecurityReleaseSmoke(port){
  if(process.env.EVANS_RAILWAY_ONLY!=="true"||process.env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||process.env.DB_NAME!=="evans_business")return;
+ await new Promise(resolve=>setTimeout(resolve,18000));
  const c=await pool.getConnection();let account,armed=false,passes=0,failures=0;
  const verify=(ok,label)=>{console.log("EVANS SECURITY SMOKE "+label+" "+(ok?"PASS":"FAIL"));if(ok)passes++;else failures++;return ok};
  try{
@@ -16,8 +17,8 @@ async function runSecurityReleaseSmoke(port){
  const secret="Ev!7-"+crypto.randomBytes(25).toString("base64url"),replacement="Ev!8-"+crypto.randomBytes(25).toString("base64url");
  await c.beginTransaction();const [locked]=await c.query("UPDATE users SET password_hash=?,is_active=1,must_change_password=1,token_version=token_version+1,failed_login_attempts=0,is_login_locked=0,locked_until=NULL WHERE id=? AND is_active=0 AND username=?",[await bcrypt.hash(secret,12),account.id,account.username]);if(locked.affectedRows!==1){await c.rollback();return}
  for(const b of branches)await c.query("UPDATE user_branch_access SET can_access=1 WHERE user_id=? AND branch_id=?",[account.id,b.id]);await c.query("UPDATE user_business_access SET can_access=1 WHERE user_id=? AND business_unit_id=?",[account.id,trade.id]);await c.commit();armed=true;
- const origin=process.env.FRONTEND_URL,host=(process.env.TRUSTED_API_HOSTS||"").split(",")[0].trim().replace(/^https?:\/\//,""),base="http://127.0.0.1:"+port;
- async function req(path,expected,token,body){try{const r=await fetch(base+"/api"+path,{method:body?"POST":"GET",headers:{origin,host,"x-chalin-origin-key":process.env.CLOUDFLARE_ORIGIN_SECRET||"","x-forwarded-proto":"https",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});verify(r.status===expected,path+" HTTP "+r.status);return await r.json().catch(()=>({}));}catch(e){verify(false,path+" "+e.name);return {}}}
+ const origin="https://evans-frontend-production.up.railway.app",base=origin;
+ async function req(path,expected,token,body){try{const r=await fetch(base+"/api"+path,{method:body?"POST":"GET",headers:{origin,...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});verify(r.status===expected,path+" HTTP "+r.status);return await r.json().catch(()=>({}));}catch(e){verify(false,path+" "+e.name);return {}}}
  const login=(branch,password)=>req("/auth/login",200,null,{identifier:account.username,password,branch_id:branch.id,workspace_code:"spare_parts"});
  const first=await login(branches[0],secret);if(!verify(first.token&&first.user?.must_change_password,"temporary credentials"))return;
  await req("/auth/account-security",403,first.token);
