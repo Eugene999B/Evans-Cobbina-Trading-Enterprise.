@@ -43,3 +43,9 @@ test("staff credentials render exactly two CR80 PDF pages with long names",async
  const pdf=await staffDocument({full_name:"Super Long Employee Example Name for Layout Testing",staff_id:"EVS-000009",role:"accountant",branch_name:"Besease",job_title:"Senior accounts and inventory management employee"},"card",qr);
  const source=pdf.toString("latin1");assert.equal((source.match(/\/Type \/Page\b/g)||[]).length,2);assert.match(source,/MediaBox \[0 0 243 153\]/);
 });
+test("Evans staff card uses concise company identification and retains scan verification",()=>{
+ const source=require("node:fs").readFileSync(require.resolve("../services/evansStaffDocuments"),"utf8");
+ assert.doesNotMatch(source,/not a government ID|for company use only|before relying on it/i);
+ assert.match(source,/SCAN TO VERIFY/);
+ assert.match(source,/DATE ISSUED/);
+});

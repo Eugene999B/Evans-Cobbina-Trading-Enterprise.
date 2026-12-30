@@ -32,13 +32,18 @@ function staffDocument(u,kind,qr){
  doc.addPage();
  const back=doc.linearGradient(0,0,W,H).stop(0,"#0B244D").stop(1,"#153C6E");doc.rect(0,0,W,H).fill(back);pattern(true);bands();
  doc.save().opacity(.065).image(logo,110,35,{fit:[128,87]});doc.restore();
- txt("EVANS  /  PERSONNEL CREDENTIAL",11,12,223,9.5,true,white);txt("VERIFY EMPLOYMENT STATUS",11,25,223,6.4,true,"#EFD17B");
- doc.roundedRect(11,39,86,86,5).fill(white);doc.image(qr,13,41,{width:82});
- txt("SCAN TO VERIFY",11,129,86,6.5,true,"#F3D57C","center",8);
- fit(u.staff_id,109,43,125,13,9.5,true,white,16);
- txt("Issued: "+new Date().toISOString().slice(0,10),109,61,125,7.2,false,"#E0ECFA");
- txt("Confirm this credential is current before relying on it. For company use only; not a government ID.",109,77,122,8,false,white,"left",42);
- txt("Return lost cards to Evans management.",109,125,122,6.8,false,"#E0ECFA","left",20);
+ fit("EVANS COBBINA TRADING ENTERPRISE",11,12,221,9.6,8,true,white,13);
+ txt("EMPLOYEE IDENTIFICATION",11,26,221,6.6,true,"#EFD17B");
+ doc.strokeColor("#D8B763").lineWidth(.55).moveTo(11,35).lineTo(232,35).stroke();
+ doc.roundedRect(11,41,87,87,5).fill(white);doc.image(qr,13,43,{width:83});
+ txt("SCAN TO VERIFY",11,132,87,6.8,true,"#F3D57C","center",9);
+ txt("STAFF NUMBER",109,44,123,6.4,true,"#F3D57C");
+ fit(u.staff_id,109,55,123,15,9.5,true,white,20);
+ doc.strokeColor("#7897B7").lineWidth(.45).moveTo(109,81).lineTo(232,81).stroke();
+ txt("DATE ISSUED",109,88,123,6.4,true,"#F3D57C");
+ const issued=new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"Africa/Accra"}).format(new Date());
+ fit(issued,109,99,123,11,8,true,white,14);
+ txt("If found, return to Evans management.",109,128,123,6.7,false,"#E0ECFA","left",17);
  }else{
  const W=523;doc.rect(0,0,595,12).fill(navy);doc.polygon([0,12],[595,12],[595,20],[405,20]).fill(gold);doc.save().opacity(.055).image(logo,105,330,{fit:[385,260]});doc.restore();doc.rect(36,36,W,5).fill(gold);doc.image(logo,36,52,{fit:[135,90]});txt("EVANS COBBINA\nTRADING ENTERPRISE",230,58,329,15,true,navy,"right");txt(appointment?"HUMAN RESOURCES / DRAFT":"PERSONNEL RECORD / CONFIDENTIAL",230,98,329,9,true,muted,"right");doc.strokeColor("#D4DEEA").moveTo(36,150).lineTo(559,150).stroke();
  txt(appointment?"Appointment letter":"Staff profile & registration",36,165,W,25,true,navy);txt("Staff ID: "+u.staff_id+"    •    "+branch(u),36,200,W,11,false,muted);
