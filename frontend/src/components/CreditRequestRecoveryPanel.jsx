@@ -37,7 +37,7 @@ export default function CreditRequestRecoveryPanel({branchId,userId,onPosted,onC
   }
   if(!visible)return null;
   return <section className="ccp">
-    <div className="ccp-heading"><div><small>CHALIN03 · CREDIT INTELLIGENCE</small><h3>My credit requests</h3></div><span className="ccp-preview">Staging preview</span></div>
+    <div className="ccp-heading"><div><small>EVANS · CREDIT INTELLIGENCE</small><h3>My credit requests</h3></div><span className="ccp-preview">Staging preview</span></div>
     <p>Resume approved purchases after a browser reload. The original request and exact server-priced sale are recovered securely from the server.</p>
     <button type="button" disabled={busy} onClick={()=>setReload(v=>v+1)}>Refresh requests</button>
     {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}

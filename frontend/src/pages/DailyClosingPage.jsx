@@ -1,3 +1,4 @@
+import DateRangeShortcuts,{DateFields} from "../workspace/DateRangeShortcuts";
 import {useRecordOpen} from "../workspace/RecordSearch";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -435,9 +436,10 @@ function ManagementClosingPage() {
   const [closingDate, setClosingDate] = useState(getTodayDate());
   const [summary, setSummary] = useState(null);
   const [closings, setClosings] = useState([]);
+  const [archivePeriod,setArchivePeriod]=useState({from:"",to:""});
   const [archiveFilter,setArchiveFilter]=useState("all");
   const [archiveSearch,setArchiveSearch]=useState("");
-  const displayedClosings=closings.filter(c=>{const difference=c.difference_total==null?null:Number(c.difference_total);const balanced=Number.isFinite(difference)&&Math.abs(difference)<0.01;return (archiveFilter==="all"||(archiveFilter==="balanced"?balanced:!balanced))&&[c.closing_date,c.closed_by_name,c.verification_status].join(" ").toLowerCase().includes(archiveSearch.trim().toLowerCase())});
+  const displayedClosings=closings.filter(c=>{const difference=c.difference_total==null?null:Number(c.difference_total);const balanced=Number.isFinite(difference)&&Math.abs(difference)<0.01;return (!archivePeriod.from||String(c.closing_date||"").slice(0,10)>=archivePeriod.from)&&(!archivePeriod.to||(String(c.closing_date||"").slice(0,10)&&String(c.closing_date||"").slice(0,10)<=archivePeriod.to))&&(archiveFilter==="all"||(archiveFilter==="balanced"?balanced:!balanced))&&[c.closing_date,c.closed_by_name,c.verification_status].join(" ").toLowerCase().includes(archiveSearch.trim().toLowerCase())});
   const [controlSummary, setControlSummary] = useState(null);
   const [existingClosing, setExistingClosing] = useState(null);
   const [submission, setSubmission] = useState(null);
@@ -946,7 +948,7 @@ function ManagementClosingPage() {
         </div>
 
         <div className="dc-hero-control">
-          <div className="dc-date-control">
+          <div className="dc-date-control"><div className="ev-closing-days"><button type="button" disabled={loading||saving} onClick={()=>openClosingDate(new Date(Date.now()-86400000).toISOString().slice(0,10))}>Yesterday</button><button type="button" disabled={loading||saving} onClick={()=>openClosingDate(getTodayDate())}>Today</button></div>
             <label htmlFor="dc-closing-date">Closing date</label>
             <input
               id="dc-closing-date"
@@ -1828,7 +1830,7 @@ function ManagementClosingPage() {
             </p>
           </div>
         </div>
-        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Closing archive status">{[["all","All closings"],["balanced","Balanced"],["variance","Variance / unknown"]].map(([id,label])=><button type="button" key={id} aria-pressed={archiveFilter===id} onClick={()=>setArchiveFilter(id)}>{label}</button>)}</div><input aria-label="Find closing record" placeholder="Date, staff or verification" value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span className="evx-inventory-count">{displayedClosings.length} of {closings.length} saved closings</span></div>
+        <DateRangeShortcuts from={archivePeriod.from} to={archivePeriod.to} automatic onChange={setArchivePeriod}/><DateFields from={archivePeriod.from} to={archivePeriod.to} onChange={setArchivePeriod}/><div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Closing archive status">{[["all","All closings"],["balanced","Balanced"],["variance","Variance / unknown"]].map(([id,label])=><button type="button" key={id} aria-pressed={archiveFilter===id} onClick={()=>setArchiveFilter(id)}>{label}</button>)}</div><input aria-label="Find closing record" placeholder="Date, staff or verification" value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span className="evx-inventory-count">{displayedClosings.length} of {closings.length} saved closings</span></div>
         {displayedClosings.length===0&&closings.length>0?<p className="evx-dash-empty">No closings match this filter.</p>:<SavedClosingList closings={displayedClosings} onOpenDate={openClosingDate} />}
       </section>
     </main>

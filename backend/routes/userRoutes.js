@@ -775,6 +775,8 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
       });
     }
 
+    const evansProfile=process.env.EVANS_RAILWAY_ONLY==="true"?req.body.staff_profile:undefined;
+    if(evansProfile!==undefined){try{require("../services/evansStaffProfile").parseProfile(evansProfile)}catch(e){return res.status(400).json({message:e.message})}}
     const selectedBranchIds = normalizeBranchIds(branch_ids, branchId);
     // Preserve the required DB column, but do not create a usable password for
     // users invited after the verified passwordless-only cutover.
@@ -811,6 +813,7 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
       ]
     );
 
+    if(evansProfile!==undefined)await require("../services/evansStaffProfile").saveProfile(connection,result.insertId,evansProfile,req.user.id);
     if(process.env.EVANS_RAILWAY_ONLY==="true" && !passwordlessOnly)await connection.query("UPDATE users SET must_change_password=1 WHERE id=?",[result.insertId]);
     await setUserBranchAccess(
       connection,

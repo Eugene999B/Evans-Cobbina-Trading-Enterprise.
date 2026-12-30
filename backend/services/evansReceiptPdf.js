@@ -2,84 +2,70 @@
 const PDFDocument=require("pdfkit");
 const {thermalLogo,logo,proof,consume,COMPANY}=require("./evansDocumentProof");
 const money=n=>Number(n||0).toLocaleString("en-GH",{minimumFractionDigits:2,maximumFractionDigits:2});
-const safe=v=>String(v??"").trim()||"-";
+const safe=v=>String(v??"").trim()||"—";
 const voided=s=>Number(s.is_voided)===1||["cancelled","voided"].includes(s.sale_status);
+const date=v=>new Date(v).toLocaleString("en-GB",{timeZone:"Africa/Accra"});
 function renderReceipt(res,sale,items,branch,settings,wide=false){
  const p=proof();if(!p)throw Error("Verification context required");
- const width=wide?595.28:226.77, m=wide?36:12, inner=width-m*2;
- const doc=new PDFDocument({autoFirstPage:false,info:{Title:"Receipt "+sale.receipt_number,Author:COMPANY}});
- const font=(bold=false,size=9)=>doc.font(bold?"Helvetica-Bold":"Helvetica").fontSize(size).fillColor("#171717");
- const text=(v,x,y,w,bold=false,size=9,align="left")=>font(bold,size).text(safe(v),x,y,{width:w,align,lineGap:1});
- const height=(v,w,bold=false,size=9)=>font(bold,size).heightOfString(safe(v),{width:w,lineGap:1});
- const nameWidth=wide?inner*.50:inner*.46,qtyW=wide?inner*.12:23,unitW=wide?inner*.17:41,amtW=inner-nameWidth-qtyW-unitW;
- // Measure before creating the only continuous 80 mm page; large orders use multiple sheets if necessary.
- doc.addPage({size:[width,1000],margin:m});
- let rows=items.map(i=>({i,h:Math.max(13,height(i.product_name,nameWidth-6,false,wide?10:8)+7)}));
- const infoRows=[...(!wide?[["Branch",branch]]:[]),["Date",new Date(sale.created_at).toLocaleString("en-GB",{timeZone:"Africa/Accra"})],["Customer",sale.customer_name||"Walk-in customer"],["Phone",sale.customer_phone||"-"],["Served by",sale.staff_name||"-"],["Payment",sale.payment_type],...(voided(sale)?[["Void reason",sale.void_reason||"-"]]:[])];
- const infoH=infoRows.reduce((n,[k,v])=>n+Math.max(13,height(v,inner*.62,false,8)+4),0);
- // PDFKit page dimensions cannot be changed after generation. The first page is the receipt;
- // more rows paginate with a repeated title and table heading.
- const maxPage=wide?841.89:Math.min(12000,Math.max(610,585+infoH+rows.reduce((n,r)=>n+r.h+2,0)+(settings.business_phone?14:0)+(voided(sale)?40:0)));
- // Allocate the intended page and discard the measurement instance.
- const out=new PDFDocument({size:[width,maxPage],margin:m,info:{Title:"Receipt "+sale.receipt_number,Author:COMPANY}});
- doc.end();
- const d=out;let y=m;
- const color=wide?"#EFB900":"#171717", navy=wide?"#092552":"#171717", muted=wide?"#55667B":"#333333", border=wide?"#D2DBE6":"#6B6B6B";
- const f=(b=false,s=9)=>d.font(b?"Helvetica-Bold":"Helvetica").fontSize(s).fillColor("#171717");
- const write=(v,x,Y,w,b=false,s=9,a="left")=>f(b,s).text(safe(v),x,Y,{width:w,align:a,lineGap:1});
- const rule=()=>{d.strokeColor(border).lineWidth(.6).moveTo(m,y).lineTo(width-m,y).stroke();y+=8;};
- function header(cont=false){
-  d.rect(m,y,inner,4).fill(color);y+=12;
-  if(wide){
-   const top=y;
-   if(!cont)d.image(logo,m,top,{fit:[158,106]});
-   const titleX=cont?m:m+181,titleW=width-m-titleX;
-   d.font("Helvetica-Bold").fontSize(cont?15:25).fillColor(navy).text(cont?"Sales receipt / continued":"Sales receipt",titleX,top+4,{width:titleW,align:"right"});
-   d.font("Helvetica-Bold").fontSize(11).fillColor(navy).text(safe(sale.receipt_number),titleX,top+37,{width:titleW,align:"right"});
-   if(!cont){
-    d.font("Helvetica").fontSize(10).fillColor(muted).text(COMPANY,titleX,top+56,{width:titleW,align:"right"});
-    write(branch,titleX,top+73,titleW,true,10,"right");
-    y=top+116;
-    if(settings.business_phone){write(settings.business_phone,m,y,inner,false,9,"right");y+=14;}
-   }else y=top+58;
-  }else{
-   if(!cont){const lw=137,lh=lw/(381/256);d.image(thermalLogo,(width-lw)/2,y,{width:lw,height:lh});y+=lh+5;write(COMPANY,m,y,inner,true,8,"center");y+=20;}
-   write(cont?"RECEIPT / CONTINUED":"SALES RECEIPT",m,y,inner,true,12,"center");y+=17;
-   write(sale.receipt_number,m,y,inner,true,9,"center");y+=15;
-   if(!cont&&settings.business_phone){write(settings.business_phone,m,y,inner,false,8,"center");y+=13;}
-  }
-  if(voided(sale)&&!cont){d.rect(m,y,inner,25).strokeColor(wide?"#B43A44":"#171717").stroke();write("VOIDED / CANCELLED - NOT VALID INCOME",m+3,y+6,inner-6,true,8,"center");y+=32;}
-  rule();
- }
- const detail=(k,v)=>{const sz=wide?10:8,h=Math.max(wide?17:13,f(false,sz).heightOfString(safe(v),{width:inner*.62,lineGap:1})+4);write(k,m,y,inner*.37,true,sz);write(v,m+inner*.38,y,inner*.62,false,sz);y+=h;};
- const tableHeader=()=>{if(wide)d.rect(m,y,inner,20).fill(navy);else d.rect(m,y,inner,20).strokeColor("#171717").stroke();d.font("Helvetica-Bold").fontSize(7.5).fillColor(wide?"#FFFFFF":"#171717");for(const [v,x,w,a] of [["ITEM",m+3,nameWidth-3,"left"],["QTY",m+nameWidth,qtyW,"right"],["UNIT",m+nameWidth+qtyW,unitW,"right"],["TOTAL",m+nameWidth+qtyW+unitW,amtW-3,"right"]])d.text(v,x,y+6,{width:w,align:a,lineBreak:false});y+=24;};
- d.pipe(res);header();for(const [k,v] of infoRows)detail(k,v);rule();tableHeader();
- for(const [rowIndex,{i,h}] of rows.entries()){
-  if(y+h>maxPage-m-25){d.addPage();y=m;header(true);tableHeader();}
-  if(wide&&rowIndex%2===0)d.rect(m,y-2,inner,h+2).fill("#F2F5F9");
-  write(i.product_name,m+2,y,nameWidth-6,false,wide?10:8);
-  const number=(v,x,w)=>{const t=safe(v);let size=wide?10:8;while(size>5&&f(false,size).widthOfString(t)>w-3)size-=.25;write(t,x,y,w-2,false,size,"right");};
-  number(i.quantity,m+nameWidth,qtyW);number(money(i.unit_price),m+nameWidth+qtyW,unitW);number(money(i.line_total),m+nameWidth+qtyW+unitW,amtW);y+=h+2;
-  if(!wide){d.strokeColor("#BBBBBB").lineWidth(.25).moveTo(m,y-2).lineTo(width-m,y-2).stroke();}
-
- }
- if(y+330>maxPage-m){d.addPage();y=m;header(true);}
- rule();
- const total=(k,v,b=false)=>{if(b){if(wide)d.rect(m,y-3,inner,22).fill("#EEF3F9");else d.rect(m,y-3,inner,21).strokeColor("#171717").stroke();}write(k,m+4,y,inner*.53,b,b?11:wide?10:8);const t=money(v);let size=b?11:wide?10:8;while(size>5&&f(b,size).widthOfString(t)>inner*.42-7)size-=.25;write(t,m+inner*.55,y,inner*.45-5,b,size,"right");y+=b?25:15;};
- total("Subtotal (GHS)",sale.subtotal);total("Discount",sale.discount_amount);total("Tax",sale.tax_amount);total("TOTAL (GHS)",sale.total,true);total("Tendered",sale.amount_tendered);total("Paid",sale.amount_paid);total("Change",sale.change_due);total("Balance",sale.balance,true);
- if(voided(sale))total("Valid sales total",0,true);
- rule();
+ const W=wide?595.28:226.77,M=wide?36:9,I=W-2*M;
+ const navy=wide?"#092552":"#000000",gold=wide?"#F4BE27":"#000000",ink=wide?"#26374B":"#000000",muted=wide?"#53667C":"#000000";
+ const d=new PDFDocument({autoFirstPage:false,margin:0,info:{Title:"Evans receipt "+sale.receipt_number,Author:COMPANY}});
+ const font=(b=false,s=9,c=ink)=>d.font(b?"Helvetica-Bold":"Helvetica").fontSize(s).fillColor(c);
+ const measure=new PDFDocument({size:[W,12000],margin:0});measure.on("data",()=>{});
+ const h=(v,w,b=false,s=9)=>measure.font(b?"Helvetica-Bold":"Helvetica").fontSize(s).heightOfString(safe(v),{width:w,lineGap:1});
+ const t=(v,x,y,w,b=false,s=9,a="left",c=ink)=>font(b,s,c).text(safe(v),x,y,{width:w,align:a,lineGap:1});
+ const num=(v,x,y,w,b=false,s=9)=>{while(s>5&&font(b,s).widthOfString(safe(v))>w)s-=.25;t(v,x,y,w,b,s,"right")};
+ const ref=safe(sale.receipt_number),status=voided(sale)?"VOIDED — NOT VALID INCOME":"SALES RECEIPT";
+ const info=[["Branch",branch],["Date",date(sale.created_at)],["Customer",sale.customer_name||"Walk-in customer"],["Phone",sale.customer_phone||"—"],["Served by",sale.staff_name||"—"],["Payment",sale.payment_type],...(voided(sale)?[["Void reason",sale.void_reason||"Not recorded"]]:[])];
+ const rows=items.map(i=>({i,h:wide?Math.max(29,h(i.product_name,I*.49,true,10)+14):h(i.product_name,I,true,9)+23}));
+ const infoH=info.reduce((n,[k,v])=>n+Math.max(14,h(v,I*.64,false,8)+4),0);
+ const height=wide?841.89:Math.min(12000,Math.max(440,475+infoH+h(ref,I,true,10)+rows.reduce((n,r)=>n+r.h,0)));
+ d.pipe(res);d.addPage({size:[W,height],margin:0});let y=M;
+ function line(dashed=false){d.save().strokeColor(wide?"#C7D2DF":"#000").lineWidth(.5);if(dashed)d.dash(2,{space:2});d.moveTo(M,y).lineTo(W-M,y).stroke().restore();y+=8}
+ function header(continued=false){
  if(wide){
-  const panelH=111;d.roundedRect(m,y,inner,panelH,6).strokeColor(border).stroke();d.image(p.qr,m+10,y+8,{width:91});
-  d.font("Helvetica-Bold").fontSize(12).fillColor(navy).text("Verify this receipt",m+112,y+14,{width:inner-126});
-  d.font("Helvetica").fontSize(9).fillColor(muted).text("Scan the QR code to confirm the receipt number, amount and current status. Compare your digital file on the verification page.",m+112,y+34,{width:inner-126,lineGap:2});
-  d.font("Helvetica-Bold").fontSize(9).fillColor(navy).text("Open verification page",m+112,y+83,{width:inner-126,link:p.url,underline:true});y+=panelH+10;
+ d.rect(M,y,I,5).fill(gold);y+=16;const top=y;
+ if(!continued)d.image(logo,M,top,{fit:[150,100]});
+ const xx=continued?M:M+170,ww=W-M-xx;
+ t(continued?"Sales receipt / continued":"Sales receipt",xx,top,ww,true,continued?17:28,"right",navy);
+ t(ref,xx,top+(continued?25:37),ww,true,12,"right",navy);
+ if(!continued){t(branch,xx,top+61,ww,false,10,"right",muted);t(date(sale.created_at),xx,top+77,ww,false,10,"right",muted);y=top+112;}else y=top+51;
+ if(!continued&&settings.business_phone){t(settings.business_phone,M,y,I,false,9,"right",muted);y+=14}
  }else{
-  write("SCAN TO VERIFY",m,y,inner,true,9,"center");y+=15;
-  d.image(p.qr,(width-92)/2,y,{width:92});y+=97;
-  write("Confirm receipt number, total and status online.",m,y,inner,false,7.5,"center");y+=24;
+ if(!continued){const lw=132;d.image(thermalLogo,(W-lw)/2,y,{width:lw});y+=lw*256/381+5;t(COMPANY,M,y,I,true,7.5,"center");y+=20;}
+ t(continued?"RECEIPT CONTINUED":status,M,y,I,true,11,"center");y+=17;t(ref,M,y,I,true,10,"center");y+=h(ref,I,true,10)+6;
+ if(!continued&&settings.business_phone){t(settings.business_phone,M,y,I,false,8,"center");y+=13;}
  }
- write("Thank you for trading with Evans.",m,y,inner,true,8,"center");
- consume();d.end();
+ if(wide&&voided(sale)){d.rect(M,y,I,22).fill("#FCE9E9");t(status,M+6,y+5,I-12,true,10,"center","#A4222A");y+=28;}
+ line(!wide);
+ }
+ function detail(k,v){const labelW=I*.33,sz=wide?10:8;const rh=Math.max(wide?18:14,h(v,I-labelW-5,false,sz)+4);t(k,M,y,labelW,true,sz,"left",muted);t(v,M+labelW+5,y,I-labelW-5,false,sz);y+=rh}
+ function tableHead(){if(wide){d.rect(M,y,I,25).fill("#EAF0F7");t("DESCRIPTION",M+8,y+8,I*.48,true,8,"left",navy);t("QTY",M+I*.50,y+8,I*.10,true,8,"right",navy);t("UNIT PRICE",M+I*.61,y+8,I*.17,true,8,"right",navy);t("AMOUNT",M+I*.79,y+8,I*.19,true,8,"right",navy);y+=33;}else{t("ITEM / QTY × PRICE",M,y,I*.66,true,8);t("AMOUNT",M+I*.68,y,I*.32,true,8,"right");y+=16}}
+ header();for(const [k,v] of info){if(wide&&["Branch","Date"].includes(k))continue;detail(k,v)}line(!wide);tableHead();
+ for(const {i,h:rh} of rows){
+ if(y+rh>height-M-14){d.addPage({size:[W,height],margin:0});y=M;header(true);tableHead();}
+ if(wide){t(i.product_name,M+8,y,I*.48,true,10);num(i.quantity,M+I*.50,y,I*.10,false,10);num(money(i.unit_price),M+I*.61,y,I*.17,false,10);num(money(i.line_total),M+I*.79,y,I*.19,true,10);y+=rh-7;line();}
+ else{t(i.product_name,M,y,I,true,9);y+=h(i.product_name,I,true,9)+3;t(safe(i.quantity)+" × "+money(i.unit_price),M+2,y,I*.62,false,8);num(money(i.line_total),M+I*.65,y,I*.35,true,9);y+=17;}
+ }
+ const totals=[["Subtotal",sale.subtotal],["Discount",sale.discount_amount],["Tax",sale.tax_amount],["Tendered",sale.amount_tendered],["Paid",sale.amount_paid],["Change",sale.change_due],["Balance",sale.balance]];
+ const reserve=wide?300:236;
+ if(y+reserve>height-M){d.addPage({size:[W,height],margin:0});y=M;header(true);}
+ line(!wide);
+ if(wide){
+ const summaryW=I*.49,sx=W-M-summaryW;const start=y;
+ d.rect(M,y,I*.45,86).fill("#F1F5FA");t("PAYMENT SUMMARY",M+10,y+11,I*.45-20,true,9,"left",navy);t(sale.payment_type,M+10,y+29,I*.45-20,true,13,"left",navy);t("All amounts in Ghana cedis (GHS).",M+10,y+53,I*.45-20,false,9,"left",muted);
+ for(const [k,v] of totals.slice(0,3)){t(k,sx,y,summaryW*.50,false,10);num(money(v),sx+summaryW*.51,y,summaryW*.49,false,10);y+=17}
+ d.rect(sx,y,summaryW,30).fill(navy);t("TOTAL (GHS)",sx+8,y+9,summaryW*.51,true,10,"left","#fff");font(true,13,"#fff").text(money(sale.total),sx+summaryW*.45,y+7,{width:summaryW*.55-8,align:"right"});y+=39;
+ for(const [k,v] of totals.slice(3)){t(k,sx,y,summaryW*.50,k==="Balance",10);num(money(v),sx+summaryW*.51,y,summaryW*.49,k==="Balance",10);y+=17}
+ y=Math.max(y,start+100)+13;
+ d.rect(M,y,I,91).strokeColor("#C7D2DF").stroke();d.image(p.qr,M+8,y+6,{width:78});t("VERIFY RECEIPT",M+98,y+13,I-111,true,11,"left",navy);t("Scan to check the receipt reference, amount and current status. The verification page can compare the original digital PDF.",M+98,y+33,I-111,false,9,"left",muted);font(true,9,navy).text("Open verification page",M+98,y+70,{width:I-111,link:p.url,underline:true});y+=103;
+ }else{
+ const pair=(k,v,b=false)=>{t(k,M,y,I*.50,b,b?10:8);num(money(v),M+I*.51,y,I*.49,b,b?11:9);y+=b?18:13};
+ for(const [k,v] of totals.slice(0,3))pair(k,v);
+ y+=2;line(true);pair("TOTAL GHS",sale.total,true);for(const [k,v] of totals.slice(3))pair(k,v,k==="Balance");
+ y+=2;line(true);t("SCAN TO VERIFY",M,y,I,true,9,"center");y+=13;d.image(p.qr,(W-77)/2,y,{width:77});y+=81;t("Check receipt reference, amount and validity.",M,y,I,false,7.5,"center");y+=15;
+ }
+ t("Thank you for trading with Evans.",M,y,I,true,8,"center",navy);
+ consume();measure.end();d.end();
 }
 module.exports={renderReceipt};

@@ -1,3 +1,4 @@
+import DateRangeShortcuts,{DateFields} from "../workspace/DateRangeShortcuts";
 import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import evansLogo from "../assets/evans-working-logo.png?inline";
@@ -310,6 +311,7 @@ export default function DebtsPage() {
   const [summary, setSummary] = useState({});
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("owing");
+  const [duePeriod,setDuePeriod]=useState({from:"",to:""});
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -811,7 +813,7 @@ export default function DebtsPage() {
 
   const visibleAccounts = accounts.filter(
     (account) =>
-      accountMatches(account, search) && accountMatchesFilter(account, filter)
+      accountMatches(account, search) && accountMatchesFilter(account, filter) && (!duePeriod.from||String(account.next_due_date||"").slice(0,10)>=duePeriod.from) && (!duePeriod.to||(account.next_due_date&&String(account.next_due_date).slice(0,10)<=duePeriod.to))
   );
 
   return (
@@ -958,9 +960,9 @@ export default function DebtsPage() {
             </div>
           </div>
 
-          <div className="debt-desk__result-heading">
+          <div className="ev-due-filter"><strong>Next payment due</strong><DateRangeShortcuts from={duePeriod.from} to={duePeriod.to} automatic onChange={setDuePeriod}/><DateFields from={duePeriod.from} to={duePeriod.to} onChange={setDuePeriod}/></div><div className="debt-desk__result-heading">
             <div>
-              <strong>{visibleAccounts.length} account(s)</strong>
+              <strong>{visibleAccounts.length} accounts · {money(visibleAccounts.reduce((n,a)=>n+numberValue(a.outstanding_balance),0))} outstanding</strong>
               <span>
                 {storeName}
                 {storeLocation ? ` · ${storeLocation}` : ""}
@@ -1438,7 +1440,7 @@ function AccountCard({ account, onOpen, onPay }) {
         onClick={onOpen}
       >
         <div className="debt-desk__avatar">
-          {String(account.customer_name || "C").slice(0, 1).toUpperCase()}
+          {String(account.customer_name || "C").replace(/^\[DEMO\]\s*/i,"").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()}
         </div>
         <div className="debt-desk__account-copy">
           <div className="debt-desk__account-title" style={{display:"flex",flexWrap:"wrap",gap:6,minWidth:0}}>

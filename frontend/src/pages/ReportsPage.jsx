@@ -1,3 +1,4 @@
+import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
@@ -498,7 +499,7 @@ export default function ReportsPage() {
           {canViewCost && <Link className="report-business-link" to="/audit-accounting">Financial control →</Link>}
         </div>
         <p>{currentStoreCode} — {currentStoreName}</p>
-        <form onSubmit={e=>{e.preventDefault();applyPeriod();}} className="report-period-fields">
+        <DateRangeShortcuts from={from} to={to} automatic onChange={applyPeriod}/><form onSubmit={e=>{e.preventDefault();applyPeriod();}} className="report-period-fields ev-smart-filter">
           <label>From date<input type="date" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label>
           <label>To date<input type="date" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></label>
           <button type="submit" disabled={Boolean(from&&to&&from>to)}>Refresh report</button>

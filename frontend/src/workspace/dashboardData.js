@@ -45,6 +45,8 @@ export function dateRange(period, now=new Date()){
  const date=offset=>new Date(day+offset*86400000).toISOString().slice(0,10);
  switch(period){
  case 'today':return {from:today,to:today};
+ case 'yesterday':return {from:date(-1),to:date(-1)};
+ case 'year':return {from:today.slice(0,4)+'-01-01',to:today};
  case 'week':return {from:date(-6),to:today};
  case 'month':return {from:today.slice(0,7)+'-01',to:today};
  case 'previous':{const end=new Date(Date.parse(today.slice(0,7)+'-01T00:00:00Z')-86400000).toISOString().slice(0,10);return {from:end.slice(0,7)+'-01',to:end};}

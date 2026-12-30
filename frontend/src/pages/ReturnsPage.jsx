@@ -18,6 +18,7 @@ const EMPTY_FORM = {
 };
 
 export default function ReturnsPage() {
+  const filterRequest=useRef(0);
   useRecordOpen("return",r=>{setReturnSearch(r.title);setFrom("");setTo("");setReturnKind("all");loadReturns({record_id:r.id,search:"",from:"",to:""}).catch(()=>{});});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const role = String(user?.role || "").toLowerCase();
@@ -133,10 +134,12 @@ export default function ReturnsPage() {
   }
 
   async function loadReturns(overrides=null) {
+    const request=++filterRequest.current;
     if (!canReadHistory) return;
     const response = await axiosClient.get("/returns", {
       params: overrides && !overrides.nativeEvent ? overrides : { search: returnSearch, from, to },
     });
+    if(request!==filterRequest.current)return;
     setReturnsList(response.data.returns || []);
     setSummary(response.data.summary || {});
   }
@@ -545,8 +548,8 @@ export default function ReturnsPage() {
       {canReadHistory && <>
       <div className="section-card">
         <h2>Find return records · {currentStoreCode}</h2>
-        <DateRangeShortcuts from={from} to={to} onChange={range=>{setFrom(range.from);setTo(range.to)}}/>
-        <div className="filter-grid">
+        <DateRangeShortcuts from={from} to={to} automatic onChange={range=>{setFrom(range.from);setTo(range.to);loadReturns({search:returnSearch,...range}).catch(e=>setError(e.response?.data?.message||"Could not load the selected period."))}}/>
+        <div className="filter-grid ev-smart-filter">
           <div><label>Search</label><input value={returnSearch} onChange={(event) => setReturnSearch(event.target.value)} placeholder="Receipt, customer, product or reason" /></div>
           <div><label>From Date</label><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></div>
           <div><label>To Date</label><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></div>

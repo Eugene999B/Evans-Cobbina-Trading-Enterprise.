@@ -30,7 +30,7 @@ export default function CustomerCreditApprovalPanel({branchId,userId}){
   if(!visible)return null;
   const payload=selected?payloadOf(selected):null;
   return <section className="ccp">
-    <div className="ccp-heading"><div><small>CHALIN03 · CREDIT INTELLIGENCE</small><h3>Credit Approval Centre</h3></div><span className="ccp-preview">Staging preview</span></div>
+    <div className="ccp-heading"><div><small>EVANS · CREDIT INTELLIGENCE</small><h3>Credit Approval Centre</h3></div><span className="ccp-preview">Staging preview</span></div>
     <p>Review over-limit credit purchases before a sale is posted. Approval is not a payment or receipt.</p>
     <button type="button" disabled={busy} onClick={()=>setReload(v=>v+1)}>Refresh requests</button>
     {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}

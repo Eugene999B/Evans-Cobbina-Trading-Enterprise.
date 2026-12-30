@@ -1,3 +1,4 @@
+import EvansStaffProfileFields,{blankStaffProfile} from "../components/EvansStaffProfileFields";
 import {useRecordOpen} from "../workspace/RecordSearch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -222,7 +223,8 @@ export default function UsersSettingsPage() {
   const [offboardingUserId, setOffboardingUserId] = useState("");
   const [roleDraftByUser, setRoleDraftByUser] = useState({});
   const [savingRoleUserId, setSavingRoleUserId] = useState(null);
-  const [activePanel, setActivePanel] = useState("users");
+  const [activePanel, setActivePanel] = useState(()=>new URLSearchParams(window.location.search).get("panel")==="create"?"create":"users");
+  const [staffProfile,setStaffProfile]=useState(blankStaffProfile);
 
   const selectedBranchId = Number(
     currentUser?.branch_id || currentUser?.default_branch_id || 0
@@ -609,12 +611,14 @@ export default function UsersSettingsPage() {
     try {
       const response=await axiosClient.post("/users", {
         ...userForm,
+        staff_profile:staffProfile,
         branch_ids: userForm.branch_ids.map((branchId) => Number(branchId)),
         can_access_all_branches:
           userForm.can_access_all_branches || userForm.role === "admin",
       });
 
-      setMessage("User created successfully."+staffSmsFeedback(response.data));
+      setMessage("Staff account created. Staff ID assigned automatically."+staffSmsFeedback(response.data));
+      setStaffProfile(blankStaffProfile);
       setUserForm({
         ...emptyUserForm,
         branch_ids: selectedBranchId ? [selectedBranchId] : [],
@@ -1796,7 +1800,7 @@ This disables login, revokes all active sessions and assigned access, and preser
                         type="password"
                         value={userForm.password}
                         onChange={handleUserChange}
-                        placeholder="Minimum 6 characters"
+                        placeholder="Temporary password (12+ characters)"
                       />
                     </div>
 
@@ -1921,9 +1925,10 @@ This disables login, revokes all active sessions and assigned access, and preser
                     </div>
                   </div>
 
+                  <details className="ev-people-create-details" open><summary>Personnel details and photograph</summary><EvansStaffProfileFields value={staffProfile} onChange={setStaffProfile}/></details>
                   <div style={{ marginTop: "16px" }}>
                     <button type="submit" className="users-primary-action">
-                      Create User
+                      Create staff account
                     </button>
                   </div>
                 </div>

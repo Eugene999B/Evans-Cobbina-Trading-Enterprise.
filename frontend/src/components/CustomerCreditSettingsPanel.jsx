@@ -32,7 +32,7 @@ export default function CustomerCreditSettingsPanel(){
   if(unavailable)return null;
   if(!settings)return error?<section className="ccp"><p role="alert">{error}</p><button type="button" onClick={()=>setReload(x=>x+1)}>Retry</button></section>:null;
   return <section className="ccp">
-    <div className="ccp-heading"><div><small>CHALIN03 · CREDIT INTELLIGENCE</small><h3>Debt credit settings</h3></div><span className="ccp-preview">Preview</span></div>
+    <div className="ccp-heading"><div><small>EVANS · CREDIT INTELLIGENCE</small><h3>Debt credit settings</h3></div><span className="ccp-preview">Preview</span></div>
     <p>Set the default repayment term for new debt items. Historical due dates remain unchanged. This preview does not yet enforce sales credit policy.</p>
     <form onSubmit={save} className="ccp-settings-form">
       <label>Default repayment term<select value={term} onChange={e=>setTerm(e.target.value)} disabled={busy}>{Array.from({length:12},(_,i)=><option key={i+1} value={i+1}>{i+1} {i===0?"calendar month":"calendar months"}</option>)}</select></label>

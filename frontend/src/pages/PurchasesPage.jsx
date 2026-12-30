@@ -3,7 +3,7 @@ import {baseQuantity,stockLabel,unitsLabel} from "../workspace/stockUnits";
 import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
 
@@ -26,6 +26,7 @@ const emptyPurchaseForm = {
 };
 
 export default function PurchasesPage() {
+  const filterRequest=useRef(0);
   useRecordOpen("purchase",r=>viewPurchase(r.id));
   useRecordOpen("supplierpayment",r=>{if(r.target)viewPurchase(r.target);});
   useRecordOpen("supplier",r=>{setSearch(r.title);setFrom("");setTo("");loadPurchases({supplier_id:r.id,search:"",from:"",to:""}).catch(()=>{});});
@@ -183,6 +184,7 @@ export default function PurchasesPage() {
   }
 
   async function loadPurchases(customFilters = null) {
+    const request=++filterRequest.current;
     const filters = customFilters || {
       search,
       from,
@@ -193,6 +195,7 @@ export default function PurchasesPage() {
       params: filters,
     });
 
+    if(request!==filterRequest.current)return;
     setPurchases(response.data.purchases || []);
     setSummary(response.data.summary || {});
   }
@@ -758,8 +761,8 @@ export default function PurchasesPage() {
       <div className="section-card">
         <h2>Filter Purchases - {currentStoreCode}</h2>
 
-        <DateRangeShortcuts from={from} to={to} onChange={range=>{setFrom(range.from);setTo(range.to)}}/>
-        <div className="filter-grid">
+        <DateRangeShortcuts from={from} to={to} automatic onChange={range=>{setFrom(range.from);setTo(range.to);loadPurchases({search,...range}).catch(e=>setError(e.response?.data?.message||"Could not load the selected period."))}}/>
+        <div className="filter-grid ev-smart-filter">
           <div>
             <label>Search</label>
             <input

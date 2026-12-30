@@ -1,3 +1,4 @@
+import DateRangeShortcuts,{DateFields} from "../workspace/DateRangeShortcuts";
 import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools} from "../workspace/ModuleTools";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -208,6 +209,7 @@ function PrivateCountWorkspace() {
   const [loading, setLoading] = useState(true);
   const [sessionView,setSessionView]=useState("all");
   const [sessionQuery,setSessionQuery]=useState("");
+  const [sessionPeriod,setSessionPeriod]=useState({from:"",to:""});
   const [sessionStatus,setSessionStatus]=useState("all");
   const [reportTab,setReportTab]=useState("overview");
   const [sharingOpen,setSharingOpen]=useState(false);
@@ -274,7 +276,7 @@ function PrivateCountWorkspace() {
 
   const ownedSessions=sessions.filter(session=>Boolean(Number(session.is_owner)));
   const sharedSessions=sessions.filter(session=>!Number(session.is_owner));
-  const shownSessions=(sessionView==="mine"?ownedSessions:sessionView==="shared"?sharedSessions:sessions).filter(session=>(sessionStatus==="all"||sessionStatus===session.status)&&[session.id,session.title,session.stock_date,session.created_at].join(" ").toLowerCase().includes(sessionQuery.trim().toLowerCase()));
+  const shownSessions=(sessionView==="mine"?ownedSessions:sessionView==="shared"?sharedSessions:sessions).filter(session=>(!sessionPeriod.from||String(session.stock_date||session.created_at||"").slice(0,10)>=sessionPeriod.from)&&(!sessionPeriod.to||(String(session.stock_date||session.created_at||"").slice(0,10)&&String(session.stock_date||session.created_at||"").slice(0,10)<=sessionPeriod.to))&&(sessionStatus==="all"||sessionStatus===session.status)&&[session.id,session.title,session.stock_date,session.created_at].join(" ").toLowerCase().includes(sessionQuery.trim().toLowerCase()));
   const rows = detail?.items || EMPTY;
   const revealed = Boolean(detail && detail.session.status !== "draft");
   const reportRows = detail?.analysis?.lines || detail?.quantity_analysis?.lines || EMPTY;
@@ -489,7 +491,7 @@ function PrivateCountWorkspace() {
           <button type="button" aria-pressed={sessionView==="mine"} onClick={()=>setSessionView("mine")}>My counts <span>{whole(ownedSessions.length)}</span></button>
           <button type="button" aria-pressed={sessionView==="shared"} onClick={()=>{setSessionView("shared");void loadSessions();}}>Shared with me <span>{whole(sharedSessions.length)}</span></button>
         </div>
-        <div className="evx-count-search"><input type="search" aria-label="Find stock count session" placeholder="Find count by name or ID" value={sessionQuery} onChange={e=>setSessionQuery(e.target.value)}/><select aria-label="Count session status" value={sessionStatus} onChange={e=>setSessionStatus(e.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="reviewed">Reviewed</option></select></div><div className="blind-sessions">
+        <DateRangeShortcuts from={sessionPeriod.from} to={sessionPeriod.to} automatic onChange={setSessionPeriod}/><DateFields from={sessionPeriod.from} to={sessionPeriod.to} onChange={setSessionPeriod}/><div className="evx-count-search"><input type="search" aria-label="Find stock count session" placeholder="Find count by name or ID" value={sessionQuery} onChange={e=>setSessionQuery(e.target.value)}/><select aria-label="Count session status" value={sessionStatus} onChange={e=>setSessionStatus(e.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="reviewed">Reviewed</option></select></div><div className="blind-sessions">
           {loading && <p className="blind-empty">Loading count sessions…</p>}
           {!loading && shownSessions.length === 0 && <p className="blind-empty">{sessionQuery||sessionStatus!=="all"?"No counts match your filters.":sessionView==="mine"?"You have no counts yet. Start a private count when ready.":"No count sessions available."}</p>}
           {shownSessions.map(session => {

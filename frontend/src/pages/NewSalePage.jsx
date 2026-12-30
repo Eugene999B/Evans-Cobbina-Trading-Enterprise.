@@ -1539,8 +1539,8 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
 
       {receipt && (
         <section style={styles.receiptPanel}>
-          <div className="receipt-paper" style={styles.receiptPreview}>
-            <div style={styles.receiptCenter}>
+          <div className="receipt-paper ev-receipt-preview" style={styles.receiptPreview}>
+            <div className="ev-receipt-brand" style={styles.receiptCenter}>
               <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(receipt)}</h2>
               <p>{getReceiptBusinessAddress(receipt)}</p>
               {getReceiptBusinessPhone(receipt)&&<p>Tel: {getReceiptBusinessPhone(receipt)}</p>}
@@ -1674,9 +1674,9 @@ Note: Your PDF receipt can also be attached manually on WhatsApp.`;
               </p>
             </div>
 
-            <div style={{ ...styles.receiptActions, ...compactReceiptActions }}>
+            <div className="ev-receipt-actions">
               <button type="button" onClick={()=>printReceipt("thermal")}>
-                Print thermal receipt
+                Thermal · 80 mm
               </button>
               <button type="button" onClick={()=>printReceipt("a4")}>Print A4 receipt</button>
 

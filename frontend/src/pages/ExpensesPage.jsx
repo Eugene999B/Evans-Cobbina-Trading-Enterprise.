@@ -1,7 +1,7 @@
 import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import AuditUnlockRequestBox from "../components/AuditUnlockRequestBox";
 import ExpenseVoidApprovalPanel from "../components/ExpenseVoidApprovalPanel";
@@ -22,6 +22,7 @@ const emptyExpenseForm = {
 };
 
 export default function ExpensesPage() {
+  const filterRequest=useRef(0);
   useRecordOpen("expense",r=>{setSearch(r.title);setFrom("");setTo("");setClosingFilter("all");loadExpenses({record_id:r.id,include_voided:"true",search:"",from:"",to:""});});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const role = String(user?.role || "").toLowerCase();
@@ -113,6 +114,7 @@ export default function ExpensesPage() {
   }
 
   async function loadExpenses(overrides = null) {
+    const request=++filterRequest.current;
     setError("");
 
     const requestedFilters =
@@ -125,7 +127,8 @@ export default function ExpensesPage() {
         params: requestedFilters,
       });
 
-      setExpenses(response.data.expenses || []);
+      if(request!==filterRequest.current)return;
+    setExpenses(response.data.expenses || []);
       setSummary(response.data.summary || {});
     } catch (apiError) {
       setError(
@@ -448,30 +451,27 @@ export default function ExpensesPage() {
           </section>
         ) : <div className="section-card">
           <h2>Find expenditure · {currentStoreCode}</h2>
-          <DateRangeShortcuts from={from} to={to} onChange={range=>{setFrom(range.from);setTo(range.to)}}/>
+          <DateRangeShortcuts from={from} to={to} automatic onChange={range=>{setFrom(range.from);setTo(range.to);loadExpenses({search,...range})}}/>
 
-          <label>Search</label>
-          <input
+          <div className="ev-smart-filter"><label className="ev-filter-search">Search<input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search category, description or staff"
-          />
+          /></label>
 
-          <label>From Date</label>
-          <input
+          <label>From date<input
             type="date"
             value={from}
             onChange={(event) => setFrom(event.target.value)}
-          />
+          /></label>
 
-          <label>To Date</label>
-          <input
+          <label>To date<input
             type="date"
             value={to}
             onChange={(event) => setTo(event.target.value)}
-          />
+          /></label>
 
-          <div className="filter-actions expense-filter-actions">
+          <div className="filter-actions expense-filter-actions ev-filter-actions">
             <button type="button" onClick={loadExpenses}>
               Apply Filter
             </button>
@@ -488,7 +488,7 @@ export default function ExpensesPage() {
             >
               Clear
             </button>
-          </div>
+          </div></div>
         </div>}
       </div>
 

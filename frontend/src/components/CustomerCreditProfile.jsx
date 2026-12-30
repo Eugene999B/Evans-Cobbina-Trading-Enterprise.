@@ -11,7 +11,7 @@ export default function CustomerCreditProfile({profile,onChanged}) {
   const utilization = profile.utilization_percent;
   const status = profile.over_limit ? "Above credit limit" : profile.at_limit ? "At credit limit" : "Within credit limit";
   return <section className="ccp" aria-label="Customer credit intelligence preview">
-    <div className="ccp-heading"><div><small>CHALIN03 · CREDIT INTELLIGENCE</small><h3>Customer credit profile</h3></div><span className="ccp-preview">{profile.enforcement_active?"Active":profile.initial_estimate?"Initial estimate":"Preview"}</span></div>
+    <div className="ccp-heading"><div><small>EVANS · CREDIT INTELLIGENCE</small><h3>Customer credit profile</h3></div><span className="ccp-preview">{profile.enforcement_active?"Active":profile.initial_estimate?"Initial estimate":"Preview"}</span></div>
     <div className="ccp-main">
       <div className="ccp-score">
         <svg viewBox="0 0 240 140" role="img" aria-label={`Credit score ${profile.score} out of 100`}>

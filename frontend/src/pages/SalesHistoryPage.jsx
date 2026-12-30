@@ -2,13 +2,14 @@ import {useRecordOpen,useSelectedRecord} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import StaffPlanningPeriods from "../components/StaffPlanningPeriods";
 import { useAuth } from "../context/AuthContext";
 import useSaleDiscountPermission from "../hooks/useSaleDiscountPermission";
 
 export default function SalesHistoryPage() {
+  const filterRequest=useRef(0);
   const selectedSearchRecord=useSelectedRecord();
   useRecordOpen("sale",r=>viewReceipt(r.id));
   useRecordOpen("customer",r=>{setSearch(r.title);setProductSearch("");setFrom("");setTo("");loadSales({customer_id:r.id,search:"",product_search:"",from:"",to:""});});
@@ -201,6 +202,7 @@ export default function SalesHistoryPage() {
   }
 
   async function loadSales(customFilters = null) {
+    const request=++filterRequest.current;
     setError("");
     setMessage("");
     setLoading(true);
@@ -218,11 +220,12 @@ export default function SalesHistoryPage() {
         params: filters,
       });
 
-      setSales(response.data.sales || []);
+      if(request!==filterRequest.current)return;
+    setSales(response.data.sales || []);
     } catch (error) {
-      setError(error.response?.data?.message || "Failed to load sales.");
+      if(request===filterRequest.current)setError(error.response?.data?.message || "Failed to load sales.");
     } finally {
-      setLoading(false);
+      if(request===filterRequest.current)setLoading(false);
     }
   }
 
@@ -600,8 +603,8 @@ export default function SalesHistoryPage() {
   }, []);
 
   const summary = useMemo(() => {
-    const activeSales = sales.filter((sale) => !isSaleVoided(sale));
-    const voidedSales = sales.filter(isSaleVoided);
+    const activeSales = displayedSales.filter((sale) => !isSaleVoided(sale));
+    const voidedSales = displayedSales.filter(isSaleVoided);
 
     const totalSales = activeSales.reduce(
       (sum, sale) => sum + Number(sale.net_sales_after_refunds ?? sale.total ?? 0),
@@ -659,7 +662,7 @@ export default function SalesHistoryPage() {
       productQuantity,
       productValue:productValueUnavailable?null:productValue,
     };
-  }, [sales, productSearch]);
+  }, [sales, productSearch, receiptStatus]);
 
   const oneColumn = isMobile ? styles.oneColumn : {};
   const compactHero = isMobile ? styles.heroMobile : {};
@@ -698,10 +701,9 @@ export default function SalesHistoryPage() {
           .sales-history-mobile-safe input,
           .sales-history-mobile-safe button,
           .sales-history-mobile-safe select {
-            width: 100% !important;
-            max-width: 100% !important;
-            min-height: 44px !important;
-            font-size: 16px !important;
+            max-width: 100%;
+            min-height: 40px;
+            font-size: 14px;
           }
 
           .sales-history-mobile-safe button {
@@ -760,8 +762,8 @@ export default function SalesHistoryPage() {
           </div>
         </div>
 
-        <DateRangeShortcuts from={from} to={to} onChange={range=>{setFrom(range.from);setTo(range.to)}}/>
-        <div style={{ ...styles.filterGrid, ...compactFilterGrid }}>
+        <DateRangeShortcuts from={from} to={to} automatic onChange={range=>{setFrom(range.from);setTo(range.to);loadSales({search,product_search:productSearch,...range})}}/>
+        <div className="ev-smart-filter" style={{ ...styles.filterGrid, ...compactFilterGrid }}>
           <div>
             <label>Product name / product ID</label>
             <input
@@ -798,9 +800,9 @@ export default function SalesHistoryPage() {
             />
           </div>
 
-          <div style={styles.filterActions}>
-            <button type="button" onClick={() => loadSales()}>
-              Apply Filter
+          <div className="ev-filter-actions" style={styles.filterActions}>
+            <button type="button" onClick={() => {if(from&&to&&from>to){setError("The end date must be on or after the start date.");return;}loadSales()}}>
+              Search records
             </button>
 
             <button type="button" className="secondary-button" onClick={clearFilters}>
@@ -826,7 +828,7 @@ export default function SalesHistoryPage() {
           <span style={styles.goldBadge}>{sales.length} record(s)</span>
         </div>
 
-        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Receipt status">{[["all","All records"],["active","Not voided"],["voided","Voided"]].map(([id,label])=><button type="button" key={id} aria-pressed={receiptStatus===id} onClick={()=>setReceiptStatus(id)}>{label}</button>)}</div><span className="evx-inventory-count">{displayedSales.length} of {sales.length} loaded receipts · totals above remain unfiltered</span></div>
+        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Receipt status">{[["all","All records"],["active","Not voided"],["voided","Voided"]].map(([id,label])=><button type="button" key={id} aria-pressed={receiptStatus===id} onClick={()=>setReceiptStatus(id)}>{label}</button>)}</div><span className="evx-inventory-count">{displayedSales.length} of {sales.length} loaded receipts · summaries reflect this selection</span></div>
         {displayedSales.length === 0 ? (
           <div style={styles.emptyState}>
             No sales found for {currentStoreCode} — {currentStoreName}.
@@ -839,12 +841,13 @@ export default function SalesHistoryPage() {
               return (
                 <article
                   key={sale.id}
+                  className="ev-sale-record"
                   style={{
                     ...styles.saleCard,
                     ...(voided ? styles.saleCardVoided : {}),
                   }}
                 >
-                  <div style={{ ...styles.saleCardMain, ...compactSaleCardMain }}>
+                  <div className="ev-sale-main" style={{ ...styles.saleCardMain, ...compactSaleCardMain }}>
                     <div>
                       <div style={styles.receiptRow}>
                         <strong>{sale.receipt_number}</strong>
@@ -888,7 +891,7 @@ export default function SalesHistoryPage() {
                       )}
                     </div>
 
-                    <div style={{ ...styles.saleAmountBox, ...compactSaleAmountBox }}>
+                    <div className="ev-sale-total" style={{ ...styles.saleAmountBox, ...compactSaleAmountBox }}>
                       <span>Total</span>
                       <strong>GHS {formatMoney(sale.net_sales_after_refunds ?? sale.total)}</strong>
                       {Number(sale.returned_quantity||0)>0&&<small style={{display:"block"}}>Returned: {sale.returned_quantity} unit(s) · Original GHS {formatMoney(sale.total)} · Refund GHS {formatMoney(sale.recorded_refunds)} · Retained merchandise {sale.net_merchandise_sales==null?"not evidenced":"GHS "+formatMoney(sale.net_merchandise_sales)}</small>}
@@ -900,7 +903,7 @@ export default function SalesHistoryPage() {
                     </div>
                   </div>
 
-                  <div style={styles.saleMiniGrid}>
+                  <div className="ev-sale-stats" style={styles.saleMiniGrid}>
                     <MiniStat label="Subtotal" value={`GHS ${formatMoney(sale.subtotal)}`} />
                     <MiniStat
                       label="Tendered"
@@ -918,9 +921,9 @@ export default function SalesHistoryPage() {
                     <MiniStat label="Date" value={formatReceiptDate(sale.created_at)} />
                   </div>
 
-                  <div style={{ ...styles.cardActions, ...compactCardActions }}>
+                  <div className="ev-sale-actions">
                     <button type="button" onClick={() => viewReceipt(sale.id)}>
-                      View Receipt
+                      Open receipt
                     </button>
 
                     <button
@@ -928,7 +931,7 @@ export default function SalesHistoryPage() {
                       className="secondary-button"
                       onClick={() => downloadReceiptPdf(sale.id, sale.receipt_number)}
                     >
-                      Download PDF
+                      Receipt PDF
                     </button>
 
                     {isAdmin && !voided && (
@@ -944,10 +947,10 @@ export default function SalesHistoryPage() {
                         )}
                         <button
                           type="button"
-                          className="small-danger"
+                          className="ev-danger-outline"
                           onClick={() => beginVoidSale(sale.id, sale.receipt_number)}
                         >
-                          Delete Sale
+                          Void sale
                         </button>
                       </>
                     )}
@@ -980,8 +983,8 @@ export default function SalesHistoryPage() {
               </button>
             </div>
 
-            <div className="receipt-preview">
-              <div className="receipt-center">
+            <div className="receipt-preview ev-receipt-preview">
+              <div className="receipt-center ev-receipt-brand">
                 <img src="/images/business/evans-trading-logo.webp" alt="Evans Cobbina Trading Enterprise" style={{width:168,height:"auto",maxWidth:"100%",objectFit:"contain",display:"block",margin:"0 auto 8px"}}/><h2>{getReceiptBusinessName(selectedReceipt)}</h2>
                 <p>{getReceiptBusinessAddress(selectedReceipt)}</p>
                 {getReceiptBusinessPhone(selectedReceipt)&&<p>Tel: {getReceiptBusinessPhone(selectedReceipt)}</p>}
@@ -1161,9 +1164,9 @@ export default function SalesHistoryPage() {
               </div>
             </div>
 
-            <div style={{ ...styles.modalActions, ...compactModalActions }}>
+            <div className="ev-receipt-actions">
               <button type="button" onClick={()=>printReceipt("thermal")}>
-                Print / Reprint Receipt
+                Thermal · 80 mm
               </button>
               <button type="button" onClick={()=>printReceipt("a4")}>Print A4 receipt</button>
 
@@ -1177,7 +1180,7 @@ export default function SalesHistoryPage() {
                   )
                 }
               >
-                Download PDF
+                Receipt PDF
               </button>
 
               {isAdmin && !isSaleVoided(selectedReceipt) && (
@@ -1196,7 +1199,7 @@ export default function SalesHistoryPage() {
                       beginVoidSale(selectedReceipt.id, selectedReceipt.receipt_number)
                     }
                   >
-                    Delete Sale
+                    Void sale
                   </button>
                 </>
               )}
@@ -1578,7 +1581,7 @@ function SummaryCard({ icon, title, value, note, tone }) {
 
 function MiniStat({ label, value }) {
   return (
-    <div style={styles.miniStat}>
+    <div className="ev-sale-stat" style={styles.miniStat}>
       <span>{label}</span>
       <strong>{value}</strong>
     </div>

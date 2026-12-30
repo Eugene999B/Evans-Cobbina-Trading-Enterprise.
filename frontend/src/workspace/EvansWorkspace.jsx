@@ -6,6 +6,7 @@ import Icon from './Icon';
 import {RecordSearch,RecordDestination} from './RecordSearch';
 import './workspace.css';
 import './workspaceV2.css';
+import './evansPolish.css';
 
 const logo='/images/business/evans-trading-logo.webp';
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}

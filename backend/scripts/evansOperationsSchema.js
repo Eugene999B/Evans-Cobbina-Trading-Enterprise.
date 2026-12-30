@@ -13,6 +13,11 @@ async function ensureEvansOperationsSchema(c){
  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  CONSTRAINT fk_evans_staff_profile_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
  ) ENGINE=InnoDB`);
+ const profileColumns=[["employment_type","VARCHAR(40) NULL"],["appointment_date","DATE NULL"],["email","VARCHAR(180) NULL"],["address","VARCHAR(240) NULL"],["date_of_birth","DATE NULL"],["emergency_contact_name","VARCHAR(120) NULL"],["emergency_contact_phone","VARCHAR(40) NULL"],["photo","MEDIUMBLOB NULL"]];
+ for(const [name,ddl] of profileColumns){
+ const [[r]]=await c.query("SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='evans_staff_profiles' AND COLUMN_NAME=?",[name]);
+ if(!Number(r.n))await c.query("ALTER TABLE evans_staff_profiles ADD COLUMN "+name+" "+ddl);
+ }
  console.log("Evans stock unit and staff profile schema ready.");
 }
 module.exports={ensureEvansOperationsSchema};
