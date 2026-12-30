@@ -134,7 +134,7 @@ function renderPage(result) {
       </section>` : ""}
       <div class="privacy">For privacy, this public page intentionally shows only the limited identity and payroll fields required to verify the document. Bank or mobile-money destinations, deductions and detailed payroll lines are not exposed here.</div>
     </main>
-    <footer>Verification checked ${html(verifiedAt)} · Chalin 03 Company Limited</footer>
+    <footer>Verification checked ${html(verifiedAt)} · Evans Cobbina Trading Enterprise</footer>
   </article>
 </body>
 </html>`;

@@ -317,7 +317,7 @@ function endCard(doc, x, y, scale) {
 function drawFrontCard(doc, data, x = 0, y = 0, scale = 1) {
   const profile = data.profile || {};
   const companyName = truncate(
-    data.company?.name || "Chalin 03 Company Limited",
+    data.company?.name || "Evans Cobbina Trading Enterprise",
     48
   ).toUpperCase();
   const employeeNumber = truncate(
@@ -548,7 +548,7 @@ function drawBackCard(
 ) {
   const profile = data.profile || {};
   const companyName = truncate(
-    data.company?.name || "Chalin 03 Company Limited",
+    data.company?.name || "Evans Cobbina Trading Enterprise",
     48
   ).toUpperCase();
   const employeeNumber = truncate(
@@ -594,7 +594,7 @@ function drawBackCard(
     });
   fitText(
     doc,
-    data.company?.name || "Chalin 03 Company Limited",
+    data.company?.name || "Evans Cobbina Trading Enterprise",
     10,
     51,
     132,

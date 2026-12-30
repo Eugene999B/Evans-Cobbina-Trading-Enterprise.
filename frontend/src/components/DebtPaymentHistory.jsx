@@ -1,3 +1,4 @@
+import thermalLogo from "./evansThermalLogo";
 import "../styles/debtPaymentHistory.css";
 
 const numberValue = (value) => {
@@ -99,7 +100,8 @@ function printThermalReceipt({
         </style>
       </head>
       <body>
-        <h1>CHALIN 03 COMPANY LIMITED</h1>
+        <img src="${thermalLogo}" alt="Evans Cobbina Trading Enterprise" style="display:block;width:48mm;height:auto;margin:0 auto 7px"/>
+        <h1>EVANS COBBINA TRADING ENTERPRISE</h1>
         <h2>Debt Payment Receipt</h2>
         <div class="store">${escapeHtml(storeCode || "STORE")} · ${escapeHtml(
     storeName || "Selected Store"

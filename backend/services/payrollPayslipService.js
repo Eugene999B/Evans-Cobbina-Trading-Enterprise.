@@ -289,7 +289,7 @@ async function issuePayslip({ entryId, workspaceCode, actorId }) {
       document_type: "chalin03_payroll_payslip",
       document_schema_version: 1,
       company: {
-        name: "Chalin 03 Company Limited",
+        name: "Evans Cobbina Trading Enterprise",
         workspace_code: entry.workspace_code,
         currency_code: cleanText(compensationSnapshot.currency_code || "GHS", 3).toUpperCase() || "GHS",
       },

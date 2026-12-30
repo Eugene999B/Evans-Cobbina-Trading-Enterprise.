@@ -1,6 +1,6 @@
 require("dotenv").config();
 // Evans is exclusively password-based, regardless of inherited deployment flags.
-if(process.env.EVANS_RAILWAY_ONLY==="true"){process.env.STAFF_PASSWORDLESS_PILOT="false";process.env.STAFF_PASSWORDLESS_ENFORCED="false";}
+if(process.env.EVANS_RAILWAY_ONLY==="true"){process.env.STAFF_PASSWORDLESS_PILOT="false";process.env.STAFF_PASSWORDLESS_ENFORCED="false";process.env.CHALIN03_CREDIT_PREVIEW="false";process.env.CHALIN03_CREDIT_ENFORCEMENT_PREVIEW="false";}
 
 const express = require("express");
 const cors = require("cors");

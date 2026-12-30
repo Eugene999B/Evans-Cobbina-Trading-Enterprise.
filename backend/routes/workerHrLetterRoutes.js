@@ -348,7 +348,7 @@ function addPageNumber(doc) {
   for (let index = range.start; index < range.start + range.count; index += 1) {
     doc.switchToPage(index);
     doc.font("Helvetica").fontSize(8).fillColor("#64748b").text(
-      `Chalin 03 Company Limited · Confidential personnel document · Page ${index + 1} of ${range.count}`,
+      `Evans Cobbina Trading Enterprise · Confidential personnel document · Page ${index + 1} of ${range.count}`,
       50,
       doc.page.height - 35,
       { width: doc.page.width - 100, align: "center", lineBreak: false }
@@ -367,7 +367,7 @@ function drawLetterHeader(doc, letter, worker) {
   }
 
   doc.font("Helvetica-Bold").fontSize(18).fillColor("#07182c").text(
-    "CHALIN 03 COMPANY LIMITED",
+    "EVANS COBBINA TRADING ENTERPRISE",
     120,
     top + 2,
     { width: doc.page.width - 170, align: "center" }
@@ -437,7 +437,7 @@ function writeLetterBody(doc, letter, worker) {
   writeParagraph(doc, `RE: ${letter.subject || letter.title}`.toUpperCase(), { bold: true, align: "left" });
 
   if (type === "employment") {
-    writeParagraph(doc, `We are pleased to appoint you as ${payload.role || worker.job_title || "an employee"} with Chalin 03 Company Limited, subject to the terms in this letter, company policies and applicable law.`);
+    writeParagraph(doc, `We are pleased to appoint you as ${payload.role || worker.job_title || "an employee"} with Evans Cobbina Trading Enterprise, subject to the terms in this letter, company policies and applicable law.`);
     writeEmploymentTerms(doc, payload);
     writeRules(doc, payload.rules);
     writeParagraph(doc, payload.additional_terms);
@@ -475,7 +475,7 @@ function writeLetterBody(doc, letter, worker) {
     writeLabelValue(doc, "Review date", letter.response_due_date ? formatDate(letter.response_due_date) : null);
     writeParagraph(doc, "Unless expressly stated otherwise, this letter records an interim management action and is not itself a final finding of misconduct.");
   } else if (type === "termination") {
-    writeParagraph(doc, `This letter gives formal notice that your employment with Chalin 03 Company Limited will end with effect from ${formatDate(letter.effective_date || letter.letter_date)}.`);
+    writeParagraph(doc, `This letter gives formal notice that your employment with Evans Cobbina Trading Enterprise will end with effect from ${formatDate(letter.effective_date || letter.letter_date)}.`);
     writeParagraph(doc, payload.reason);
     writeLabelValue(doc, "Notice / pay in lieu", payload.notice_terms);
     writeLabelValue(doc, "Final remuneration and benefits", payload.final_dues);
@@ -511,7 +511,7 @@ function writeLetterBody(doc, letter, worker) {
   doc.moveDown(0.25);
   writeParagraph(doc, letter.signatory_name, { bold: true, align: "left", paragraphGap: 1 });
   writeParagraph(doc, letter.signatory_title, { align: "left", paragraphGap: 1 });
-  writeParagraph(doc, "For and on behalf of Chalin 03 Company Limited", { align: "left", size: 9 });
+  writeParagraph(doc, "For and on behalf of Evans Cobbina Trading Enterprise", { align: "left", size: 9 });
   writeParagraph(doc, "Authorised signature / company stamp", { align: "left", size: 8.5, color: "#64748b" });
 
   doc.moveDown(1);
@@ -533,7 +533,7 @@ async function buildLetterPdf(letter, worker) {
       bufferPages: true,
       info: {
         Title: `${letter.title} - ${worker.full_name}`,
-        Author: "Chalin 03 Company Limited",
+        Author: "Evans Cobbina Trading Enterprise",
         Subject: "Confidential worker HR letter",
       },
     });

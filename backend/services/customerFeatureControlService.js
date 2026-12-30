@@ -56,7 +56,7 @@ async function getCustomerFeatureControls(branchId) {
   return {
     branch_id: id,
     customer_identity_editing_enabled: flagOf(row.customer_identity_editing_enabled, true),
-    customer_merge_enabled: flagOf(row.customer_merge_enabled, true),
+    customer_merge_enabled: process.env.EVANS_RAILWAY_ONLY!=="true" && flagOf(row.customer_merge_enabled, true),
     created_at: row.created_at || null,
     updated_at: row.updated_at || null,
   };
@@ -67,7 +67,7 @@ async function updateCustomerFeatureControls(branchId, changes = {}) {
   const current = await getCustomerFeatureControls(id);
   const next = {
     customer_identity_editing_enabled: flagOf(changes.customer_identity_editing_enabled, current.customer_identity_editing_enabled),
-    customer_merge_enabled: flagOf(changes.customer_merge_enabled, current.customer_merge_enabled),
+    customer_merge_enabled: process.env.EVANS_RAILWAY_ONLY!=="true" && flagOf(changes.customer_merge_enabled, current.customer_merge_enabled),
   };
   await pool.query(
     `INSERT INTO customer_feature_controls

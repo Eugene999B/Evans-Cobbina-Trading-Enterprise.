@@ -50,7 +50,7 @@ router.put("/feature-controls", requireRole("admin"), async (req, res) => {
       action: "UPDATE_CUSTOMER_FEATURE_CONTROLS", actionType: "UPDATE_CUSTOMER_FEATURE_CONTROLS",
       outcome: "success", severity: "notice", workspaceCode: "spare_parts",
       entityType: "customer_feature_controls", entityId: storeId,
-      details: "Updated customer identity editing and customer merge feature controls.",
+      details: "Updated customer detail editing controls.",
       metadata: controls,
     });
     return res.json({ status: "success", message: "Customer data feature controls updated successfully.", controls });

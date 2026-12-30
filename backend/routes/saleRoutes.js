@@ -1301,6 +1301,13 @@ router.post("/", requireAuth, validateRequest(validateSaleCreateRequest), async 
     let stagedCredit = null;
     const credit = require("../services/customerCreditTransactionService");
     const recoveryId = req.get("x-chalin-credit-recovery-id") || null;
+    // Old cached checkout screens may try to resubmit previously approved or
+    // executed credit requests. Require a fresh checkout instead of replaying them.
+    if (process.env.EVANS_RAILWAY_ONLY === "true" && (recoveryId || (payment.balance > 0 && req.get("x-chalin-credit-request-key")))) {
+      await connection.rollback();
+      return res.status(409).json({status:"error",code:"CHECKOUT_REFRESH_REQUIRED",message:"The debt system has changed. Check Sales History for any earlier receipt, refresh the checkout page and start a new sale only if it was not already recorded."});
+    }
+
     if(recoveryId && (!credit.enabled() || payment.balance <= 0 || payment_type === "installment" || !/^[1-9][0-9]{0,15}$/.test(recoveryId))){
       await connection.rollback();
       return res.status(409).json({status:"error",code:"CREDIT_RECOVERY_NOT_AVAILABLE",message:"This request cannot be recovered in the current sale context."});

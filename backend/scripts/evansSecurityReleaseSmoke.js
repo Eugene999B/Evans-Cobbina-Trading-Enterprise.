@@ -2,7 +2,7 @@
 // One-off post-listen checks against the NEW running backend. Only the prior
 // disabled release-audit account may be used, never real employees or records.
 const bcrypt=require("bcryptjs"),crypto=require("node:crypto"),{pool}=require("../config/db");
-const marker="evans_security_release_20261230_v2";
+const marker="evans_debt_brand_release_20261230_v1";
 async function runSecurityReleaseSmoke(port){
  if(process.env.EVANS_RAILWAY_ONLY!=="true"||process.env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||process.env.DB_NAME!=="evans_business")return;
  await new Promise(resolve=>setTimeout(resolve,18000));
@@ -32,6 +32,16 @@ async function runSecurityReleaseSmoke(port){
  await req("/auth/passkeys",404,b.token);await req("/auth/passwordless/mode",404,b.token);
  const month=new Date().toISOString().slice(0,7);
  for(const path of ["/evans-staff","/evans-staff/"+account.id,"/evans-payroll?period="+month,"/evans-finance","/products","/sales","/expenses","/returns","/debts/summary","/daily-closing/summary","/users"])await req(path,200,b.token);
+ for(const token of [a.token,b.token].slice(1)){
+  const accounts=await req("/debts/customers?include_paid=true&credit_profiles=1",200,token);
+  verify(Array.isArray(accounts.accounts)&&!Object.hasOwn(accounts,"credit_profiles")&&!Object.hasOwn(accounts,"owner_sites"),"simple debt list");
+  const demo=accounts.accounts?.find(x=>String(x.customer_name).startsWith("[DEMO]"));
+  if(demo){const detail=await req("/debts/customers/"+encodeURIComponent(demo.customer_key),200,token);verify(!!detail.summary&&!Object.hasOwn(detail,"credit_profile"),"simple debt detail");}
+  const controls=await req("/debt-customers/feature-controls",200,token);verify(controls.controls?.customer_merge_enabled===false,"merge disabled");
+  await req("/debts/history?mode=payments&limit=5",200,token);
+  for(const endpoint of ["/sales/credit-approvals","/settings/customer-credit","/debt-customers/merge-preview","/debt-customers/merge-accounts"])await req(endpoint,404,token);
+ }
+ try{const r=await fetch(origin+"/images/business/evans-trading-logo.webp",{signal:AbortSignal.timeout(12000)});const b=Buffer.from(await r.arrayBuffer());verify(r.ok&&crypto.createHash("sha256").update(b).digest("hex")==="66d72ad029cb93befad1e8b00ce3b5e9d0070ad397301310a539c4c5a7e0a082","correct public logo bytes");}catch(e){verify(false,"public logo retrieval");}
  await req("/auth/logout",200,b.token,{});
  }catch(e){verify(false,"unexpected "+(e.code||e.name));try{await c.rollback()}catch{}}
  finally{if(armed){try{await c.beginTransaction();await c.query("UPDATE users SET is_active=0,password_hash=?,token_version=token_version+1 WHERE id=? AND username=?",[await bcrypt.hash(crypto.randomBytes(32).toString("hex"),12),account.id,account.username]);await c.query("UPDATE auth_sessions SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()),revocation_reason='release_audit_complete' WHERE user_id=?",[account.id]);await c.query("UPDATE user_branch_access SET can_access=0 WHERE user_id=?",[account.id]);await c.query("UPDATE user_business_access SET can_access=0 WHERE user_id=?",[account.id]);await c.query("INSERT IGNORE INTO evans_bootstrap_progress(filename) VALUES (?)",[marker]);await c.commit();console.log("EVANS SECURITY SMOKE audit account disabled; passed="+passes+" failed="+failures)}catch(e){await c.rollback();console.error("EVANS SECURITY SMOKE cleanup failed:",e.code||e.name)}}c.release()}

@@ -7,7 +7,7 @@ const locationOf = (c) => c?.location || c?.customer_location || "";
 const debtCountOf = (c) => Number(c?.debt_count || c?.active_debt_count || 0);
 const normalize = (v) => String(v ?? "").trim().replace(/\s+/g, " ");
 
-export default function CustomerIdentityEditorPanel({ title = "Edit Customer Details" }) {
+export default function CustomerIdentityEditorPanel({ title = "Edit Customer Details", onSaved }) {
   const [enabled, setEnabled] = useState(true);
   const [open, setOpen] = useState(false);
   const [customers, setCustomers] = useState([]);
@@ -75,6 +75,7 @@ export default function CustomerIdentityEditorPanel({ title = "Edit Customer Det
       const updated = response.data.customer || { id: Number(selectedId), name, phone, location };
       setCustomers((current) => current.map((c) => String(c.id || c.customer_id) === selectedId ? { ...c, ...updated } : c));
       setForm({ name, phone, location }); setMessage("Customer details saved successfully.");
+      onSaved?.();
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Could not save the selected customer details.");
     } finally { setSaving(false); }

@@ -504,7 +504,7 @@ async function loadWorkerPrintData(workerId) {
     company: {
       name:
         settings.business_name ||
-        "Chalin 03 Company Limited",
+        "Evans Cobbina Trading Enterprise",
 
       address:
         settings.business_address ||
@@ -517,7 +517,7 @@ async function loadWorkerPrintData(workerId) {
 
       footer:
         settings.receipt_footer ||
-        "Official Chalin 03 Company Limited personnel document.",
+        "Official Evans Cobbina Trading Enterprise personnel document.",
     },
   };
 }
@@ -876,7 +876,7 @@ function buildWorkerProfilePdf(data, generatedBy) {
         Subject:
           "Official Chalin 03 worker personnel profile",
         Creator:
-          "Chalin 03 Group Operations Platform",
+          "Evans Cobbina Trading Enterprise",
       },
     },
     (doc) => {
@@ -1827,7 +1827,7 @@ function drawIdCardBack(
     .font("Helvetica")
     .fontSize(4.8 * scale)
     .text(
-      "This card identifies an authorized worker of Chalin 03 Company Limited. It is not a national identity document. Alteration, transfer or unauthorized duplication is prohibited.",
+      "This card identifies an authorized worker of Evans Cobbina Trading Enterprise. It is not a national identity document. Alteration, transfer or unauthorized duplication is prohibited.",
       x + 12 * scale,
       y + 114 * scale,
       { width: width - 24 * scale, align: "center", lineGap: 1.1 * scale }
@@ -1945,7 +1945,7 @@ function buildExactCardPdf(data) {
         Subject:
           "Exact CR80 worker ID card front and back",
         Creator:
-          "Chalin 03 Group Operations Platform",
+          "Evans Cobbina Trading Enterprise",
       },
     },
     (doc) => {
@@ -2000,7 +2000,7 @@ function buildA4CardSheetPdf(data) {
         Subject:
           "A4 worker ID-card print sheet",
         Creator:
-          "Chalin 03 Group Operations Platform",
+          "Evans Cobbina Trading Enterprise",
       },
     },
     (doc) => {
@@ -2143,7 +2143,7 @@ function buildA4CardSheetPdf(data) {
             "2. Do not select Fit to Page or Shrink Oversized Pages.",
             "3. Use suitable card stock or laminate after cutting.",
             "4. Confirm the photograph, issue date and expiry date before final printing.",
-            "5. This ID card remains the property of Chalin 03 Company Limited.",
+            "5. This ID card remains the property of Evans Cobbina Trading Enterprise.",
           ].join("\n"),
           54,
           cardY + CARD_HEIGHT + 84,
@@ -2159,7 +2159,7 @@ function buildA4CardSheetPdf(data) {
         .font("Helvetica")
         .fontSize(7)
         .text(
-          `Generated on ${formatDateTime()} by the Chalin 03 Group Operations Platform.`,
+          `Generated on ${formatDateTime()} by the Evans Cobbina Trading Enterprise.`,
           54,
           doc.page.height - 70,
           {

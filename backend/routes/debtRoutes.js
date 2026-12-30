@@ -573,6 +573,7 @@ router.get("/", requireAuth, async (req, res) => {
     sql += " ORDER BY CASE WHEN d.balance > 0 THEN 0 ELSE 1 END, d.due_date ASC, d.created_at DESC LIMIT 500";
 
     const [debts] = await pool.query(sql, params);
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){res.set("Cache-Control","no-store");return res.json({status:"success",branch_id:branchId,count:debts.length,debts});}
     let credit_profiles;
     if(req.query.credit_profiles==="1"){
       try{
@@ -632,6 +633,7 @@ router.get("/customers", requireAuth, async (req, res) => {
     const db=await pool.getConnection();
     let result;
     try{await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");await db.query("START TRANSACTION READ ONLY");result=await loadDebtDeskAccounts(db,branchId,{includePaid});await db.commit();}catch(e){await db.rollback().catch(()=>{});throw e;}finally{db.release();}
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){res.set("Cache-Control","no-store");return res.json({status:"success",branch_id:branchId,...result});}
     let owner_sites=[];try{owner_sites=await ownerSites(branchId);}catch(e){console.warn("Owner tags unavailable",e.code||e.name);}
     const credit_profiles={};
     if(req.query.credit_profiles==="1"){
@@ -659,6 +661,7 @@ router.get("/customers/:customerKey", requireAuth, async (req, res) => {
     const branchId = getBranchId(req);
     const parsedKey = parseCustomerKey(req.params.customerKey);
     const result = await loadDebtDeskAccount(branchId, parsedKey);
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){res.set("Cache-Control","no-store");return res.json({status:"success",branch_id:branchId,...result});}
     // Staging only until credit policy, identity reconciliation and sale enforcement are ready.
     if (process.env.CHALIN03_CREDIT_PREVIEW === "true" && parsedKey.type === "customer") {
       const { loadCreditProfile } = require("../services/customerCreditProfileService");

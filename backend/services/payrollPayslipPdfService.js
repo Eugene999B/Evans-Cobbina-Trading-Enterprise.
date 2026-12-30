@@ -280,7 +280,7 @@ function drawHeader(doc, payslip, snapshot) {
   doc.rect(0, 0, doc.page.width, 18).fill(NAVY);
   doc.rect(0, 18, doc.page.width, 4).fill(GOLD);
   drawLogo(doc, 42, 36, 58);
-  doc.font("Helvetica-Bold").fontSize(16.5).fillColor(NAVY).text("CHALIN 03 COMPANY LIMITED", 116, 40, {
+  doc.font("Helvetica-Bold").fontSize(16.5).fillColor(NAVY).text("EVANS COBBINA TRADING ENTERPRISE", 116, 40, {
     width: 300,
     lineBreak: false,
   });
@@ -298,7 +298,7 @@ async function buildPayslipPdf(payslip) {
   const snapshot = payslip?.snapshot || {};
   const doc = new PDFDocument({ size: "A4", margin: 42, info: {
     Title: `Chalin 03 Payslip ${payslip?.payslip_number || ""}`,
-    Author: "Chalin 03 Company Limited",
+    Author: "Evans Cobbina Trading Enterprise",
     Subject: "Professional payroll payslip",
   } });
   const chunks = [];

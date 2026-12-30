@@ -473,7 +473,7 @@ router.get(
           renderPage({
             companyName:
               settings.business_name ||
-              "Chalin 03 Company Limited",
+              "Evans Cobbina Trading Enterprise",
             companyAddress:
               settings.business_address ||
               "Dunkwa Police Barrier, Ghana",

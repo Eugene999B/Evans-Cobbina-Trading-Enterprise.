@@ -1,14 +1,13 @@
+import thermalLogo from "../components/evansThermalLogo";
 import DateRangeShortcuts,{DateFields} from "../workspace/DateRangeShortcuts";
 import {useRecordOpen} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton} from "../workspace/ModuleTools";
 import evansLogo from "../assets/evans-working-logo.png?inline";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import axiosClient from "../api/axiosClient";
-import StaffPlanningPeriods from "../components/StaffPlanningPeriods";
+import CustomerIdentityEditorPanel from "../components/CustomerIdentityEditorPanel";
 import AuditUnlockRequestBox from "../components/AuditUnlockRequestBox";
-import CustomerDebtConsolidationPanel from "../components/CustomerDebtConsolidationPanel";
-import CustomerCreditProfile from "../components/CustomerCreditProfile";
 import HistoricalDebtPaymentHistory from "../components/DebtPaymentHistory";
 import { useAuth } from "../context/AuthContext";
 import { formatBusinessDate, formatBusinessDateTime } from "../utils/businessDate";
@@ -16,12 +15,12 @@ import "../styles/debtDesk.css";
 import "../styles/debtDeskLiveHotfix.css";
 
 const FILTERS = [
-  ["owing", "Customers owing"],
+  ["owing", "Owing"],
   ["needs_identity", "Missing details"],
   ["overdue", "Overdue"],
   ["partial", "Partly paid"],
-  ["paid", "Paid history"],
-  ["all", "All accounts"],
+  ["paid", "Paid"],
+  ["all", "All"],
 ];
 
 const PAYMENT_METHODS = [
@@ -305,7 +304,6 @@ export default function DebtsPage() {
   const storeCode = branchCode || user?.branch_code || "STORE";
   const storeName = branchName || user?.branch_name || "Selected Store";
   const storeLocation = branchLocation || user?.branch_location || "";
-  const identityToolsRef = useRef(null);
 
   const [accounts, setAccounts] = useState([]);
   const [summary, setSummary] = useState({});
@@ -334,7 +332,6 @@ export default function DebtsPage() {
   const [latestReceipt, setLatestReceipt] = useState(null);
 
   const [sendingReminder, setSendingReminder] = useState(false);
-  const [showAdvancedTools, setShowAdvancedTools] = useState(false);
   const [lockedPeriod, setLockedPeriod] = useState(null);
 
   async function loadAccounts({ keepMessages = false } = {}) {
@@ -345,11 +342,10 @@ export default function DebtsPage() {
     }
 
     try {
-      const response=await axiosClient.get("/debts/customers",{params:{include_paid:"true",credit_profiles:"1"}});
-      const profiles=response.data.credit_profiles||{};
+      const response=await axiosClient.get("/debts/customers",{params:{include_paid:"true"}});
       const nextAccounts=(response.data.accounts||[]).map(account=>{
         const missing=incompleteIdentityFields(account.master_customer_name,account.master_customer_phone);
-        return {...account,identity_requirements:{required:missing.length>0,missing_fields:missing},credit_profile:profiles[account.customer_key]||null,owner_site:(response.data.owner_sites||[]).find(site=>Number(site.id)===Number(account.customer_id))||null};
+        return {...account,identity_requirements:{required:missing.length>0,missing_fields:missing}};
       });
       setAccounts(nextAccounts);
       setSummary({...buildDebtDeskSummary(nextAccounts),collected_today:response.data.summary?.collected_today,collected_this_month:response.data.summary?.collected_this_month});
@@ -377,16 +373,6 @@ export default function DebtsPage() {
       document.body.style.overflow = previousOverflow;
     };
   }, [selected]);
-
-  function openCustomerIdentityTools() {
-    setShowAdvancedTools(true);
-    window.setTimeout(() => {
-      identityToolsRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }, 0);
-  }
 
   async function loadFallbackAccount(customerKey) {
     const linkedMatch = /^customer-(\d+)$/.exec(customerKey);
@@ -436,10 +422,6 @@ export default function DebtsPage() {
         }
       }
 
-      if(!detail.credit_profile){
-        const cardProfile=accounts.find(account=>account.customer_key===customerKey)?.credit_profile;
-        if(cardProfile)detail.credit_profile={...cardProfile,can_adjust_score:false};
-      }
       setSelected(detail);
       setDetailTab("overview");
 
@@ -727,7 +709,7 @@ export default function DebtsPage() {
       <html><head><title>Customer Debt Statement</title><style>
       body{font-family:Arial,sans-serif;color:#14213d;margin:32px;font-size:12px}h1,h2{margin:0 0 8px}header{border-bottom:3px solid #14213d;padding-bottom:18px;margin-bottom:20px}.meta{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 24px;margin:16px 0}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.summary div{border:1px solid #d7deea;padding:12px;border-radius:8px}.summary span{display:block;color:#667085;margin-bottom:5px}.summary strong{font-size:16px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #d7deea;padding:8px;text-align:left}th{background:#f3f6fb}.footer{border-top:1px solid #d7deea;padding-top:12px;color:#667085}@media print{body{margin:10mm}}
       </style></head><body>
-      <header><img src="${evansLogo}" alt="Evans Trading Enterprise" style="display:block;width:150px;height:auto;margin:0 auto 8px"/><h1>Evans Cobbina Trading Enterprise</h1><div>${escapeHtml(
+      <header><img src="${evansLogo}" alt="Evans Cobbina Trading Enterprise" style="display:block;width:150px;height:auto;margin:0 auto 8px"/><h1>Evans Cobbina Trading Enterprise</h1><div>${escapeHtml(
         storeCode
       )} — ${escapeHtml(storeName)}${
       storeLocation ? ` — ${escapeHtml(storeLocation)}` : ""
@@ -778,7 +760,7 @@ export default function DebtsPage() {
 
     printWindow.document.write(`<!doctype html><html><head><title>Debt Payment Receipt</title><style>
       body{font-family:Arial,sans-serif;color:#111827;margin:0;padding:18px;font-size:12px}.receipt{max-width:360px;margin:auto}h1,h2{text-align:center;margin:0 0 8px}.line{border-top:1px dashed #111827;margin:12px 0}.row{display:flex;justify-content:space-between;gap:12px;margin:7px 0}.row strong:last-child{text-align:right}.total{font-size:16px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px dashed #9ca3af;padding:7px 2px;text-align:left}.footer{text-align:center;margin-top:18px}@media print{body{padding:0}}
-      </style></head><body><div class="receipt"><img src="${evansLogo}" alt="Evans Trading Enterprise" style="display:block;width:145px;max-width:85%;height:auto;margin:0 auto 8px"/><h1>Evans Cobbina Trading Enterprise</h1><h2>Customer Debt Payment Receipt</h2><div style="text-align:center">${escapeHtml(
+      </style></head><body><div class="receipt"><img src="${thermalLogo}" alt="Evans Cobbina Trading Enterprise" style="display:block;width:145px;max-width:85%;height:auto;margin:0 auto 8px"/><h1>Evans Cobbina Trading Enterprise</h1><h2>Customer Debt Payment Receipt</h2><div style="text-align:center">${escapeHtml(
         storeCode
       )} — ${escapeHtml(
       storeName
@@ -804,13 +786,6 @@ export default function DebtsPage() {
     printWindow.document.close();
   }
 
-  async function paymentFromAdvancedDebt(debt) {
-    const key = debt.customer_id
-      ? `customer-${debt.customer_id}`
-      : `legacy-${debt.id}`;
-    await openAccount(key, { startPayment: true, fullPayment: false });
-  }
-
   const visibleAccounts = accounts.filter(
     (account) =>
       accountMatches(account, search) && accountMatchesFilter(account, filter) && (!duePeriod.from||String(account.next_due_date||"").slice(0,10)>=duePeriod.from) && (!duePeriod.to||(account.next_due_date&&String(account.next_due_date).slice(0,10)<=duePeriod.to))
@@ -818,8 +793,7 @@ export default function DebtsPage() {
 
   return (
     <main className="debt-desk">
-      <ModuleTools context={storeName||storeCode} icon="wallet"><ToolButton icon="users" onClick={openCustomerIdentityTools}>Resolve duplicates</ToolButton><ToolButton icon="refresh" onClick={()=>loadAccounts()} disabled={loading}>{loading?"Refreshing…":"Refresh accounts"}</ToolButton></ModuleTools>
-      <StaffPlanningPeriods user={user} branchKey={branchId}/>
+      <ModuleTools context={storeName||storeCode} icon="wallet">{["admin","manager"].includes(String(user?.role).toLowerCase())&&<CustomerIdentityEditorPanel title="Edit customer" onSaved={()=>loadAccounts({keepMessages:true})}/>}<ToolButton icon="refresh" onClick={()=>loadAccounts()} disabled={loading}>{loading?"Refreshing…":"Refresh accounts"}</ToolButton></ModuleTools>
       <section className="debt-desk__metrics" aria-label="Debt summary">
         <Metric
           label="Outstanding"
@@ -830,7 +804,7 @@ export default function DebtsPage() {
         <Metric
           label="Overdue customers"
           value={numberValue(summary.overdue_customers)}
-          detail="Highest follow-up priority"
+          detail="Past their due date"
           tone="warning"
         />
         <Metric
@@ -840,7 +814,7 @@ export default function DebtsPage() {
           tone="success"
         />
         <Metric
-          label="Active receipts"
+          label="Open receipts"
           value={numberValue(summary.active_debt_count)}
           detail={`${numberValue(summary.debt_record_count)} total debt record(s)`}
           tone="primary"
@@ -856,31 +830,10 @@ export default function DebtsPage() {
 
       {numberValue(summary.identity_incomplete_count)>0 && (
         <section className="debt-desk__missing-identity-callout" role="status">
-          <div><strong>{numberValue(summary.identity_incomplete_count)} debtor(s) need verified contact details</strong>
-          <p>Open these accounts to enter real names and phone numbers.
-             Old receipts and amounts remain preserved.</p></div>
-          <button type="button" onClick={()=>setFilter("needs_identity")}>Show affected debtors</button>
+          <strong>{numberValue(summary.identity_incomplete_count)} accounts need contact details</strong>
+          <button type="button" onClick={()=>setFilter("needs_identity")}>Review</button>
         </section>
       )}
-      <section className="debt-desk__identity-centre-callout">
-        <div className="debt-desk__identity-centre-icon" aria-hidden="true">
-          ⇄
-        </div>
-        <div>
-          <span>Customer Identity Centre</span>
-          <h2>Duplicate customer records are now easy to resolve</h2>
-          <p>
-            Choose the correct master profile, compare customer IDs, phone
-            numbers, locations and balances, then merge only records belonging to
-            the same real person. Sales, receipts, debts and payments remain
-            preserved and auditable.
-          </p>
-        </div>
-        <button type="button" onClick={openCustomerIdentityTools}>
-          Open merge workspace
-        </button>
-      </section>
-
       {lockedPeriod ? (
         <AuditUnlockRequestBox
           lockedPeriod={lockedPeriod}
@@ -965,13 +918,10 @@ export default function DebtsPage() {
               <strong>{visibleAccounts.length} accounts · {money(visibleAccounts.reduce((n,a)=>n+numberValue(a.outstanding_balance),0))} outstanding</strong>
               <span>
                 {storeName}
-                {storeLocation ? ` · ${storeLocation}` : ""}
+                {storeLocation && storeLocation!==storeName ? ` · ${storeLocation}` : ""}
               </span>
             </div>
-            <small>
-              Payments are applied to the oldest due receipts first, with a
-              preview before confirmation.
-            </small>
+
           </div>
 
           {loading ? (
@@ -1104,7 +1054,6 @@ export default function DebtsPage() {
                 </div>
               ) : null}
 
-              <CustomerCreditProfile profile={selected.credit_profile} onChanged={()=>openAccount("customer-"+selected.credit_profile.customer_id)} />
 
               <section className="debt-desk__balance-card">
                 <div>
@@ -1382,36 +1331,6 @@ export default function DebtsPage() {
         </aside>
       </section>
 
-      <section
-        ref={identityToolsRef}
-        className="debt-desk__advanced debt-desk__identity-tools"
-      >
-        <button
-          type="button"
-          onClick={() =>
-            setShowAdvancedTools((current) => !current)
-          }
-          aria-expanded={showAdvancedTools}
-        >
-          <span>
-            <strong>Customer identity and debt controls</strong>
-            <small>
-              Professional duplicate merge, reminder settings, exports and
-              receipt-level audit
-            </small>
-          </span>
-          <b>{showAdvancedTools ? "Close workspace" : "Open workspace"}</b>
-        </button>
-        {showAdvancedTools ? (
-          <CustomerDebtConsolidationPanel
-            currentStoreCode={storeCode}
-            currentStoreName={storeName}
-            userRole={user?.role}
-            onRecordPayment={paymentFromAdvancedDebt}
-            onRefresh={() => loadAccounts({ keepMessages: true })}
-          />
-        ) : null}
-      </section>
     </main>
   );
 }
@@ -1427,9 +1346,6 @@ function Metric({ label, value, detail, tone }) {
 }
 
 function AccountCard({ account, onOpen, onPay }) {
-  const total = numberValue(account.total_owed);
-  const paid = numberValue(account.total_paid);
-  const progress = total > 0 ? Math.min((paid / total) * 100, 100) : 100;
   const tone = accountTone(account);
 
   return (
@@ -1447,7 +1363,6 @@ function AccountCard({ account, onOpen, onPay }) {
             <strong style={{flex:"1 1 100%",minWidth:0,whiteSpace:"normal",overflowWrap:"anywhere",textOverflow:"clip"}}>{account.customer_name}</strong>
             <span>{accountLabel(account)}</span>
           </div>
-          {account.owner_site&&<div style={{fontSize:".72rem",fontWeight:700,background:"#e0ecfa",color:"#183b64",borderRadius:6,padding:"4px 7px",margin:"6px 0",width:"fit-content",maxWidth:"100%",whiteSpace:"normal",overflowWrap:"anywhere"}}>Owner site · {account.owner_site.owner}</div>}
           <p>
             {account.customer_phone || "No phone"}
             {account.identity_requirements?.required && <b className="debt-desk__needs-id-label"> · Missing details</b>}
@@ -1455,9 +1370,7 @@ function AccountCard({ account, onOpen, onPay }) {
               ? ` · ${account.customer_location}`
               : ""}
           </p>
-          <div className="debt-desk__progress">
-            <span style={{ width: `${progress}%` }} />
-          </div>
+
           <small>
             {numberValue(account.active_debt_count)} open of{" "}
             {numberValue(account.debt_count)} receipt(s) ·{" "}
@@ -1476,13 +1389,8 @@ function AccountCard({ account, onOpen, onPay }) {
           </small>
         </div>
       </button>
-      <DebtCardCredit profile={account.credit_profile}/>
       <footer>
-        {account.legacy_record ? (
-          <span className="debt-desk__legacy-pill">Legacy record</span>
-        ) : (
-          <span>Customer #{account.customer_id}</span>
-        )}
+
         <div>
           <button type="button" onClick={onOpen}>
             Open account
@@ -1498,20 +1406,6 @@ function AccountCard({ account, onOpen, onPay }) {
   );
 }
 
-function DebtCardCredit({profile}){
- if(!profile)return <div className="debt-card-credit debt-card-credit-unavailable">Credit profile unavailable · Refresh to retry</div>;
- const tone=profile.at_limit?"limit":"available";
- return <div className="debt-card-credit" data-tone={tone}>
-   <div className="debt-card-credit-heading"><span>CREDIT INTELLIGENCE</span><small>{profile.enforcement_active?"Active":profile.initial_estimate?"Initial estimate":"Preview"}</small></div>
-   <div className="debt-card-credit-grid">
-     <div className="debt-card-credit-score"><strong>{profile.score}<small>/100</small></strong><span>Credit score</span></div>
-     <div><span>Credit limit</span><strong>{money(profile.limit)}</strong></div>
-     <div><span>Available credit</span><strong>{money(profile.available)}</strong></div>
-   </div>
-   <div className="debt-card-credit-track" role="meter" aria-label="Credit utilization" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,profile.utilization_percent??0)}><i style={{width:Math.min(100,profile.utilization_percent??0)+"%"}}/></div>
-   <div className="debt-card-credit-foot"><span>{profile.at_limit?"Limit reached or exceeded":"Within credit limit"}</span><span>{profile.term_days?profile.term_days+" days":"Check debt settings"}</span></div>
- </div>;
-}
 function AccountOverview({ detail }) {
   const changedCount = (detail.debts || []).filter(
     (debt) => debt.identity_changed

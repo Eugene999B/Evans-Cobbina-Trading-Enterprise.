@@ -9,7 +9,7 @@ const storage=new AsyncLocalStorage();
 const logo=fs.readFileSync(path.join(__dirname,"../assets/evans-official-logo.png"));
 const thermalLogo=fs.readFileSync(path.join(__dirname,"../assets/evans-thermal-logo.png"));
 const COMPANY="Evans Cobbina Trading Enterprise";
-const LOGO_ASPECT=655/440;
+const LOGO_ASPECT=810/540;
 function drawReportLogo(doc,{width=105,align="center"}={}){
  const left=doc.page.margins.left,right=doc.page.width-doc.page.margins.right;
  const w=Math.min(width,right-left),h=w/LOGO_ASPECT,y=doc.y;
@@ -77,7 +77,7 @@ function workbookSeal(book){
  sheet.columns=[{width:32},{width:36},{width:32}];
  sheet.getRow(1).height=30;sheet.mergeCells("A1:C1");sheet.getCell("A1").value=COMPANY;sheet.getCell("A1").font={bold:true,color:{argb:"FFFFFFFF"},size:15};sheet.getCell("A1").alignment={vertical:"middle",horizontal:"center"};sheet.getCell("A1").fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF092552"}};
  sheet.getRow(2).height=7;sheet.mergeCells("A2:C2");sheet.getCell("A2").fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFC400"}};
- sheet.addImage(book.addImage({buffer:logo,extension:"png"}),{tl:{col:0,row:3},ext:{width:196,height:132}});
+ sheet.addImage(book.addImage({buffer:logo,extension:"png"}),{tl:{col:0,row:3},ext:{width:196,height:196/LOGO_ASPECT}});
  sheet.addImage(book.addImage({buffer:p.qr,extension:"png"}),{tl:{col:1,row:3},ext:{width:170,height:170}});
  sheet.getRow(14).height=30;sheet.mergeCells("A14:C14");sheet.getCell("A14").font={bold:true,color:{argb:"FF092552"},size:12};sheet.getCell("A14").alignment={vertical:"middle",wrapText:true};sheet.getCell("A14").value="Scan to verify issue; compare the original file to detect changes.";
  sheet.getRow(15).height=25;sheet.mergeCells("A15:C15");sheet.getCell("A15").value={text:p.url,hyperlink:p.url};sheet.getCell("A15").font={color:{argb:"FF174D88"},underline:true};
@@ -88,7 +88,7 @@ function docxSeal(files){
  if(!xml||!rels||!types)throw Error("Unexpected Word package");
  const drawing=(id,rel,cx,cy=cx)=>`<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Evans verification artwork"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Evans artwork"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rel}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
  const para=(t,heading=false)=>`<w:p><w:pPr><w:spacing w:before="100" w:after="100"/></w:pPr><w:r><w:rPr><w:color w:val="${heading?"092552":"34465A"}"/><w:sz w:val="${heading?"30":"20"}"/>${heading?"<w:b/>":""}</w:rPr><w:t>${t}</w:t></w:r></w:p>`;
- xml.data=xml.data.replace("<w:body>","<w:body>"+drawing(90001,"rIdEvansLogo",1800000,1209160)).replace(/<w:sectPr[ >]/,m=>para("EVANS — DOCUMENT VERIFICATION",true)+drawing(90002,"rIdEvansQR",1500000)+para(p.url)+para("Scan to confirm the issue record and compare your original digital file.")+m);
+ xml.data=xml.data.replace("<w:body>","<w:body>"+drawing(90001,"rIdEvansLogo",1800000,1200000)).replace(/<w:sectPr[ >]/,m=>para("EVANS — DOCUMENT VERIFICATION",true)+drawing(90002,"rIdEvansQR",1500000)+para(p.url)+para("Scan to confirm the issue record and compare your original digital file.")+m);
  rels.data=rels.data.replace("</Relationships>",'<Relationship Id="rIdEvansLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/evans-logo.png"/><Relationship Id="rIdEvansQR" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/evans-qr.png"/></Relationships>');
  if(!types.data.includes('Extension="png"'))types.data=types.data.replace("</Types>",'<Default Extension="png" ContentType="image/png"/></Types>');
  files.push({name:"word/media/evans-logo.png",data:logo},{name:"word/media/evans-qr.png",data:p.qr});

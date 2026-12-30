@@ -5,7 +5,7 @@ const {sealSalePayload,reviewDecision,sumActiveReservations}=require("./customer
 const {assertUnambiguousCreditIdentity}=require("./customerCreditIdentityGuard");
 
 function conflict(code,message){return Object.assign(new Error(message),{statusCode:409,code});}
-function enabled(env=process.env){return env.CHALIN03_CREDIT_PREVIEW==="true"&&env.CHALIN03_CREDIT_ENFORCEMENT_PREVIEW==="true";}
+function enabled(env=process.env){return env.EVANS_RAILWAY_ONLY!=="true"&&env.CHALIN03_CREDIT_PREVIEW==="true"&&env.CHALIN03_CREDIT_ENFORCEMENT_PREVIEW==="true";}
 
 // Caller holds branch row lock; use locking reads to avoid a stale transaction snapshot.
 async function loadExposure(conn,branchId,customerId,excludeId=null){
@@ -26,6 +26,7 @@ async function loadExposure(conn,branchId,customerId,excludeId=null){
 }
 function readJson(v){return typeof v==="string"?JSON.parse(v):v;}
 async function prepareCreditSale(conn,{branchId,customerId,userId,requestKey,payload,total,paid,businessDate,recoveryId=null}){
+  if(process.env.EVANS_RAILWAY_ONLY==="true")throw conflict("CREDIT_APPROVAL_REMOVED","Credit approvals are no longer used. Start a new sale.");
   if(!/^[a-zA-Z0-9_-]{16,80}$/.test(requestKey||""))throw conflict("CREDIT_REQUEST_KEY_REQUIRED","Refresh the sale screen before requesting credit.");
   const sealed=sealSalePayload(payload);
   const [rows]=await conn.query("SELECT id,status,payload_sha256,customer_id,expires_at>UTC_TIMESTAMP() AS active,executed_sale_id FROM customer_credit_approval_requests WHERE branch_id=? AND requested_by=? AND request_key=? FOR UPDATE",[branchId,userId,requestKey]);

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
 
-const DEFAULTS = { customer_identity_editing_enabled: true, customer_merge_enabled: true };
+const DEFAULTS = { customer_identity_editing_enabled: true };
 
 function ToggleSwitch({ checked, disabled, onClick }) {
   return (
@@ -60,7 +60,7 @@ export default function CustomerFeatureControlsPanel() {
     setControls((current) => ({ ...current, [field]: next }));
     setSaving(field); setNotice(""); setError("");
     try {
-      const response = await axiosClient.put("/debt-customers/feature-controls", { ...controls, [field]: next });
+      const response = await axiosClient.put("/debt-customers/feature-controls", { [field]: next });
       setControls({ ...DEFAULTS, ...(response.data.controls || {}) });
       setNotice(`${label} is now ${next ? "ON" : "OFF"}.`);
     } catch (requestError) {
@@ -77,7 +77,7 @@ export default function CustomerFeatureControlsPanel() {
         <div>
           <div style={{ color: "#a17a00", fontSize: 10, fontWeight: 900, letterSpacing: ".08em", textTransform: "uppercase" }}>Admin-only controls</div>
           <strong style={{ display: "block", marginTop: 3, color: "#07182c", fontSize: 17 }}>Customer Data Guardrails</strong>
-          <small style={{ display: "block", marginTop: 3, color: "#64748b" }}>Customer identity editing and merging controls.</small>
+          <small style={{ display: "block", marginTop: 3, color: "#64748b" }}>Control who may update customer details.</small>
         </div>
         <button
           type="button"
@@ -96,14 +96,14 @@ export default function CustomerFeatureControlsPanel() {
                 <div>
                   <div style={{ color: "#f5d76e", fontSize: 10, fontWeight: 900, letterSpacing: ".08em", textTransform: "uppercase" }}>Admin-only controls</div>
                   <h2 id="customer-guardrails-title" style={{ margin: "6px 0 0", fontSize: 24 }}>Customer Data Guardrails</h2>
-                  <p style={{ margin: "7px 0 0", color: "rgba(255,255,255,.78)", lineHeight: 1.45 }}>Manage the customer identity and merge safeguards for the selected store.</p>
+                  <p style={{ margin: "7px 0 0", color: "rgba(255,255,255,.78)", lineHeight: 1.45 }}>Manage customer detail editing in the selected branch.</p>
                 </div>
                 <button type="button" aria-label="Close customer guardrails" onClick={() => setOpen(false)} style={{ border: 0, borderRadius: 10, padding: "8px 11px", background: "rgba(255,255,255,.12)", color: "#fff", cursor: "pointer", fontWeight: 900 }}>✕</button>
               </div>
             </div>
 
             <div style={{ padding: 18, display: "grid", gap: 12 }}>
-              {[ ["customer_identity_editing_enabled", "Customer identity editing", "Controls the Edit Customer Details action on Debts and Customer Statements."], ["customer_merge_enabled", "Customer merging", "Controls merge tools in the Debt Desk and Statement emergency review."] ].map(([field, label, description]) => {
+              {[ ["customer_identity_editing_enabled", "Customer identity editing", "Controls the Edit Customer Details action on Debts and Customer Statements."] ].map(([field, label, description]) => {
                 const on = Boolean(controls[field]);
                 return (
                   <div key={field} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 16, alignItems: "center", padding: 16, border: "1px solid #e2e8f0", borderRadius: 18, background: "#f8fafc" }}>
