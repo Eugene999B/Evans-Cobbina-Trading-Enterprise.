@@ -938,6 +938,13 @@ router.get(
     const config = getSmsConfig();
     const deliverySyncConfig = getSmsDeliverySyncConfig(config);
     const deliverySyncState = getSmsDeliverySyncState(deliverySyncConfig);
+    if (require("../services/evansTrialMode").isEvansTrialMode()) {
+      const marker = await require("../services/evansTrialJobs").readMarker(db.pool, "delivery");
+      deliverySyncState.started = Boolean(marker?.completedAt && deliverySyncState.ready);
+      deliverySyncState.last_completed_at = marker?.completedAt || null;
+      deliverySyncState.poll_interval_seconds = require("../services/evansTrialJobs").jobInterval(deliverySyncConfig.deliveryPollIntervalMs, 1800000, 3600000) / 1000;
+      if (deliverySyncState.ready && (!marker?.completedAt || Date.now() - Date.parse(marker.completedAt) > (deliverySyncState.poll_interval_seconds + 900) * 1000)) deliverySyncState.last_error = "Scheduled delivery check is overdue or has not completed yet.";
+    }
     const callbackReady = Boolean(
       buildArkeselDeliveryCallbackUrl(deliverySyncConfig)
     );

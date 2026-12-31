@@ -104,6 +104,7 @@ function createTeamSmsRouter(scope){
     const existing=await readCampaign(prefix(scope,req),id,pool,String(req.body.fingerprint||"invalid"));
     if(existing){
      if(existing.message!==String(req.body.message||"").trim())return fail(res,409,"This submission identifier was used for a different campaign.");
+     if(require("../services/evansTrialMode").isEvansTrialMode())wakeTeamSmsQueue();
      return res.status(202).json({status:"queued",campaign:existing,already_queued:true,message:"This campaign is already recorded. Check its progress."});
     }
    }catch(e){if(e.statusCode===409)return fail(res,409,e.message);throw e;}

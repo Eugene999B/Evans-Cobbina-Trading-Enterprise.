@@ -124,18 +124,18 @@ async function dispatchOne(conn,row,{send=sendSms,config}){
  await conn.query("UPDATE sms_log SET status=?,provider_message_id=?,provider_status=?,status_reason=?,last_status_at=NOW(),delivery_confirmed_at=IF(?='delivered',NOW(),NULL) WHERE id=? AND status='pending' AND status_reason=?",[outcome.status,outcome.providerMessageId,outcome.providerStatus,outcome.reason,outcome.status,row.id,CLAIMED]);
  return {pause:outcome.pause};
 }
-async function drainTeamSmsQueue({database=getDb(),config=getSmsConfig(),send=sendSms,wait=sleep,maxWaves=10}={}){
+async function drainTeamSmsQueue({database=getDb(),config=getSmsConfig(),send=sendSms,wait=sleep,maxWaves=10,deadlineMs=Infinity}={}){
  if(!liveSms(config))return {processed:0,paused:true};
  const conn=await database.getConnection();let held=false,processed=0;
  try{
   const [[got]]=await conn.query("SELECT GET_LOCK(?,0) AS acquired",[queueLock()]);held=Number(got.acquired)===1;
-  if(!held)return {processed:0,paused:false};
+  if(!held)return {processed:0,paused:false,lockBusy:true};
   // A crash after the claim may have reached the provider. Never automatically resend it.
   await conn.query("UPDATE sms_log SET status='delivery_unknown',status_reason='Interrupted background SMS submission; check provider history before retrying.',last_status_at=NOW() WHERE source_reference LIKE ? AND status='pending' AND status_reason=? AND submitted_at<DATE_SUB(NOW(),INTERVAL 5 MINUTE)",[queueScope(),CLAIMED]);
   // Fail closed during provider problems; cooldown is stored in history, not process memory.
   const [pauseRows]=await conn.query("SELECT id FROM sms_log WHERE source_reference LIKE ? AND ((status_reason LIKE 'Bulk provider pause: configuration%' AND last_status_at>DATE_SUB(NOW(),INTERVAL 5 MINUTE)) OR (status_reason LIKE 'Bulk provider pause: temporary%' AND last_status_at>DATE_SUB(NOW(),INTERVAL 1 MINUTE))) LIMIT 1",[queueScope()]);
   if(pauseRows.length)return {processed:0,paused:true};
-  for(let wave=0;wave<maxWaves;wave++){
+  for(let wave=0;wave<maxWaves&&Date.now()<deadlineMs;wave++){
    const [rows]=await conn.query("SELECT id,recipient_phone,message,provider,sender_id FROM sms_log WHERE status='pending' AND status_reason=? AND source_reference LIKE ? AND archived_at IS NULL ORDER BY id LIMIT 3",[QUEUED,queueScope()]);
    if(!rows.length)return {processed,paused:false};
    // At most three in flight, with a one-second pause between waves. No huge provider request.
@@ -150,18 +150,24 @@ async function drainTeamSmsQueue({database=getDb(),config=getSmsConfig(),send=se
   conn.release();
  }
 }
-let timer=null,running=false,started=false;
-function schedule(delay){
- if(timer)clearTimeout(timer);
- timer=setTimeout(async()=>{
-  timer=null;if(running)return;running=true;
-  let next=10000;
-  try{const result=await drainTeamSmsQueue();if(result.processed&&!result.paused)next=1000;else if(result.paused)next=15000;}
-  catch(e){console.warn("Team SMS background queue unavailable:",e?.code||e?.name||"unknown");next=15000;}
-  finally{running=false;schedule(next);}
- },delay);
- timer.unref?.();
+// Keep normal mode's 10s idle timer; trial mode runs only for explicit campaigns.
+function createTeamSmsRunner({drain=drainTeamSmsQueue,timers=globalThis,logger=console}={}){
+ let timer=null,running=false,started=false,idlePolling=true,wakePending=false,lockRetries=0;
+ function schedule(delay){
+  if(timer!==null)timers.clearTimeout(timer);
+  timer=timers.setTimeout(async()=>{
+   timer=null;if(running)return;running=true;let next=null;
+   try{const result=await drain();if(result.lockBusy&&!idlePolling&&lockRetries++<30)next=1000;else{lockRetries=0;if(result.processed&&!result.paused)next=1000;else if(idlePolling)next=result.paused?15000:10000;}}
+   catch(e){logger.warn("Team SMS background queue unavailable:",e?.code||e?.name||"unknown");if(idlePolling)next=15000;}
+   finally{running=false;if(wakePending){wakePending=false;next=10;}if(next!==null)schedule(next);}
+  },delay);
+  timer.unref?.();
+ }
+ function start(options={}){if(started)return;started=true;idlePolling=options.idlePolling!==false;if(idlePolling)schedule(1000);}
+ function wake(){if(!started)return;if(running){if(!idlePolling)wakePending=true;return;}lockRetries=0;schedule(10);}
+ return {start,wake};
 }
-function startTeamSmsQueue(){if(started)return;started=true;schedule(1000);if(evans())console.log("Evans reviewed manual SMS campaign worker active.");}
-function wakeTeamSmsQueue(){if(started&&!running)schedule(10);}
-module.exports={QUEUED,CLAIMED,liveSms,validCampaignId,enqueueCampaign,readCampaign,listCampaigns,drainTeamSmsQueue,startTeamSmsQueue,wakeTeamSmsQueue,summarizeCampaign,outcomeForError,outcomeForResult};
+const teamSmsRunner=createTeamSmsRunner();
+function startTeamSmsQueue(options={}){teamSmsRunner.start(options);if(evans())console.log("Evans reviewed manual SMS campaign worker active.");}
+function wakeTeamSmsQueue(){teamSmsRunner.wake();}
+module.exports={createTeamSmsRunner,QUEUED,CLAIMED,liveSms,validCampaignId,enqueueCampaign,readCampaign,listCampaigns,drainTeamSmsQueue,startTeamSmsQueue,wakeTeamSmsQueue,summarizeCampaign,outcomeForError,outcomeForResult};

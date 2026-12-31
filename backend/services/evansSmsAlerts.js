@@ -127,13 +127,15 @@ async function collect(db,p){
   }
   await enqueue(db,p,"audit:"+row.id,message,recipients);
  }
+ return rows.length;
 }
-async function dispatch(db,send=sendSmsAlertToPhone){
+async function dispatch(db,send=sendSmsAlertToPhone,deadline=Infinity){
  // An interrupted submission is never retried automatically: provider may have accepted it.
  await db.query("UPDATE evans_sms_outbox SET status='delivery_unknown',completed_at=UTC_TIMESTAMP() WHERE status='submitting' AND attempted_at<UTC_TIMESTAMP()-INTERVAL 5 MINUTE");
  await db.query("UPDATE evans_sms_outbox SET status='expired',completed_at=UTC_TIMESTAMP() WHERE status='queued' AND created_at<UTC_TIMESTAMP()-INTERVAL 2 HOUR");
  const [rows]=await db.query("SELECT * FROM evans_sms_outbox WHERE status='queued' ORDER BY id LIMIT 12");
  for(const row of rows){
+  if(Date.now()>=deadline)break;
   const [[p]]=await db.query("SELECT enabled,recipient_ids,version FROM evans_sms_policies WHERE branch_id=? AND event_key=?",[row.branch_id,row.event_key]);
   const r=(await directory(db,row.branch_id)).find(u=>id(u.id)===id(row.recipient_id));
   if(!p||!Number(p.enabled)||Number(p.version)!==Number(row.policy_version)||!(parse(p.recipient_ids)||[]).map(Number).includes(Number(row.recipient_id))||!r?.valid_phone||hash(r.valid_phone)!==row.phone_hash){
@@ -145,15 +147,18 @@ async function dispatch(db,send=sendSmsAlertToPhone){
    await db.query("UPDATE evans_sms_outbox SET status=?,log_id=?,completed_at=UTC_TIMESTAMP() WHERE id=?",[status,result?.log_id||null,row.id]);
   }catch(e){await db.query("UPDATE evans_sms_outbox SET status='delivery_unknown',completed_at=UTC_TIMESTAMP() WHERE id=?",[row.id]);}
  }
+ return rows.length;
 }
 let busy=false;
-async function tick(){
- if(busy||process.env.EVANS_RAILWAY_ONLY!=="true"||!info().ready)return;busy=true;let db;
- try{db=await pool.getConnection();const [[lock]]=await db.query("SELECT GET_LOCK('evans:sms-dispatch-v1',0) acquired");if(!Number(lock.acquired))return;
+async function tick({database=pool,strict=false,maxBatches=1,budgetMs=8*60*1000}={}){
+ if(busy||process.env.EVANS_RAILWAY_ONLY!=="true"||!info().ready)return {skipped:true};busy=true;let db,held=false;const deadline=Date.now()+budgetMs;let failed=0;
+ try{db=await database.getConnection();const [[lock]]=await db.query("SELECT GET_LOCK('evans:sms-dispatch-v1',0) acquired");held=!!Number(lock.acquired);if(!held)return {skipped:true};
   const [policies]=await db.query("SELECT p.*,b.name branch_name FROM evans_sms_policies p JOIN branches b ON b.id=p.branch_id AND b.is_active=1 WHERE p.enabled=1");
-  for(const p of policies)try{await collect(db,p)}catch(e){console.warn("Evans SMS rule unavailable:",p.event_key,e.code||e.name)}
-  await dispatch(db);
- }catch(e){console.warn("Evans SMS dispatch unavailable:",e.code||e.name)}finally{if(db){try{await db.query("SELECT RELEASE_LOCK('evans:sms-dispatch-v1')")}catch{}db.release()}busy=false}
+  for(const p of policies)try{for(let batch=0;batch<maxBatches&&Date.now()<deadline;batch++){const count=await collect(db,p);if(!count||count<30)break;}}catch(e){failed++;console.warn("Evans SMS rule unavailable:",p.event_key,e.code||e.name)}
+  for(let batch=0;batch<maxBatches&&Date.now()<deadline;batch++){const count=await dispatch(db,sendSmsAlertToPhone,strict?deadline:Infinity);if(count<12)break;}
+  if(strict&&(failed||Date.now()>=deadline))throw Object.assign(Error("Evans SMS trial run incomplete"),{code:"EVANS_SMS_INCOMPLETE"});
+  return {skipped:false,failed};
+ }catch(e){console.warn("Evans SMS dispatch unavailable:",e.code||e.name);if(strict)throw e;return {failed:1};}finally{if(db){if(held)try{await db.query("SELECT RELEASE_LOCK('evans:sms-dispatch-v1')")}catch{}db.release()}busy=false}
 }
 function start(){if(process.env.EVANS_RAILWAY_ONLY!=="true")return;setTimeout(tick,20000).unref();setInterval(tick,30000).unref();console.log("Evans controlled SMS scheduler active; no alert sends without saved recipients and enabled policy.");}
-module.exports={rules,info,validatePolicy,directory,publicDirectory,normalizedPolicy,buildMessage,enqueue,collect,dispatch,start,hash};
+module.exports={rules,info,validatePolicy,directory,publicDirectory,normalizedPolicy,buildMessage,enqueue,collect,dispatch,start,tick,hash};

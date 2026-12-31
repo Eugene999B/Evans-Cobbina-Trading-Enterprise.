@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import axiosClient from "../api/axiosClient";
+import { startVisiblePolling } from "../utils/visiblePolling";
 import useSaleDiscountPermission from "../hooks/useSaleDiscountPermission";
 import { formatBusinessDate, formatBusinessDateTime } from "../utils/businessDate";
 import { APPROVAL_VIEW_LABELS, closingBusinessDate, fallbackApprovalView } from "../utils/approvalRequestViews";
@@ -313,9 +314,8 @@ export default function OperationalApprovalLauncher() {
     setReviewPassword("");
     setRequestLoadError("");
     setRequestLoading(true);
-    loadRequests(true);
     const refresh = () => loadRequests(true);
-    const interval = window.setInterval(refresh, 45000);
+    const stopPolling = startVisiblePolling(refresh, 45000);
     const openRequests = event => showCentre("requests", event.detail?.view || "today");
     window.addEventListener("open-approval-centre", openRequests);
     window.addEventListener("store-request-submitted", refresh);
@@ -323,7 +323,7 @@ export default function OperationalApprovalLauncher() {
       requestSequence.current += 1;
       window.removeEventListener("open-approval-centre", openRequests);
       window.removeEventListener("store-request-submitted", refresh);
-      window.clearInterval(interval);
+      stopPolling();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, user?.branch_id, user?.id, role]);

@@ -5,6 +5,7 @@ import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
+import { startVisiblePolling } from "../utils/visiblePolling";
 import { useAuth } from "../context/AuthContext";
 import "../styles/sparePartsSmsRedesign.css";
 import TeamSmsCentre from "../components/TeamSmsCentre";
@@ -603,13 +604,14 @@ export default function SmsPage() {
   }
 
   useEffect(() => {
-    loadSmsPageData();
-
-    const automaticRefresh = window.setInterval(() => {
-      loadSmsPageData({ silent: true });
+    let first = true;
+    const stopPolling = startVisiblePolling(() => {
+      const silent = !first;
+      first = false;
+      return loadSmsPageData({ silent });
     }, 30000);
 
-    return () => {window.clearInterval(automaticRefresh);historyRequest.current++;};
+    return () => {stopPolling();historyRequest.current++;};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branchId, logView, historyPage, logStatusFilter, logTypeFilter, historySearch, historyFrom, historyTo, selectedSearchRecord?.id]);
 
@@ -881,7 +883,7 @@ export default function SmsPage() {
     <div className="boss-mobile-fix sms-centre-v2" style={styles.page}>
       <MobilePageFix />
       {canManageCampaigns&&<nav className="sms-main-tabs" aria-label="SMS Centre navigation"><button type="button" aria-pressed={smsView==="campaigns"} onClick={()=>setSmsView("campaigns")}>Staff &amp; customer messages</button><button type="button" aria-pressed={smsView==="history"} onClick={()=>{setSmsView("history");setHistoryPage(0);}}>Delivery history</button><button type="button" aria-pressed={smsView==="tools"} onClick={()=>setSmsView("tools")}>Provider &amp; reminders</button>{user?.role==="admin"&&<Link to="/sms-notifications" className="sms-notifications-link">Automated alert settings</Link>}</nav>}
-      {canManageCampaigns&&<div className="sms-campaign-workspace" hidden={smsView!=="campaigns"}><TeamSmsCentre key={String(branchId)} contextKey={branchId} canManage={canManageCampaigns} onOpenFullHistory={()=>{setSmsView("history");setHistoryPage(0);loadSmsPageData({silent:true});}}/></div>}
+      {canManageCampaigns&&<div className="sms-campaign-workspace" hidden={smsView!=="campaigns"}><TeamSmsCentre key={String(branchId)} contextKey={branchId} canManage={canManageCampaigns} pollingEnabled={smsView==="campaigns"} onOpenFullHistory={()=>{setSmsView("history");setHistoryPage(0);loadSmsPageData({silent:true});}}/></div>}
       <div className="sms-legacy-tools" hidden={canManageCampaigns&&smsView!=="tools"}>
       <DebtReminderSettingsPanel key={"debt-reminders-"+String(branchId)} userRole={user?.role} currentStoreCode={currentBranchCode} currentStoreName={currentBranchName}/>
       <ModuleTools context={currentBranchName+" · "+(smsStatus?.provider_label||"SMS provider")} icon="message"><span className="ev2-status-small">{smsStatus?.live_sending?"Live sending":"Safe / mock mode"}</span></ModuleTools>

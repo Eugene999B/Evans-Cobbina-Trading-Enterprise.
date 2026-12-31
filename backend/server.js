@@ -548,10 +548,10 @@ async function startServer() {
       if (process.env.EVANS_RAILWAY_ONLY === "true") {
         const alerts=require("./services/evansSmsAlerts");
         console.log("Evans SMS configuration:",JSON.stringify(alerts.info()));
-        startSmsDeliveryStatusSync(); alerts.start();
-        require("./services/teamSmsQueueService").startTeamSmsQueue();
-        startDebtReminderScheduler();
-        console.log("Evans: approved SMS services active; unrelated inherited schedulers remain paused.");
+        const trialScheduling = require("./services/evansTrialMode").isEvansTrialMode();
+        require("./services/teamSmsQueueService").startTeamSmsQueue({idlePolling:!trialScheduling});
+        if(!trialScheduling){startSmsDeliveryStatusSync(); alerts.start(); startDebtReminderScheduler();}
+        console.log(trialScheduling ? "Evans trial: private scheduled worker handles automation; manual campaigns remain immediate." : "Evans: approved SMS services active; unrelated inherited schedulers remain paused.");
         return;
       }
       startSmsDeliveryStatusSync();

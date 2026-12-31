@@ -1,5 +1,6 @@
 import {useEffect,useState,useMemo,useRef} from "react";
 import axiosClient from "../api/axiosClient";
+import { startVisiblePolling } from "../utils/visiblePolling";
 import "../styles/teamSmsCentre.css";
 const templates=[
  ["Staff notice","EVANS: Please take note of the following management announcement: "],
@@ -8,7 +9,7 @@ const templates=[
  ["Payment reminder","EVANS: Kindly review your payment schedule and contact our office if you need assistance. Thank you."]
 ];
 const err=(e)=>e.response?.data?.message||"Request could not be verified. Check history before retrying.";
-export default function TeamSmsCentre({scope="spare-parts",contextKey,canManage=true,onOpenFullHistory}){
+export default function TeamSmsCentre({scope="spare-parts",contextKey,canManage=true,pollingEnabled=true,onOpenFullHistory}){
  const api="/team-sms/"+scope;
  const [target,setTarget]=useState("staff"),[directory,setDirectory]=useState(null),[mode,setMode]=useState("selected"),[ids,setIds]=useState([]),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[message,setMessage]=useState(""),[preview,setPreview]=useState(null),[history,setHistory]=useState([]),[confirmation,setConfirmation]=useState(""),[eligible,setEligible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[outcome,setOutcome]=useState(null);
  const [step,setStep]=useState(1),[view,setView]=useState("compose"),[historyBusy,setHistoryBusy]=useState(false);
@@ -26,15 +27,15 @@ export default function TeamSmsCentre({scope="spare-parts",contextKey,canManage=
  },[api,target,contextKey,canManage,directoryRefresh]);
  useEffect(()=>{let active=true;setHistory([]);if(canManage)axiosClient.get(api+"/history").then(r=>{if(active)setHistory(r.data.messages||[]);}).catch(e=>{if(active)setError(err(e));});return()=>{active=false;};},[api,contextKey,canManage]);
  useEffect(()=>{
-  if(!canManage||view!=="campaigns")return;
-  let active=true,timer;
+  if(!canManage||!pollingEnabled||view!=="campaigns")return;
+  let active=true;
   async function poll(){
    try{const {data}=await axiosClient.get(api+"/campaigns");if(active){setCampaigns(data.campaigns||[]);setCampaignLive(data.live_sending);setCampaignError("");}}
    catch(e){if(active)setCampaignError(err(e));}
-   finally{if(active)timer=setTimeout(poll,8000);}
   }
-  poll();return()=>{active=false;clearTimeout(timer);};
- },[api,contextKey,canManage,view,campaignRefresh]);
+  const stopPolling=startVisiblePolling(poll,8000);
+  return()=>{active=false;stopPolling();};
+ },[api,contextKey,canManage,pollingEnabled,view,campaignRefresh]);
  useEffect(()=>{setCampaigns([]);setCampaignError("");setCampaignLive(null);},[api,contextKey]);
  async function refreshHistory(){setHistoryBusy(true);try{const r=await axiosClient.get(api+"/history");setHistory(r.data.messages||[]);}catch(e){setError(err(e));}finally{setHistoryBusy(false);}}
  const rows=useMemo(()=>directory?.recipients||[],[directory]);
