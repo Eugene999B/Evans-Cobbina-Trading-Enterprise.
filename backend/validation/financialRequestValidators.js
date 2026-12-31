@@ -763,8 +763,10 @@ function validateReturnCreateRequest({ body, approvalExecution }) {
     "refund_reference",
     "approver_username",
     "approver_password",
+    "settlement",
   ]);
   rejectUnknownKeys(body, allowedKeys, "body", errors);
+  if(body.settlement&&(!approvalExecution||!isPlainObject(body.settlement)))addError(errors,"body.settlement","A settlement must be submitted through the Approval Centre.","APPROVAL_REQUIRED");
 
   const saleId = parsePositiveInteger(body.sale_id);
   const productId = parsePositiveInteger(body.product_id);
@@ -930,6 +932,7 @@ function validateReturnCreateRequest({ body, approvalExecution }) {
       refund_reference: refundReference,
       approver_username: approverUsername,
       approver_password: approverPassword,
+      ...(body.settlement?{settlement:body.settlement}:{}),
     },
   });
 }

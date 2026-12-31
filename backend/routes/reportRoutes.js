@@ -167,7 +167,7 @@ router.get(
               CASE WHEN r.return_type = 'refund' THEN r.refund_amount ELSE 0 END
             ), 0) AS total_refunds,
             COALESCE(SUM(
-              CASE WHEN r.return_type IN ('refund','stock_only')
+              CASE WHEN r.return_type IN ('refund','stock_only') AND COALESCE(r.stock_disposition,'restock')='restock'
                 THEN COALESCE(
                   (SELECT SUM(si.cost_price_at_sale * si.quantity) / NULLIF(SUM(si.quantity), 0)
                      FROM sale_items si

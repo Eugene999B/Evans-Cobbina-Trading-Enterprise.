@@ -16,6 +16,7 @@ const { calculateReturnLimit } = require("../services/sparePartsReturnLimitServi
 const { applyReturnToDebts } = require("../middleware/creditReturnDebtReconciliationMiddleware");
 const {recordManagerRefundAlerts,notifyRefundChange}=require("../services/priceChangeStakeholderSms");
 
+const S = require("../services/evansReturnSettlement");
 const router = express.Router();
 
 function getBranchId(req) {
@@ -316,6 +317,16 @@ router.get(
 );
 
 
+// Settlement preview uses original receipt prices, current debt, available stock,
+ // and current replacement selling prices; the same calculation is repeated at execution.
+router.get("/sales/:saleId/settlement-quote", requireAuth, requireRole("admin","manager","cashier","staff","auditor"), async(req,res)=>{
+ try{const q=await S.quote(pool,{branchId:getBranchId(req),saleId:Number(req.params.saleId),productId:Number(req.query.product_id),quantity:Number(req.query.quantity),selection:req.query});res.set("Cache-Control","no-store").json(S.publicQuote(q));}
+ catch(e){if(e.statusCode)return res.status(e.statusCode).json({message:e.message});console.error("Settlement quote failed:",e.code||e.name);res.status(500).json({message:"Could not verify the settlement."});}
+});
+router.get("/replacement-products",requireAuth,requireRole("admin","manager","cashier","staff","auditor"),async(req,res)=>{
+ try{const q="%"+cleanText(req.query.search).slice(0,100)+"%";const [rows]=await pool.query("SELECT id,name,size,category,quantity,selling_price FROM products WHERE branch_id=? AND is_active=1 AND selling_price>0 AND (name LIKE ? OR size LIKE ? OR barcode LIKE ?) ORDER BY name,id LIMIT 60",[getBranchId(req),q,q,q]);res.set("Cache-Control","no-store").json({products:rows});}catch(e){res.status(500).json({message:"Unable to load replacement products."});}
+});
+
 // GET /api/returns/sales/:saleId/refund-quote
 // This is a read-only estimate. Submission and approval recalculate the limit.
 router.get(
@@ -507,6 +518,8 @@ router.get(
           r.refund_amount,
           r.refund_method,
           r.refund_reference,
+          r.settlement_outcome,r.stock_disposition,r.return_value,r.debt_reduction,r.funding_source,r.funding_reference,r.additional_payment_reference,r.exchange_credit,r.exchange_sale_id,
+          replacement.receipt_number AS exchange_receipt, replacement.total AS exchange_total, replacement.balance AS exchange_balance,
           r.returned_by,
           r.approved_by,
           r.approved_at,
@@ -529,6 +542,7 @@ router.get(
          LEFT JOIN products p
           ON r.product_id = p.id
           AND p.branch_id = r.branch_id
+         LEFT JOIN sales replacement ON replacement.id=r.exchange_sale_id AND replacement.branch_id=r.branch_id
          LEFT JOIN users returned_user ON r.returned_by = returned_user.id
          LEFT JOIN users approved_user ON r.approved_by = approved_user.id
          LEFT JOIN branches b ON r.branch_id = b.id
@@ -587,6 +601,7 @@ router.post(
   restoreOperationalExecutionActor,
   requireRole("admin", "manager"),
   (req,res,next)=>["admin","manager"].includes(String(req.user?.role||"").toLowerCase())?next():res.status(403).json({status:"error",message:"This account can submit a refund request but cannot execute returns."}),
+  (req,res,next)=>process.env.EVANS_RAILWAY_ONLY==="true"&&!req.approvalExecution?res.status(400).json({message:"Use the Returns settlement desk to calculate and submit the return."}):next(),
   validateRequest(validateReturnCreateRequest),
   recordReturn
 );
@@ -607,6 +622,7 @@ async function recordReturn(req, res) {
         refund_reference,
         approver_username,
         approver_password,
+        settlement,
       } = req.validated.body;
 
       if (!sale_id || !product_id || !quantity || !cleanText(reason)) {
@@ -735,6 +751,13 @@ async function recordReturn(req, res) {
         });
       }
 
+      let q=null, funding=null;
+      if(settlement){
+        if(!req.returnClaim)throw Object.assign(new Error("Settlement requires recorded approval."),{statusCode:403});
+        q=await S.quote(connection,{branchId,saleId:cleanSaleId,productId:cleanProductId,quantity:cleanQuantity,selection:settlement,excludeRequestId:req.approvalExecution.request_id,lock:true});
+        if(q.fingerprint!==settlement.fingerprint||Math.abs(q.refund_amount-cleanRefundAmount)>0.009)throw Object.assign(new Error("The receipt, balance, replacement price or stock changed. Reject this request and prepare a fresh settlement."),{statusCode:409});
+        funding=S.validateFunding(q,settlement);
+      }
       const [saleItems] = await connection.query(
         `SELECT
           si.product_id,
@@ -860,7 +883,7 @@ async function recordReturn(req, res) {
         ? requestedRefundMethod
         : "none";
 
-      if (cleanReturnType === "refund" &&
+      if (cleanReturnType === "refund" && !q &&
           finalRefundAmount - Number(refundLimit?.maximum_refund || 0) > 0.009) {
         await connection.rollback();
         return res.status(400).json({
@@ -869,7 +892,7 @@ async function recordReturn(req, res) {
         });
       }
 
-      if (cleanReturnType === "refund") {
+      if (cleanReturnType === "refund" && !q) {
         const [priorRefundRows] = await connection.query(
           `SELECT COALESCE(SUM(refund_amount), 0) AS refunded_total
            FROM returns
@@ -939,7 +962,7 @@ async function recordReturn(req, res) {
         ]
       );
 
-      await connection.query(
+      if(!q||q.stock_disposition==="restock")await connection.query(
         `UPDATE products
          SET quantity = quantity + ?
          WHERE id = ?
@@ -947,13 +970,19 @@ async function recordReturn(req, res) {
         [cleanQuantity, cleanProductId, branchId]
       );
 
+      let replacementSale=null;
+      if(q){
+        await connection.query("UPDATE returns SET settlement_outcome=?,stock_disposition=?,return_value=?,debt_reduction=?,exchange_credit=?,funding_source=?,funding_reference=?,additional_payment_reference=? WHERE id=? AND branch_id=?",[q.outcome,q.stock_disposition,q.return_value,q.debt_reduction,q.exchange_credit,funding.funding_source,funding.funding_reference||null,funding.additional_reference||null,returnResult.insertId,branchId]);
+        replacementSale=await S.createReplacementSale(connection,{branchId,userId:req.user.id,q,returnId:returnResult.insertId});
+      }
       const returnAmount = estimatedReturnAmount;
       // Post returned receipt value to outstanding debt in the SAME transaction as stock and approval.
       const debtAdjustment = await applyReturnToDebts(connection, {
         id: returnResult.insertId, branch_id: branchId, sale_id: cleanSaleId,
         quantity: cleanQuantity, return_type: cleanReturnType, refund_amount: finalRefundAmount,
         returned_by: req.user.id, receipt_number: sales[0].receipt_number,
-      }, refundLimit ? estimatedReturnAmount : null);
+      }, q ? q.return_value-q.exchange_credit : refundLimit ? estimatedReturnAmount : null);
+      if(q&&Math.abs(debtAdjustment.debtReduction-q.debt_reduction)>0.009)throw Object.assign(new Error("Outstanding debt changed before settlement."),{statusCode:409});
 
       await writeAuditEvent({
         connection,
@@ -980,13 +1009,14 @@ async function recordReturn(req, res) {
           refund_method: finalRefundMethod,
           refund_reference: cleanRefundReference || null,
           approved_by: approver?.id || null,
+          settlement: q?S.publicQuote(q):null,funding,replacement_sale:replacementSale,
         },
       });
 
       const affectedClosing = await markClosingStale(connection, {
         branchId,
         transactionDate: new Date(),
-        reason: `A ${cleanReturnType} return was recorded after closing for receipt ${sales[0].receipt_number}: ${cleanQuantity} x ${saleItem.product_name}. Refund GHS ${finalRefundAmount.toFixed(2)} by ${finalRefundMethod}.`,
+        reason: `A ${q?.outcome||cleanReturnType} return was recorded after closing for receipt ${sales[0].receipt_number}: ${cleanQuantity} x ${saleItem.product_name}. Refund GHS ${finalRefundAmount.toFixed(2)} by ${finalRefundMethod}.`,
         sourceEntityType: "return",
         sourceEntityId: returnResult.insertId,
         changedBy: req.user.id,
@@ -1014,6 +1044,7 @@ async function recordReturn(req, res) {
           refund_amount: finalRefundAmount,
           refund_method: finalRefundMethod,
           affected_closing_id: affectedClosing?.id || null,
+          settlement:q?S.publicQuote(q):null,funding,replacement_sale:replacementSale,
         };
         const [approvalUpdate] = await connection.query(
           `UPDATE audit_unlock_requests
@@ -1040,7 +1071,7 @@ async function recordReturn(req, res) {
       return res.status(201).json({
         status: "success",
         notification,
-        message: managerRefundAlert?"Refund recorded. Boss, administrator and auditor alerts recorded; stakeholder SMS status: "+notification.status+".":"Return recorded successfully. Stock has been increased.",
+        message: managerRefundAlert?"Refund recorded. Boss, administrator and auditor alerts recorded; stakeholder SMS status: "+notification.status+".":q?.outcome==="exchange"?"Exchange completed. Replacement receipt "+replacementSale.receipt_number+" recorded.":q?.stock_disposition==="damaged"?"Return recorded. Damaged goods excluded from sellable stock.":"Return recorded successfully. Stock and settlement updated.",
         return_record: {
           branch_id: branchId,
           sale_id: cleanSaleId,
@@ -1056,6 +1087,7 @@ async function recordReturn(req, res) {
           refund_reference: cleanRefundReference || null,
           approved_by: approver?.full_name || null,
           approval_request_id: req.approvalExecution?.request_id || null,
+          settlement:q?S.publicQuote(q):null,funding,replacement_sale:replacementSale,
         },
         affected_closing: affectedClosing,
       });

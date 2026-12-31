@@ -1659,6 +1659,7 @@ router.get("/", requireAuth, async (req, res) => {
         s.payment_type,
         s.amount_tendered,
         s.amount_paid,
+        s.exchange_credit,
         s.change_due,
         s.balance,
         s.sale_status,
@@ -2090,9 +2091,9 @@ router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("a
     const [returnRows] = await connection.query(
       `SELECT COUNT(*) AS return_count
        FROM returns
-       WHERE sale_id = ?
+       WHERE (sale_id = ? OR exchange_sale_id = ?)
        AND branch_id = ?`,
-      [id, branchId]
+      [id, id, branchId]
     );
 
     if (Number(returnRows[0]?.return_count || 0) > 0) {
@@ -2675,8 +2676,8 @@ router.patch(
       const [returnRows] = await connection.query(
         `SELECT COUNT(*) AS return_count
          FROM returns
-         WHERE sale_id = ? AND branch_id = ?`,
-        [id, branchId]
+         WHERE (sale_id = ? OR exchange_sale_id = ?) AND branch_id = ?`,
+        [id, id, branchId]
       );
       if (Number(returnRows[0]?.return_count || 0) > 0) {
         await connection.rollback();

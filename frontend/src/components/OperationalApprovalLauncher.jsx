@@ -65,6 +65,8 @@ function StoreRequestDetails({ request }) {
     </div>;
   }
   if (request.approval_kind === "return_refund") {
+    const q=data.settlement?.quote;
+    if(q)return <div className="approval-store-details"><strong>{q.outcome==="exchange"?"Exchange":q.outcome==="refund"?"Refund":"Debt adjustment"} · {q.receipt}</strong><p>{q.quantity} × {q.returned_product} · {formatMoney(q.return_value)}</p><p>Original debt reduced: {formatMoney(q.debt_reduction)} · {q.stock_disposition==="damaged"?"Damaged — do not restock":"Restock sellable item"}</p>{q.replacement&&<><p>Replacement: {q.replacement.quantity} × {q.replacement.name} · {formatMoney(q.replacement_total)}</p><p>Return credit: {formatMoney(q.exchange_credit)} · Addition paid: {formatMoney(q.additional_paid)} · New debt: {formatMoney(q.new_credit)}</p></>}<p>Cash / money back: {formatMoney(q.refund_amount)} {data.refund_method!=="none"?data.refund_method?.toUpperCase():""}</p>{q.refund_amount>0&&<p>Funding: {data.settlement.funding_source.replaceAll("_"," ")} · {data.settlement.funding_reference||"Today’s closing"} {data.refund_reference||""}</p>}<p>{data.reason}</p></div>;
     return <div className="approval-store-details">
       <strong>{data.return_type === "stock_only" ? "Goods returned — no money taken" : "Goods returned — customer took money back"}</strong>
       <p>Quantity: {data.quantity} · Money paid back: {formatMoney(data.refund_amount)} {data.return_type === "refund" && `· ${data.refund_method?.toUpperCase()}`}</p>

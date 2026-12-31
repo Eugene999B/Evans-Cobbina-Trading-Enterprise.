@@ -94,16 +94,17 @@ test("employees use the full daily closing form while only posted financial refu
   const read = file => fs.readFileSync(path.resolve(__dirname, "../..", file), "utf8");
   const ui = read("frontend/src/pages/DailyClosingPage.jsx");
   const backend = read("backend/routes/dailyClosingRoutes.js");
-  const single = read("frontend/src/pages/ReturnsPage.jsx");
-  const multi = read("frontend/src/components/MultiItemReturnPanel.jsx");
+  const page = read("frontend/src/pages/ReturnsPage.jsx");
+  const settlement = read("frontend/src/components/EvansReturnSettlement.jsx");
   assert.doesNotMatch(ui, /<StaffClosingSubmission/);
   assert.match(ui, /<ManagementClosingPage key=/);
   assert.match(ui, /closingLocked = alreadyClosed \|\| pendingClosing/);
   assert.match(backend, /"\/summary",\s+requireAuth,\s+storeOperator\("daily_closing"\)/);
   assert.match(backend, /getCountedSnapshot\(summary, existingClosing, existingClosing \|\| countedSource\)/);
   assert.match(backend, /financialRefunds = returns.filter\(\(item\) => item.return_type === "refund"\)/);
-  for (const form of [single, multi]) {
-    assert.match(form, /<option value="stock_only">/);
-    assert.doesNotMatch(form, /requestOnly && (?:!isRefund|outcome !== "refund")/);
-  }
+  assert.match(page, /<EvansReturnSettlement/);
+  assert.match(settlement, /"stock_only","box","Debt adjustment only"/);
+  assert.match(settlement, /"exchange","swap","Different item"/);
+  assert.match(settlement, /settlement-quote/);
+  assert.match(settlement, /operational\/return-refund/);
 });

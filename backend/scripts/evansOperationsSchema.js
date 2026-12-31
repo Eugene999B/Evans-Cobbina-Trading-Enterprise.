@@ -18,6 +18,19 @@ async function ensureEvansOperationsSchema(c){
  const [[r]]=await c.query("SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='evans_staff_profiles' AND COLUMN_NAME=?",[name]);
  if(!Number(r.n))await c.query("ALTER TABLE evans_staff_profiles ADD COLUMN "+name+" "+ddl);
  }
+ // Additive settlement evidence; prior return rows remain unchanged.
+ for(const [table,name,ddl] of [
+  ["sales","exchange_credit","DECIMAL(12,2) NOT NULL DEFAULT 0"],
+  ["returns","exchange_credit","DECIMAL(12,2) NOT NULL DEFAULT 0"],
+  ["returns","exchange_sale_id","INT NULL"],
+  ["returns","settlement_outcome","VARCHAR(20) NULL"],
+  ["returns","stock_disposition","VARCHAR(20) NOT NULL DEFAULT 'restock'"],
+  ["returns","return_value","DECIMAL(12,2) NULL"],
+  ["returns","debt_reduction","DECIMAL(12,2) NULL"],
+  ["returns","funding_source","VARCHAR(32) NOT NULL DEFAULT 'today_closing'"],
+  ["returns","funding_reference","VARCHAR(180) NULL"],
+  ["returns","additional_payment_reference","VARCHAR(180) NULL"]
+ ]){const [[r]]=await c.query("SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?",[table,name]);if(!Number(r.n))await c.query("ALTER TABLE "+table+" ADD COLUMN "+name+" "+ddl);}
  await require("./evansFinanceSchema").ensureEvansFinanceSchema(c);
  await require("./evansSmsSchema").ensureEvansSmsSchema(c);
  for(const [table,name,ddl] of [["evans_document_issues","staff_user_id","INT NULL"],["evans_payroll_runs","payment_date","DATE NULL"]]){

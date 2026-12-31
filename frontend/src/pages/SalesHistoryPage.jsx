@@ -894,6 +894,7 @@ export default function SalesHistoryPage() {
                     <div className="ev-sale-total" style={{ ...styles.saleAmountBox, ...compactSaleAmountBox }}>
                       <span>Total</span>
                       <strong>GHS {formatMoney(sale.net_sales_after_refunds ?? sale.total)}</strong>
+                      {Number(sale.exchange_credit||0)>0&&<small style={{display:"block"}}>Exchange receipt · GHS {formatMoney(sale.exchange_credit)} return credit applied</small>}
                       {Number(sale.returned_quantity||0)>0&&<small style={{display:"block"}}>Returned: {sale.returned_quantity} unit(s) · Original GHS {formatMoney(sale.total)} · Refund GHS {formatMoney(sale.recorded_refunds)} · Retained merchandise {sale.net_merchandise_sales==null?"not evidenced":"GHS "+formatMoney(sale.net_merchandise_sales)}</small>}
                       <small>
                         Tendered: GHS {formatMoney(sale.amount_tendered)} • Paid:
@@ -1099,12 +1100,13 @@ export default function SalesHistoryPage() {
                 </p>
 
                 <p>
-                  <span>Amount Paid</span>
+                  <span>{Number(selectedReceipt.exchange_credit)>0?"Amount Settled":"Amount Paid"}</span>
                   <strong>
                     GHS {formatMoney(selectedReceipt.amount_paid)}
                   </strong>
                 </p>
 
+                {Number(selectedReceipt.exchange_credit)>0&&<><p><span>Return credit applied</span><strong>GHS {formatMoney(selectedReceipt.exchange_credit)}</strong></p><p><span>Other payments received</span><strong>GHS {formatMoney(Number(selectedReceipt.amount_paid)-Number(selectedReceipt.exchange_credit))}</strong></p></>}
                 <p>
                   <span>Change Due</span>
                   <strong>GHS {formatMoney(selectedReceipt.change_due)}</strong>

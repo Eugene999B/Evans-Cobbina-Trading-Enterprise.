@@ -420,15 +420,20 @@ function normalizeSaleForClosing(sale) {
       amountReceivedAtSale > 0 ? "legacy_unallocated" : "no_payment";
   }
 
+  // Exchange credit is settlement of returned goods, not fresh income.
+  const exchangeCredit=toMoney(sale.exchange_credit);
+  normalizedAllocations.other=toMoney(Math.max(0,normalizedAllocations.other-exchangeCredit));
+  const realReceived=toMoney(Math.max(0,amountReceivedAtSale-exchangeCredit));
   return {
     ...sale,
+    exchange_credit:exchangeCredit,
     current_amount_paid: currentAmountPaid,
     current_balance: currentBalance,
     lifetime_amount_paid: lifetimeAmountPaid,
     debt_payments_after_sale: laterDebtPayments,
-    amount_paid: amountReceivedAtSale,
+    amount_paid: realReceived,
     balance: outstandingCreatedAtSale,
-    amount_received_at_sale: amountReceivedAtSale,
+    amount_received_at_sale: realReceived,
     outstanding_created_at_sale: outstandingCreatedAtSale,
     recorded_allocation_total: recordedAllocationTotal,
     allocation_count: allocationCount,
@@ -540,6 +545,7 @@ async function calculateClosingSummary(branchId, closingDate, cashControlSource 
       s.payment_type,
       s.amount_tendered,
       s.amount_paid,
+      s.exchange_credit,
       s.change_due,
       s.balance,
       COALESCE((
@@ -708,6 +714,7 @@ async function calculateClosingSummary(branchId, closingDate, cashControlSource 
       r.refund_amount,
       r.refund_method,
       r.refund_reference,
+      r.funding_source,r.funding_reference,r.settlement_outcome,r.exchange_credit,r.exchange_sale_id,
       r.returned_at,
       s.receipt_number,
       COALESCE(NULLIF(s.customer_name, ''), 'CASH CUSTOMER') AS customer_name,
@@ -846,14 +853,20 @@ async function calculateClosingSummary(branchId, closingDate, cashControlSource 
 
   const returnCount = returns.length;
   const returnQuantity = returns.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+  for(const item of returns){
+    if(item.refund_amount>0&&item.funding_source&&item.funding_source!=="today_closing")item.refund_reference=[item.refund_reference,"Funding: "+item.funding_source.replaceAll("_"," "),item.funding_reference].filter(Boolean).join(" · ");
+    if(item.exchange_sale_id)item.reason=[item.reason,"Exchange sale #"+item.exchange_sale_id,"Non-cash credit GHS "+Number(item.exchange_credit||0).toFixed(2)].filter(Boolean).join(" · ");
+  }
   const financialRefunds = returns.filter((item) => item.return_type === "refund");
   const refundTotal = toMoney(
     financialRefunds.reduce((sum, item) => sum + Number(item.refund_amount || 0), 0)
   );
-  const refundCash = toMoney(financialRefunds.filter((item) => item.refund_method === "cash").reduce((sum, item) => sum + Number(item.refund_amount || 0), 0));
-  const refundMomo = toMoney(financialRefunds.filter((item) => item.refund_method === "momo").reduce((sum, item) => sum + Number(item.refund_amount || 0), 0));
-  const refundBank = toMoney(financialRefunds.filter((item) => item.refund_method === "bank").reduce((sum, item) => sum + Number(item.refund_amount || 0), 0));
-  const refundOther = toMoney(financialRefunds.filter((item) => item.refund_method === "other").reduce((sum, item) => sum + Number(item.refund_amount || 0), 0));
+  const closingRefunds=financialRefunds.filter(item=>!item.funding_source||item.funding_source==="today_closing");
+  const externalRefundTotal=toMoney(refundTotal-closingRefunds.reduce((sum,r)=>sum+Number(r.refund_amount||0),0));
+  const refundCash = toMoney(closingRefunds.filter((item) => item.refund_method === "cash").reduce((sum, item) => sum + Number(item.refund_amount || 0), 0));
+  const refundMomo = toMoney(closingRefunds.filter((item) => item.refund_method === "momo").reduce((sum, item) => sum + Number(item.refund_amount || 0), 0));
+  const refundBank = toMoney(closingRefunds.filter((item) => item.refund_method === "bank").reduce((sum, item) => sum + Number(item.refund_amount || 0), 0));
+  const refundOther = toMoney(closingRefunds.filter((item) => item.refund_method === "other").reduce((sum, item) => sum + Number(item.refund_amount || 0), 0));
 
   const saleCashReceived = toMoney(
     salesTransactions.reduce((sum, sale) => sum + Number(sale.cash_received || 0), 0)
@@ -1011,6 +1024,7 @@ async function calculateClosingSummary(branchId, closingDate, cashControlSource 
     tax_total: taxTotal,
     sales_total: salesTotal,
     sales_received: salesReceived,
+    exchange_credit_total:toMoney(salesTransactions.reduce((sum,sale)=>sum+Number(sale.exchange_credit||0),0)),
     credit_created: creditCreated,
 
     cash_sales: cashGroup.amount_received,
@@ -1045,6 +1059,8 @@ async function calculateClosingSummary(branchId, closingDate, cashControlSource 
     return_count: returnCount,
     return_quantity: returnQuantity,
     refund_total: refundTotal,
+    refund_external_funding:externalRefundTotal,
+    refund_closing_funding:toMoney(refundTotal-externalRefundTotal),
     refund_cash: refundCash,
     refund_momo: refundMomo,
     refund_bank: refundBank,
@@ -1088,7 +1104,7 @@ async function calculateClosingSummary(branchId, closingDate, cashControlSource 
       "Only expenses explicitly funded from today's sales receipts reduce the selected Daily Closing payment channel.",
       "Petty-cash, owner-funded, earlier-fund, separate bank/MoMo, unpaid-credit and other externally funded expenses remain in accounting reports but do not reduce today's expected settlement.",
       "Expected physical cash is based on recorded Cash sales, Cash debt collections, closing-eligible Cash expenses and approved Cash refunds.",
-      "Approved return refunds are deducted from the payment channel used for the refund on the date the return was recorded.",
+      "Refunds paid from today’s closing funds are deducted from the corresponding channel today. Separately held prior-day or treasury funds are disclosed but not deducted from today’s till; historical closings are not rewritten. Trade credit is not fresh cash.",
     ],
   };
 }
@@ -1375,6 +1391,9 @@ function createDailyClosingWorkbook(reportData) {
     ["Debt collections", summary.debt_payments_total, true],
     ["Expenses", summary.expenses_total, true],
     ["Return refunds", summary.refund_total, true],
+    ["Refunds from closing funds",summary.refund_closing_funding,true],
+    ["Separately funded refunds",summary.refund_external_funding,true],
+    ["Non-cash replacement credit",summary.exchange_credit_total,true],
     ["Expected net settlement", reconciliation.expected_total, true],
     ["Counted total", reconciliation.counted_total, true],
     ["Closing variance", reconciliation.difference_total, true],
@@ -2131,6 +2150,9 @@ function createDailyClosingPdf(reportData, res) {
     ["Debt collections", moneyText(summary.debt_payments_total)],
     ["Expenses", moneyText(summary.expenses_total)],
     ["Return refunds", moneyText(summary.refund_total)],
+    ["From closing funds",moneyText(summary.refund_closing_funding)],
+    ["Separately funded refunds",moneyText(summary.refund_external_funding)],
+    ["Non-cash exchange credit",moneyText(summary.exchange_credit_total)],
     ["Expected net settlement", moneyText(reconciliation.expected_total)],
     ["Counted total", moneyText(reconciliation.counted_total)],
     ["Closing variance", moneyText(reconciliation.difference_total)],

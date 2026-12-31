@@ -2,7 +2,7 @@ export const groups = [
   ['Overview', ['workspace']],
   ['Sales & customers', ['new-sale','sales-history','returns','debts','customer-statement']],
   ['Inventory', ['products','purchases','low-stock','stock-transfers','stock-count','stock-planning']],
-  ['Finance', ['expenses','daily-closing','reports','audit-accounting','bank-deposits','momo-accounts','advanced-accounting-intelligence','business-reports','payroll']],
+  ['Finance', ['expenses','daily-closing','reports','audit-accounting','bank-deposits','momo-accounts','advanced-accounting-intelligence','business-reports','branch-comparison','payroll']],
   ['Administration', ['workers','users-settings','sms','sms-notifications','catalogue-settings','user-permissions','activity-log','backup','account-security']]
 ];
 export const catalog = {
@@ -21,6 +21,7 @@ export const catalog = {
   'bank-deposits': ['Bank Registers','wallet','Register and reconcile bank transactions.',['momo-accounts','daily-closing']],
   'momo-accounts': ['MoMo Registers','wallet','Track mobile money balances and evidence.',['bank-deposits','daily-closing']],
   'advanced-accounting-intelligence': ['Accounting Intelligence','chart','Review financial signals and accounting exceptions.',['business-reports','payroll','audit-accounting']],
+  'branch-comparison': ['Branch Comparison','chart','Compare sales, profit, stock, debt and return activity across both Evans branches.',['business-reports','reports']],
   'business-reports': ['Business Report','chart','Review source activity separately from posted financial records.',['advanced-accounting-intelligence','reports']],
   payroll: ['Payroll','wallet','Prepare monthly wages, issue payslips and confirm settlement.',['workers','advanced-accounting-intelligence']],
   workers: ['Staff Profiles','users','Manage staff details and issue verified staff documents.',['users-settings','user-permissions']],

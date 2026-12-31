@@ -209,7 +209,7 @@ const bodyLimit = process.env.API_BODY_LIMIT || "10mb";
 app.use(express.json({ limit: bodyLimit }));
 app.use(express.urlencoded({ extended: true, limit: bodyLimit }));
 app.use(safeErrorResponseMiddleware);
-if (process.env.EVANS_RAILWAY_ONLY === "true") app.use("/api", require("./middleware/evansTradeBoundary").evansTradeBoundary);
+if (process.env.EVANS_RAILWAY_ONLY === "true") app.use("/api", require("./middleware/evansTradeBoundary").evansTradeBoundary,require("./middleware/evansOperationAudit").evansOperationAudit);
 
 app.get("/", (req, res) => {
   res.json({
@@ -379,6 +379,7 @@ app.use("/api/treasury/:kind", requireAuth, sparePartsBoundary, requireSparePart
 app.use("/api/bank-deposits", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/bankDepositRoutes"));
 if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/owner-debt", requireAuth, sparePartsBoundary, require("./routes/ownerDebtPortfolioRoutes"));
 app.use("/api/reports/product-scope", requireAuth, sparePartsBoundary, require("./routes/productScopeReportRoutes"));
+if(process.env.EVANS_RAILWAY_ONLY==="true")app.use("/api/reports/branch-comparison",requireAuth,sparePartsBoundary,requireSparePartsBranchContext,require("./routes/evansBranchComparisonRoutes"));
 app.use("/api/reports", requireAuth, sparePartsBoundary, reportRoutes);
 app.use(
   "/api/users",

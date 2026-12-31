@@ -32,7 +32,7 @@ function renderReceipt(res,sale,items,branch,settings,wide=false){
  if(!continued){t(branch,xx,top+61,ww,false,10,"right",muted);t(date(sale.created_at),xx,top+77,ww,false,10,"right",muted);y=top+112;}else y=top+51;
  if(!continued&&settings.business_phone){t(settings.business_phone,M,y,I,false,9,"right",muted);y+=14}
  }else{
- if(!continued){const lw=132;d.image(thermalLogo,(W-lw)/2,y,{width:lw});y+=lw*256/381+5;t(COMPANY,M,y,I,true,7.5,"center");y+=20;}
+ if(!continued){const lw=132;d.image(logo,(W-lw)/2,y,{width:lw});y+=lw*540/810+5;t(COMPANY,M,y,I,true,7.5,"center");y+=20;}
  t(continued?"RECEIPT CONTINUED":status,M,y,I,true,11,"center");y+=17;t(ref,M,y,I,true,10,"center");y+=h(ref,I,true,10)+6;
  if(!continued&&settings.business_phone){t(settings.business_phone,M,y,I,false,8,"center");y+=13;}
  }
@@ -47,8 +47,8 @@ function renderReceipt(res,sale,items,branch,settings,wide=false){
  if(wide){t(i.product_name,M+8,y,I*.48,true,10);num(i.quantity,M+I*.50,y,I*.10,false,10);num(money(i.unit_price),M+I*.61,y,I*.17,false,10);num(money(i.line_total),M+I*.79,y,I*.19,true,10);y+=rh-7;line();}
  else{t(i.product_name,M,y,I,true,9);y+=h(i.product_name,I,true,9)+3;t(safe(i.quantity)+" × "+money(i.unit_price),M+2,y,I*.62,false,8);num(money(i.line_total),M+I*.65,y,I*.35,true,9);y+=17;}
  }
- const totals=[["Subtotal",sale.subtotal],["Discount",sale.discount_amount],["Tax",sale.tax_amount],["Tendered",sale.amount_tendered],["Paid",sale.amount_paid],["Change",sale.change_due],["Balance",sale.balance]];
- const reserve=wide?300:236;
+ const totals=[["Subtotal",sale.subtotal],["Discount",sale.discount_amount],["Tax",sale.tax_amount],["Tendered",sale.amount_tendered],["Paid / settled",sale.amount_paid],...(Number(sale.exchange_credit)>0?[["Return credit applied",sale.exchange_credit],["Other payments",Number(sale.amount_paid)-Number(sale.exchange_credit)]]:[]),["Change",sale.change_due],["Balance",sale.balance]];
+ const reserve=(wide?300:236)+(Number(sale.exchange_credit)>0?35:0);
  if(y+reserve>height-M){d.addPage({size:[W,height],margin:0});y=M;header(true);}
  line(!wide);
  if(wide){

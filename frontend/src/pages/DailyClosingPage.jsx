@@ -1210,10 +1210,12 @@ function ManagementClosingPage() {
             <MetricCard
               eyebrow="Received during sales"
               value={formatMoney(summary.sales_received)}
-              helper="Money collected on today's sales"
+              helper="Real payments collected; excludes return credit"
               icon="💳"
               tone="green"
             />
+            {Number(summary.exchange_credit_total)>0&&<MetricCard eyebrow="Return credit applied" value={formatMoney(summary.exchange_credit_total)} helper="Non-cash exchange allowance; not new money" icon="↔" tone="blue"/>}
+            {Number(summary.refund_total)>0&&<MetricCard eyebrow="Return refunds" value={formatMoney(summary.refund_total)} helper={`Today’s closing: ${formatMoney(summary.refund_closing_funding)} · Separately funded: ${formatMoney(summary.refund_external_funding)}`} icon="↩" tone="amber"/>}
             <MetricCard
               eyebrow="Credit created today"
               value={formatMoney(summary.credit_created)}

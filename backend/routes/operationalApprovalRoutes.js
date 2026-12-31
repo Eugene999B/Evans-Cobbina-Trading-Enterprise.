@@ -160,11 +160,11 @@ async function createReturnRefundRequest(req, res) {
     const productId = positiveInteger(req.body?.product_id);
     const quantity = positiveInteger(req.body?.quantity);
     const reason = cleanText(req.body?.reason, 500);
-    const returnType = cleanText(req.body?.return_type || "stock_only", 30).toLowerCase();
-    const isRefund = returnType === "refund";
-    const refundAmount = money(req.body?.refund_amount ?? (isRefund ? -1 : 0), -1);
-    const refundMethod = cleanText(req.body?.refund_method ?? (isRefund ? "" : "none"), 30).toLowerCase();
-    const refundReference = cleanText(req.body?.refund_reference, 180);
+    let returnType = cleanText(req.body?.return_type || "stock_only", 30).toLowerCase();
+    let isRefund = returnType === "refund";
+    let refundAmount = money(req.body?.refund_amount ?? (isRefund ? -1 : 0), -1);
+    let refundMethod = cleanText(req.body?.refund_method ?? (isRefund ? "" : "none"), 30).toLowerCase();
+    let refundReference = cleanText(req.body?.refund_reference, 180);
 
     if (!branchId || !saleId || !productId || !quantity || !reason) {
       return res.status(400).json({
@@ -172,6 +172,9 @@ async function createReturnRefundRequest(req, res) {
         message: "Sale, product, quantity and return reason are required.",
       });
     }
+    const requestedSettlement=req.body?.settlement;
+    if(process.env.EVANS_RAILWAY_ONLY==="true"&&!requestedSettlement)return res.status(400).json({message:"Use the return settlement desk to calculate the amount automatically."});
+    if(!requestedSettlement){
     if (!["refund", "stock_only"].includes(returnType) ||
         (!isRefund && (refundAmount !== 0 || refundMethod !== "none" || refundReference))) {
       return res.status(400).json({ status: "error", message: "Stock-only returns must have zero refund and no payment channel or reference." });
@@ -189,6 +192,7 @@ async function createReturnRefundRequest(req, res) {
       });
     }
 
+    }
     await connection.beginTransaction();
     const sale = await findSale(connection, saleId, branchId, { forUpdate: true });
     assertActiveSale(sale);
@@ -196,6 +200,19 @@ async function createReturnRefundRequest(req, res) {
       throw Object.assign(new Error("Only completed sales can be returned."), { statusCode: 409 });
     }
 
+    let settlement=null, settlementQuote=null;
+    if(requestedSettlement){
+      const S=require("../services/evansReturnSettlement");
+      const q=await S.quote(connection,{branchId,saleId,productId,quantity,selection:requestedSettlement,lock:true});
+      if(q.fingerprint!==requestedSettlement.fingerprint)throw Object.assign(new Error("Settlement changed. Refresh the calculation before submitting."),{statusCode:409});
+      const funding=S.validateFunding(q,requestedSettlement);
+      settlementQuote=S.publicQuote(q);
+      isRefund=q.refund_amount>0;returnType=isRefund?"refund":"stock_only";refundAmount=q.refund_amount;
+      refundMethod=isRefund?cleanText(req.body.refund_method,30):"none";
+      refundReference=isRefund?cleanText(req.body.refund_reference,180):"";
+      if(isRefund&&(!ALLOWED_REFUND_METHODS.has(refundMethod)||(["momo","bank","other"].includes(refundMethod)&&!refundReference)))throw Object.assign(new Error("Choose a refund payment channel and enter its required reference."),{statusCode:400});
+      settlement={outcome:q.outcome,stock_disposition:q.stock_disposition,replacement_product_id:q.replacement?.id||null,replacement_quantity:q.replacement?.quantity||0,extra_mode:requestedSettlement.extra_mode||"pay",partial_amount:requestedSettlement.partial_amount||0,additional_method:q.additional_method==="none"?"cash":q.additional_method,...funding,fingerprint:q.fingerprint,quote:settlementQuote};
+    }
     const [itemRows] = await connection.query(
       `SELECT si.product_id, MAX(si.product_name) AS product_name,
               SUM(si.quantity) AS quantity_sold,
@@ -246,7 +263,7 @@ async function createReturnRefundRequest(req, res) {
       );
     }
 
-    if (isRefund) {
+    if (isRefund && !settlement) {
     const [priorItemRefundRows] = await connection.query(
       `SELECT COALESCE(SUM(CASE WHEN return_type = 'refund'
           THEN refund_amount ELSE 0 END), 0) AS previously_refunded
@@ -318,6 +335,7 @@ async function createReturnRefundRequest(req, res) {
       refund_amount: refundAmount,
       refund_method: refundMethod,
       refund_reference: refundReference,
+      ...(settlement?{settlement}:{}),
     };
 
     const detail = [
@@ -325,6 +343,7 @@ async function createReturnRefundRequest(req, res) {
       `${item.product_name}: ${quantity} unit(s)`,
       isRefund ? `Goods returned; money back GHS ${refundAmount.toFixed(2)} by ${refundMethod.toUpperCase()}` : "Goods returned — no money taken",
       refundReference ? `Reference ${refundReference}` : "",
+      settlementQuote? `Settlement: ${settlementQuote.outcome}; stock ${settlementQuote.stock_disposition}; returned GHS ${settlementQuote.return_value}; old debt reduced GHS ${settlementQuote.debt_reduction}; replacement ${settlementQuote.replacement?.name||"none"} GHS ${settlementQuote.replacement_total}; additional payment GHS ${settlementQuote.additional_paid}; new credit GHS ${settlementQuote.new_credit}; funding ${settlement.funding_source} ${settlement.funding_reference}`:"",
       `Requested by ${req.user?.full_name || req.user?.username || `user ${getUserId(req)}`}`,
       `Reason: ${reason}`,
       ["manager", "admin"].includes(getRole(req))
@@ -343,7 +362,7 @@ async function createReturnRefundRequest(req, res) {
       entityId: saleId,
       requestArea: "return",
       periodLabel: `Customer return — ${sale.receipt_number}`,
-      requestedAction: `Return ${quantity} x ${item.product_name} — ${isRefund ? "money back GHS " + refundAmount.toFixed(2) + " by " + refundMethod.toUpperCase() : "no money back"}`.slice(0, 105),
+      requestedAction: `${settlementQuote?.outcome==="exchange"?"Exchange":"Return"} ${quantity} x ${item.product_name} — ${isRefund ? "money back GHS " + refundAmount.toFixed(2) + " by " + refundMethod.toUpperCase() : "no money back"}`.slice(0, 105),
       reason: detail,
       amount: refundAmount,
       payload,
@@ -397,8 +416,8 @@ async function createSaleVoidRequest(req, res) {
     assertActiveSale(sale);
 
     const [returnRows] = await connection.query(
-      `SELECT COUNT(*) AS total FROM returns WHERE sale_id = ? AND branch_id = ?`,
-      [saleId, branchId]
+      `SELECT COUNT(*) AS total FROM returns WHERE (sale_id = ? OR exchange_sale_id = ?) AND branch_id = ?`,
+      [saleId, saleId, branchId]
     );
     if (Number(returnRows[0]?.total || 0) > 0) {
       throw Object.assign(

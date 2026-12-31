@@ -26,6 +26,7 @@ router.get("/sales/:id/pdf", requireAuth, requireAnyPermission("page.spare_parts
         s.payment_type,
         s.amount_tendered,
         s.amount_paid,
+        s.exchange_credit,
         s.change_due,
         s.balance,
         s.sale_status,

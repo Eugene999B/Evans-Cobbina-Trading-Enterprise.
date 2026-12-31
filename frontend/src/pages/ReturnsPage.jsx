@@ -4,18 +4,8 @@ import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
-import MultiItemReturnPanel from "../components/MultiItemReturnPanel";
+import EvansReturnSettlement from "../components/EvansReturnSettlement";
 import "./ReturnsPage.css";
-
-const EMPTY_FORM = {
-  product_id: "",
-  quantity: "",
-  reason: "",
-  return_type: "stock_only",
-  refund_amount: "",
-  refund_method: "none",
-  refund_reference: "",
-};
 
 export default function ReturnsPage() {
   const filterRequest=useRef(0);
@@ -24,7 +14,6 @@ export default function ReturnsPage() {
   const role = String(user?.role || "").toLowerCase();
   const requestOnly = !["admin","manager"].includes(role);
   const canReadHistory = ["admin","manager","auditor"].includes(role);
-  const defaultForm = () => ({...EMPTY_FORM});
 
   const currentStoreCode =
     branchCode || user?.branch_code || user?.selected_branch?.branch_code ||
@@ -43,7 +32,7 @@ export default function ReturnsPage() {
   const [saleItems, setSaleItems] = useState([]);
   const [returnsList, setReturnsList] = useState([]);
   const [returnKind,setReturnKind]=useState("all");
-  const displayedReturns=returnsList.filter(r=>returnKind==="all"||(returnKind==="refund"?r.return_type==="refund":r.return_type!=="refund"));
+  const displayedReturns=returnsList.filter(r=>returnKind==="all"||(returnKind==="exchange"?r.settlement_outcome==="exchange":returnKind==="refund"?r.return_type==="refund":r.return_type!=="refund"&&r.settlement_outcome!=="exchange"));
   const [summary, setSummary] = useState({
     return_count: 0,
     total_quantity_returned: 0,
@@ -53,62 +42,8 @@ export default function ReturnsPage() {
   const [returnSearch, setReturnSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [form, setForm] = useState(defaultForm);
-  const [saving, setSaving] = useState(false);
-  const [refundQuote, setRefundQuote] = useState(null);
-  const [refundQuoteError, setRefundQuoteError] = useState("");
-  const [refundQuoteLoading, setRefundQuoteLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  const selectedReturnItem = useMemo(
-    () => saleItems.find((item) => Number(item.product_id) === Number(form.product_id)),
-    [saleItems, form.product_id]
-  );
-  const quoteMatches = Boolean(
-    refundQuote &&
-    Number(refundQuote.product_id) === Number(form.product_id) &&
-    Number(refundQuote.quantity) === Number(form.quantity)
-  );
-  const estimatedReturnAmount = quoteMatches
-    ? Number(refundQuote.maximum_refund || 0)
-    : 0;
-
-  useEffect(() => {
-    let cancelled = false;
-    setRefundQuote(null);
-    setRefundQuoteError("");
-    setRefundQuoteLoading(false);
-
-    if (!selectedSaleId || !selectedReturnItem ||
-        !Number.isInteger(Number(form.quantity)) || Number(form.quantity) <= 0) {
-      return undefined;
-    }
-
-    if (Number(form.quantity) > Number(selectedReturnItem.remaining_quantity || 0)) {
-      setRefundQuoteError("Quantity exceeds the units available for return.");
-      return undefined;
-    }
-
-    setRefundQuoteLoading(true);
-    axiosClient.get(`/returns/sales/${selectedSaleId}/refund-quote`, {
-      params: { product_id: Number(form.product_id), quantity: Number(form.quantity) },
-    }).then((response) => {
-      if (!cancelled) setRefundQuote(response.data);
-    }).catch((requestError) => {
-      if (!cancelled) setRefundQuoteError(
-        requestError?.response?.data?.message ||
-        "Could not verify the historical refund limit."
-      );
-    }).finally(() => {
-      if (!cancelled) setRefundQuoteLoading(false);
-    });
-
-    return () => { cancelled = true; };
-  }, [
-    selectedSaleId, form.product_id, form.quantity, form.return_type,
-    selectedReturnItem, branchId,
-  ]);
 
   function formatMoney(value) {
     return `GHS ${Number(value || 0).toFixed(2)}`;
@@ -180,7 +115,6 @@ export default function ReturnsPage() {
           response.data.sale?.branch_location || response.data.sale?.store_location || currentStoreLocation,
       });
       setSaleItems(response.data.items || []);
-      setForm(defaultForm());
     } catch (requestError) {
       if (requestId === saleItemsRequest.current) setError(apiMessage(requestError, "Failed to load sale items."));
     }
@@ -192,7 +126,6 @@ export default function ReturnsPage() {
     setSelectedSaleId("");
     setSelectedSale(null);
     setSaleItems([]);
-    setForm(defaultForm());
     loadPageData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branchId]);
@@ -202,113 +135,7 @@ export default function ReturnsPage() {
     setSelectedSaleId(saleId);
     setSelectedSale(null);
     setSaleItems([]);
-    setForm(defaultForm());
     loadSaleItems(saleId);
-  }
-
-  function handleFormChange(event) {
-    const { name, value } = event.target;
-    setForm((current) => ({
-      ...current, [name]: value,
-      ...(["product_id", "quantity", "return_type"].includes(name) ? { refund_amount: "" } : {}),
-      ...(name === "return_type" ? { refund_method: "none", refund_reference: "" } : {}),
-      ...(name === "refund_method" ? { refund_reference: "" } : {}),
-    }));
-  }
-
-  async function recordReturn(event) {
-    event.preventDefault();
-    setMessage("");
-    setError("");
-
-    if (!selectedSaleId || !form.product_id) {
-      setError("Select the sale and returned product first.");
-      return;
-    }
-    if (!Number.isInteger(Number(form.quantity)) || Number(form.quantity) <= 0) {
-      setError("Quantity must be a positive whole number.");
-      return;
-    }
-    if (!selectedReturnItem || Number(form.quantity) > Number(selectedReturnItem.remaining_quantity || 0) ||
-        Number(selectedReturnItem.active_refund_request_count || 0) > 0) {
-      setError("Choose an available product and quantity with no active return request.");
-      return;
-    }
-    if (!["stock_only", "refund"].includes(form.return_type)) {
-      setError("Choose what happened when the customer returned the goods.");
-      return;
-    }
-    if (!form.reason.trim()) {
-      setError("Enter the reason for the return.");
-      return;
-    }
-
-    const isRefund = form.return_type === "refund";
-    if (isRefund) {
-      const refundAmount = Number(form.refund_amount || 0);
-      if (!Number.isFinite(refundAmount) || refundAmount <= 0) {
-        setError("Enter the actual amount of money being returned to the customer.");
-        return;
-      }
-      if (!quoteMatches) {
-        setError(refundQuoteError || "Refund limit is not yet verified. Check the selected quantity.");
-        return;
-      }
-      if (refundAmount - estimatedReturnAmount > 0.009) {
-        setError(`Refund cannot exceed ${formatMoney(estimatedReturnAmount)}.`);
-        return;
-      }
-      if (!["cash", "momo", "bank", "other"].includes(form.refund_method)) {
-        setError("Choose the exact channel that will be used for the refund.");
-        return;
-      }
-      if (
-        ["momo", "bank", "other"].includes(form.refund_method) &&
-        !form.refund_reference.trim()
-      ) {
-        setError("Enter the transaction or reference number for this refund.");
-        return;
-      }
-    }
-
-    setSaving(true);
-    try {
-      const payload = {
-        sale_id: Number(selectedSaleId),
-        product_id: Number(form.product_id),
-        quantity: Number(form.quantity),
-        reason: form.reason.trim(),
-        return_type: isRefund ? "refund" : "stock_only",
-        refund_amount: isRefund ? Number(form.refund_amount || 0) : 0,
-        refund_method: isRefund ? form.refund_method : "none",
-        refund_reference: isRefund ? form.refund_reference.trim() : "",
-      };
-
-      const response = isRefund || requestOnly
-        ? await axiosClient.post(
-            "/audit-unlock-requests/operational/return-refund",
-            payload
-          )
-        : await axiosClient.post("/returns", payload);
-
-      setMessage(response.data.message || "Return processed successfully.");
-      setForm(defaultForm());
-
-      if (response.data.pending_approval) {
-        window.dispatchEvent(new Event("store-request-submitted"));
-        await Promise.all([loadSaleItems(selectedSaleId), loadSales()]);
-      } else {
-        await Promise.all([
-          loadSaleItems(selectedSaleId),
-          loadReturns(),
-          loadSales(),
-        ]);
-      }
-    } catch (requestError) {
-      setError(apiMessage(requestError, "Failed to process the return."));
-    } finally {
-      setSaving(false);
-    }
   }
 
   async function handleMultiReturnResult(result) {
@@ -406,119 +233,16 @@ export default function ReturnsPage() {
           )}
         </div>
 
-        <MultiItemReturnPanel
+        <EvansReturnSettlement
           saleId={selectedSaleId}
           saleItems={saleItems}
           storeCode={currentStoreCode}
           storeName={currentStoreName}
           onResult={handleMultiReturnResult}
           requestOnly={requestOnly}
-          manager={role === "manager"}
         />
 
-        <details className="section-card returns-single-fallback">
-          <summary>Single Item Return — optional fallback</summary>
-          <form className="returns-single-form" onSubmit={recordReturn}>
-            <h2>Record Return - {currentStoreCode}</h2>
-            <div className="warning-box">
-              {requestOnly ? "Track the request in the Approval Centre after submitting." : "Saving the return updates stock and records any chosen money-back outcome."}
-            </div>
 
-            <label>Returned Product</label>
-            <select name="product_id" value={form.product_id} onChange={handleFormChange}>
-              <option value="">Select product from sale</option>
-              {saleItems.map((item) => (
-                <option
-                  key={item.product_id}
-                  value={item.product_id}
-                  disabled={Number(item.remaining_quantity) <= 0 || Number(item.active_refund_request_count || 0) > 0}
-                >
-                  {item.product_name} — Sold: {item.quantity_sold} — Returned: {item.returned_quantity} — Remaining: {item.remaining_quantity}
-                </option>
-              ))}
-            </select>
-
-            <label>Quantity Returned</label>
-            <input
-              type="number"
-              name="quantity"
-              value={form.quantity}
-              onChange={handleFormChange}
-              min="1"
-              max={selectedReturnItem?.remaining_quantity}
-              step="1"
-            />
-
-            <label>Reason</label>
-            <textarea
-              name="reason"
-              value={form.reason}
-              onChange={handleFormChange}
-              placeholder="Wrong size, damaged, customer changed mind..."
-            />
-
-            <div className="returns-control-grid">
-              <label>
-                Was any money paid back to the customer?
-                <select name="return_type" value={form.return_type} onChange={handleFormChange} required>
-                  <option value="stock_only">Goods returned — customer took no money</option>
-                  <option value="refund">Goods returned — customer took money back</option>
-                </select>
-              </label>
-
-              {form.return_type === "refund" && quoteMatches && estimatedReturnAmount > 0 && (
-                <>
-                  <label>
-                    Amount of Money Returned
-                    <input
-                      type="number"
-                      name="refund_amount"
-                      value={form.refund_amount}
-                      onChange={handleFormChange}
-                      min="0.01"
-                      max={quoteMatches ? estimatedReturnAmount : undefined}
-                      step="0.01"
-                      required
-                    />
-                    {quoteMatches && estimatedReturnAmount > 0 && <button type="button" className="secondary-button returns-use-maximum" onClick={() => setForm(current => ({ ...current, refund_amount: estimatedReturnAmount.toFixed(2) }))}>Use maximum: {formatMoney(estimatedReturnAmount)}</button>}
-                  </label>
-                  <label>
-                    How was the money returned?
-                    <select name="refund_method" value={form.refund_method} onChange={handleFormChange}>
-                      <option value="none">Choose payment method</option>
-                      <option value="cash">Cash (customer took cash)</option>
-                      <option value="momo">Mobile Money (MoMo)</option>
-                      <option value="bank">Bank</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </label>
-                  <label>
-                    Payment Reference
-                    <input
-                      name="refund_reference"
-                      value={form.refund_reference}
-                      onChange={handleFormChange}
-                      placeholder="MoMo, bank or written reference"
-                    />
-                  </label>
-                </>
-              )}
-            </div>
-
-            <div className="return-amount-box">
-              <span>Returned goods value (original receipt)</span>
-              <strong>{quoteMatches ? formatMoney(refundQuote.estimated_return_amount ?? refundQuote.estimated_refund_amount) : "—"}</strong>
-              {refundQuoteLoading && <small>Checking original receipt…</small>}
-              {refundQuoteError && <small role="alert">Receipt value needs review. {refundQuoteError}</small>}
-              {form.return_type === "refund" && quoteMatches && estimatedReturnAmount <= 0 && <small role="alert">No customer money is available to pay back on this receipt. Select goods only.</small>}
-            </div>
-
-            {form.return_type === "stock_only" && <p className="returns-outcome-note">Stock returns to inventory; outstanding receipt balance is reduced by the applicable returned value. Money paid back: GHS 0.00.</p>}
-            <button type="submit" disabled={saving || !form.return_type || (form.return_type === "refund" && (refundQuoteLoading || !quoteMatches || estimatedReturnAmount <= 0))}>
-              {saving ? "Processing Return…" : requestOnly ? "Submit Return for Approval" : "Record Return"}
-            </button>
-          </form>
-        </details>
       </div>
 
       {saleItems.length > 0 && (
@@ -567,7 +291,7 @@ export default function ReturnsPage() {
 
       <div className="section-card">
         <h2>Processed return register · {currentStoreCode}</h2>
-        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Return outcome">{[["all","All returns"],["refund","Refunded"],["goods","Goods only"]].map(([id,label])=><button type="button" key={id} aria-pressed={returnKind===id} onClick={()=>setReturnKind(id)}>{label}</button>)}</div><span className="evx-inventory-count">{displayedReturns.length} of {returnsList.length} loaded returns</span></div>
+        <div className="evx-inventory-tools"><div className="evx-filter-chips" role="group" aria-label="Return outcome">{[["all","All returns"],["refund","Money back"],["exchange","Exchanges"],["goods","Goods only"]].map(([id,label])=><button type="button" key={id} aria-pressed={returnKind===id} onClick={()=>setReturnKind(id)}>{label}</button>)}</div><span className="evx-inventory-count">{displayedReturns.length} of {returnsList.length} loaded returns</span></div>
         {displayedReturns.length === 0 ? (
           <p>No executed returns recorded yet for {currentStoreCode}.</p>
         ) : (
@@ -589,10 +313,10 @@ export default function ReturnsPage() {
                     <td>{returnItem.customer_name || "Walk-in"}<br /><small>{returnItem.customer_phone || "-"}</small></td>
                     <td><strong>{returnItem.product_name || "-"}</strong></td>
                     <td>{returnItem.quantity}</td>
-                    <td>{returnItem.return_type === "refund" ? "Goods + money back" : "Goods only — no money back"}</td>
-                    <td><strong>{formatMoney(returnItem.refund_amount)}</strong><br /><small>{returnItem.return_type === "refund" ? String(returnItem.refund_method || "unknown").toUpperCase() : "No payout"} {returnItem.refund_reference ? `· ${returnItem.refund_reference}` : ""}</small></td>
+                    <td>{returnItem.settlement_outcome==="exchange"?"Exchange · "+(returnItem.exchange_receipt||"Replacement"):returnItem.return_type === "refund" ? "Goods + money back" : "Goods only — debt adjustment"}{returnItem.exchange_receipt&&<><br/><small>Credit applied {formatMoney(returnItem.exchange_credit)} · replacement {formatMoney(returnItem.exchange_total)} · balance {formatMoney(returnItem.exchange_balance)}{returnItem.additional_payment_reference? " · Payment ref "+returnItem.additional_payment_reference:""}</small></>}{Number(returnItem.debt_reduction)>0&&<><br/><small>Original debt reduced {formatMoney(returnItem.debt_reduction)}</small></>}</td>
+                    <td><strong>{formatMoney(returnItem.refund_amount)}</strong><br /><small>{returnItem.return_type === "refund" ? String(returnItem.refund_method || "unknown").toUpperCase() : "No payout"} {returnItem.refund_reference ? `· ${returnItem.refund_reference}` : ""}</small>{Number(returnItem.refund_amount)>0&&<><br/><small>Source: {({"today_closing":"Today’s closing","prior_day_reserve":"Prior-day retained funds","treasury":"Treasury","external":"Separate funds"})[returnItem.funding_source]||"Today’s closing"} {returnItem.funding_reference||""}</small></>}</td>
                     <td>{returnItem.returned_by_name || "System"}<br /><small>Approved: {returnItem.approved_by_name || "Not required"}</small></td>
-                    <td>{returnItem.reason}</td>
+                    <td>{returnItem.reason}{returnItem.stock_disposition==="damaged"&&<><br/><small>Damaged · excluded from sellable stock</small></>}</td>
                   </tr>
                 ))}
               </tbody>

@@ -40,6 +40,7 @@ const pages=[
  ["bank-deposits","Bank registers",[...all,"accountant"],Bank],
  ["momo-accounts","Mobile money registers",[...all,"accountant"],MoMo],
  ["advanced-accounting-intelligence","Accounting intelligence",["admin","manager","auditor","accountant"],lazy(()=>import("./pages/EvansAccountingPage"))],
+ ["branch-comparison","Branch comparison",["admin","manager","auditor","accountant"],lazy(()=>import("./pages/EvansBranchComparisonPage"))],
  ["business-reports","Business report",["admin","manager","auditor","accountant"],lazy(()=>import("./pages/EvansBusinessReportPage"))],
  ["payroll","Payroll",["admin","accountant"],lazy(()=>import("./pages/EvansPayrollPage"))],
  ["stock-planning","Stock readiness",ops,lazy(()=>import("./pages/EvansStockPlanning"))],
