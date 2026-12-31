@@ -62,7 +62,7 @@ async function getTableColumns(connectionOrPool, tableName) {
 
 function getRequestAuditContext(req) {
   const workspaceCode =
-    req?.user?.workspace_code || req?.headers?.["x-chalin03-workspace"] || null;
+    req?.user?.workspace_code || req?.headers?.["x-evans-workspace"] || null;
   const contextId = req?.headers?.["x-chalin03-context-id"] || null;
 
   return {

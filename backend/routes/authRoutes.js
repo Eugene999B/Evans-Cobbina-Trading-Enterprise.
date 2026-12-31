@@ -370,6 +370,12 @@ async function getDefaultBranchForUser(user) {
 }
 
 async function userCanAccessBranch(user, branchId) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true"){
+    const {hasBranchAccess}=require("../security/evansBranchSession");
+    if(!branchId)return false;
+    const [rows]=await pool.query("SELECT can_access FROM user_branch_access WHERE user_id=? AND branch_id=? LIMIT 1",[user.id,branchId]);
+    return hasBranchAccess(user,branchId,rows.length?rows[0].can_access:undefined);
+  }
   if (!branchId) {
     return false;
   }
@@ -403,14 +409,14 @@ async function userCanAccessBranch(user, branchId) {
 }
 
 async function resolveLoginBranch(user, requestedBranchId) {
-  const selectedBranchId =
-    cleanNumber(requestedBranchId, null) ||
-    cleanNumber(user.default_branch_id, null) ||
-    1;
+  const evans = process.env.EVANS_RAILWAY_ONLY==="true";
+  const selectedBranchId = evans ? require("../security/evansBranchSession").branchId(requestedBranchId) :
+    cleanNumber(requestedBranchId, null) || cleanNumber(user.default_branch_id, null) || 1;
+  if(!selectedBranchId)return {ok:false,statusCode:400,message:"Choose Takyikrom or Besease before signing in.",branch:null};
 
   const branch = await getBranchById(selectedBranchId);
 
-  if (!branch) {
+  if (!branch || (evans&&!require("../security/evansBranchSession").isEvansBranch(branch))) {
     return {
       ok: false,
       statusCode: 400,
@@ -1237,7 +1243,7 @@ router.post("/change-password", requireAuth, async (req, res) => {
         user.id,
         "CHANGE_PASSWORD",
         `${user.username} changed account password in ${
-          workspace?.name || "Chalin 03"
+          workspace?.name || "Evans Trade & Stock"
         }`
       );
     } catch (auditError) {

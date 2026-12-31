@@ -12,8 +12,8 @@ import { useAuth } from "./AuthContext";
 const WorkspaceContext = createContext(null);
 
 const STORAGE_KEYS = {
-  mining: "chalin03_active_context_mining",
-  equipment_hire: "chalin03_active_context_equipment_hire",
+  mining: "evans_active_context_mining",
+  equipment_hire: "evans_active_context_equipment_hire",
 };
 
 const FINANCE_VIRTUAL_CONTEXT = Object.freeze({

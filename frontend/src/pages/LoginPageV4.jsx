@@ -20,8 +20,8 @@ import { APP_RELEASE_LABEL } from "../config/appVersion";
 import "../styles/commandGateV4.css";
 
 const DEFAULT_WORKSPACE = "spare_parts";
-const TOKEN_KEY = "chalin03_token";
-const USER_KEY = "chalin03_user";
+const TOKEN_KEY = "evans_token";
+const USER_KEY = "evans_user";
 
 const ENTRANCE_STEPS = [
   {
@@ -263,10 +263,10 @@ export default function LoginPageV4() {
   }, []);
 
   useEffect(() => {
-    const notice = sessionStorage.getItem("chalin03_login_notice");
+    const notice = sessionStorage.getItem("evans_login_notice");
     if (notice) {
       setError(notice);
-      sessionStorage.removeItem("chalin03_login_notice");
+      sessionStorage.removeItem("evans_login_notice");
     }
   }, []);
 

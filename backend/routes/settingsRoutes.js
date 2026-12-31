@@ -624,7 +624,7 @@ router.patch(
         return res.status(409).json({
           status: "error",
           message:
-            "That phone number is already attached to another Chalin03 login account.",
+            "That phone number is already attached to another Evans login account.",
         });
       }
 
@@ -658,7 +658,7 @@ router.patch(
         return res.status(409).json({
           status: "error",
           message:
-            "That phone number is already attached to another Chalin03 login account.",
+            "That phone number is already attached to another Evans login account.",
         });
       }
 

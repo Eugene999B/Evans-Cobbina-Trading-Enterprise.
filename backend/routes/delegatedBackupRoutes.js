@@ -505,7 +505,7 @@ router.get(
       const createdAt = new Date().toISOString();
       const counts = await tableCounts(connection, tableNames);
       const backup = {
-        app: "Chalin 03 Group Operations Platform",
+        app: "Evans Cobbina Trading Enterprise",
         version: MANIFEST_VERSION,
         backup_type: "full_system_backup",
         created_at: createdAt,

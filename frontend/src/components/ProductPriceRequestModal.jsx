@@ -35,7 +35,7 @@ export default function ProductPriceRequestModal({product,onClose,onSubmitted,di
     if((canViewCost&&(!Number.isFinite(Number(cost))||Number(cost)<0))||!Number.isFinite(Number(selling))||Number(selling)<0)
       return setError("Enter valid, non-negative prices.");
     if(reason.trim().length<12)return setError("Explain the price change in at least 12 characters.");
-    if(!window.confirm(directManager?"Apply these prices now and notify the Boss, administrators and auditor?":"Submit the proposed prices for independent approval? The current prices will not change yet."))return;
+    if(!window.confirm(directManager?"Apply these prices now and notify the administrators and auditors?":"Submit the proposed prices for independent approval? The current prices will not change yet."))return;
     setBusy(true);
     try{
       const response=await axiosClient.post("/products/"+product.id+"/price-change-request",{
@@ -51,7 +51,7 @@ export default function ProductPriceRequestModal({product,onClose,onSubmitted,di
     <section className="ppr-dialog" role="dialog" aria-modal="true" aria-labelledby="ppr-title">
       <header className="ppr-header">
         <div>
-          <span>CHALIN03 · CONTROLLED PRICING</span>
+          <span>EVANS · PRICE CONTROL</span>
           <h2 id="ppr-title">{directManager?"Change Price":"Request Price Change"}</h2>
           <p>{product.name} · Store {product.branch_id}</p>
         </div>
@@ -62,7 +62,7 @@ export default function ProductPriceRequestModal({product,onClose,onSubmitted,di
         <p>{directManager?"Stakeholder alerts are recorded. Check the SMS status above.":"An administrator or authorized manager can review this in Approval Centre."}</p>
         <button type="button" onClick={onClose}>Done</button>
       </div>:<form className="ppr-body" onSubmit={submit}>
-        <p className="ppr-explainer">{directManager?"Prices take effect immediately and the Boss, administrators and auditor are notified. Current stock, completed receipts and customer balances are not altered.":"Your request will be reviewed before the product price changes. Current stock, completed receipts and customer balances are not altered."}</p>
+        <p className="ppr-explainer">{directManager?"Prices take effect immediately and the administrators and auditors are notified. Current stock, completed receipts and customer balances are not altered.":"Your request will be reviewed before the product price changes. Current stock, completed receipts and customer balances are not altered."}</p>
         <div className="ppr-prices">
           {canViewCost && (<label>Proposed cost price (GHS)
             <small>Current: {money(product.cost_price)}</small>

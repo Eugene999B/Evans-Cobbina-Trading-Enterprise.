@@ -1,6 +1,6 @@
 function storedUser() {
   try {
-    return JSON.parse(localStorage.getItem("chalin03_user") || "null");
+    return JSON.parse(localStorage.getItem("evans_user") || "null");
   } catch {
     return null;
   }
@@ -196,7 +196,7 @@ function handlePaymentMethodClick(event) {
 function redirectRetiredRoute() {
   if (window.location.pathname !== "/installments") return false;
   sessionStorage.setItem(
-    "chalin03_login_notice",
+    "evans_login_notice",
     "Spare Parts installments have moved to Equipment Installment Finance."
   );
   window.location.replace("/new-sale");

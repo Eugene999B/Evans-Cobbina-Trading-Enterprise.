@@ -127,6 +127,7 @@ function getUserRole(req) {
 }
 
 function getBranchId(req) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true")return Number(req.user.branch_id);
   const possibleBranchId =
     req.body?.branch_id ||
     req.query?.branch_id ||

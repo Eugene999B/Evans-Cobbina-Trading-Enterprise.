@@ -144,6 +144,11 @@ function formatAuditDate(value) {
 }
 
 async function loadUserScope(req, columns) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true"){
+    const id=positiveInt(req.user?.branch_id);
+    if(!id||!columns.has("branch_id"))return {where:["1=0"],params:[]};
+    return {where:["al.branch_id = ?",...(columns.has("workspace_code")?["(al.workspace_code IS NULL OR al.workspace_code = 'spare_parts')"]:[])],params:[id]};
+  }
   const role = String(req.user?.role || "").toLowerCase();
   const workspaceCode = String(req.user?.workspace_code || "spare_parts")
     .toLowerCase()

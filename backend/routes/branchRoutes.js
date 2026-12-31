@@ -110,7 +110,7 @@ async function getBranches({ includeInactive = false } = {}) {
      ORDER BY name ASC, id ASC`
   );
 
-  return branches.map(normalizeBranch);
+  return branches.filter(b=>process.env.EVANS_RAILWAY_ONLY!=="true"||require("../security/evansBranchSession").isEvansBranch({...b,is_active:1})).map(normalizeBranch);
 }
 
 // GET /api/branches/public
@@ -164,6 +164,7 @@ router.get("/", requireAuth, async (req, res) => {
 
 // POST /api/branches
 router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
+  if(process.env.EVANS_RAILWAY_ONLY==="true")return res.status(403).json({status:"error",message:"Evans has two configured branches: Takyikrom and Besease."});
   try {
     await verifyBranchesTable(pool);
 
@@ -261,6 +262,12 @@ router.put("/:id", requireAuth, requireRole("admin"), async (req, res) => {
       });
     }
 
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){
+      const [[existing]]=await pool.query("SELECT id,code,name,is_active FROM branches WHERE id=?",[id]);
+      if(!existing)return res.status(404).json({status:"error",message:"Branch not found."});
+      if(!require("../security/evansBranchSession").isEvansBranch(existing)||code!==existing.code||name!==existing.name||!isActive)
+        return res.status(400).json({status:"error",message:"Takyikrom and Besease have fixed identities. You may update location and phone details only."});
+    }
     const [result] = await pool.query(
       `UPDATE branches
        SET

@@ -1,3 +1,4 @@
+const { isEvansBranch, hasBranchAccess } = require("../security/evansBranchSession");
 const { pool } = require("../config/db");
 const { isOriginalSystemAdministrator } = require("../security/systemAdminIdentity");
 
@@ -7,6 +8,7 @@ function positiveId(value) {
 }
 
 function selectedBranchId(req) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true") return positiveId(req.user?.branch_id);
   return (
     positiveId(req.user?.branch_id) ||
     positiveId(req.user?.selected_branch_id) ||
@@ -46,16 +48,18 @@ async function userCanAccessBranch(req, branchId) {
          WHERE uba.user_id = u.id
            AND uba.branch_id = ?
            AND uba.can_access = TRUE
-       ) AS has_explicit_access
+       ) AS has_explicit_access,
+       (SELECT uba.can_access FROM user_branch_access uba WHERE uba.user_id=u.id AND uba.branch_id=? LIMIT 1) AS explicit_access
      FROM users u
      WHERE u.id = ?
        AND u.is_active = TRUE
      LIMIT 1`,
-    [branchId, req.user?.id]
+    [branchId, branchId, req.user?.id]
   );
 
   const user = rows[0];
   if (!user) return false;
+  if(process.env.EVANS_RAILWAY_ONLY==="true") return hasBranchAccess(user,branchId,user.explicit_access===null?undefined:user.explicit_access);
 
   return (
     Number(user.can_access_all_branches || 0) === 1 ||
@@ -199,12 +203,12 @@ function decorateDailyClosingPayload(payload, evidenceMap) {
 }
 
 function installDailyClosingResponseDecorator(req, res, evidenceMap) {
-  if (res.__chalin03ExpenseEvidenceDecoratorInstalled) return;
+  if (res.__evansExpenseEvidenceDecoratorInstalled) return;
 
   const originalJson = res.json.bind(res);
   res.json = (payload) => originalJson(decorateDailyClosingPayload(payload, evidenceMap));
 
-  Object.defineProperty(res, "__chalin03ExpenseEvidenceDecoratorInstalled", {
+  Object.defineProperty(res, "__evansExpenseEvidenceDecoratorInstalled", {
     value: true,
     enumerable: false,
   });
@@ -223,7 +227,7 @@ async function requireSparePartsBranchContext(req, res, next) {
         status: "error",
         code: "STORE_CONTEXT_REQUIRED",
         message:
-          "No active Spare Parts store is selected. Logout, choose the correct store and login again before continuing.",
+          "No active Evans branch is selected. Sign in to Takyikrom or Besease before continuing.",
       });
     }
 
@@ -239,11 +243,11 @@ async function requireSparePartsBranchContext(req, res, next) {
     ]);
 
     const branch = branchRows[0];
-    if (!branch || Number(branch.is_active || 0) !== 1) {
+    if (!branch || Number(branch.is_active || 0) !== 1 || (process.env.EVANS_RAILWAY_ONLY==="true"&&!isEvansBranch(branch))) {
       return res.status(400).json({
         status: "error",
         code: "STORE_CONTEXT_INVALID",
-        message: "The selected Spare Parts store is missing or inactive.",
+        message: "The selected Evans branch is missing or inactive.",
       });
     }
 
@@ -251,7 +255,7 @@ async function requireSparePartsBranchContext(req, res, next) {
       return res.status(403).json({
         status: "error",
         code: "STORE_ACCESS_DENIED",
-        message: "Your account is not authorised for the selected Spare Parts store.",
+        message: "Your account is not authorised for the selected Evans branch.",
       });
     }
 
@@ -275,7 +279,7 @@ async function requireSparePartsBranchContext(req, res, next) {
     return res.status(500).json({
       status: "error",
       code: "STORE_CONTEXT_CHECK_FAILED",
-      message: "The selected Spare Parts store could not be verified safely.",
+      message: "The selected Evans branch could not be verified safely.",
     });
   }
 }

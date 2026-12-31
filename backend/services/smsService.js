@@ -8,7 +8,7 @@ const DEFAULT_HUBTEL_BASE_URL = "https://smsc.hubtel.com/v1/messages/send";
 const DEFAULT_ARKESEL_BASE_URL = "https://sms.arkesel.com/api/v2/sms/send";
 const DEFAULT_SMS_TIMEOUT_MS = 15000;
 const DEFAULT_SMS_DELIVERY_CALLBACK_URL =
-  "https://api.chalin03.com/api/sms/delivery-report";
+  process.env.EVANS_RAILWAY_ONLY==="true"?"": "https://api.chalin03.com/api/sms/delivery-report";
 
 function getSmsConfig() {
   return {

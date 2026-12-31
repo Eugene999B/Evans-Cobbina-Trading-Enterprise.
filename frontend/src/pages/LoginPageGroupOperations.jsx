@@ -24,8 +24,8 @@ import "../styles/chalin03PublicRefresh.css";
 import "../styles/chalin03PublicRebuild.css";
 
 const DEFAULT_WORKSPACE = "spare_parts";
-const TOKEN_KEY = "chalin03_token";
-const USER_KEY = "chalin03_user";
+const TOKEN_KEY = "evans_token";
+const USER_KEY = "evans_user";
 const DASHBOARD_PATHS = {
   spare_parts: "/",
   mining: "/mining",

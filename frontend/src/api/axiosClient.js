@@ -1,15 +1,11 @@
 import axios from "axios";
 import { staffCookieCredentials, trustedApiTarget } from "../security/staffCredentialTransport";
 import { API_BASE_URL } from "./apiBaseUrl";
-import "../utils/equipmentMediaCaptureBridge";
-import {
-  assertSparePartsInstallmentRequestAllowed,
-} from "../utils/sparePartsInstallmentRetirementBridge";
 
-const TOKEN_KEY = "chalin03_token";
-const USER_KEY = "chalin03_user";
-const REQUEST_TOKEN_KEY = "__chalin03RequestToken";
-const STALE_SESSION_RETRY_KEY = "__chalin03StaleSessionRetried";
+const TOKEN_KEY = "evans_token";
+const USER_KEY = "evans_user";
+const REQUEST_TOKEN_KEY = "__evansRequestToken";
+const STALE_SESSION_RETRY_KEY = "__evansStaleSessionRetried";
 const FINANCE_APPLICATION_PATH = "/equipment-catalogue/sales/credit-applications";
 const FINANCE_READINESS_PATH = `${FINANCE_APPLICATION_PATH}/readiness`;
 const FINANCE_RESET_EXECUTE_PATH = "/equipment-catalogue/sales/completion-phase-four/reset/execute";
@@ -97,8 +93,25 @@ function getStoredUser() {
   }
 }
 
+let boundToken=localStorage.getItem(TOKEN_KEY)||"";
+let boundBranch=String(getStoredUser()?.branch_id||"");
+export function bindEvansBrowserSession(token,user){
+  boundToken=String(token||"");
+  boundBranch=String(user?.branch_id||"");
+  clearPollingReadCache();
+}
+function sessionChanged(){
+  return boundToken!==String(localStorage.getItem(TOKEN_KEY)||"") ||
+    boundBranch!==String(getStoredUser()?.branch_id||"");
+}
+window.addEventListener("storage",event=>{
+  if((event.key===TOKEN_KEY||event.key===USER_KEY||event.key===null)&&sessionChanged()){
+    clearPollingReadCache();
+    window.location.reload();
+  }
+});
 function getStoredWorkspaceContextId(workspaceCode) {
-  const keyMap = { mining: "chalin03_active_context_mining", equipment_hire: "chalin03_active_context_equipment_hire" };
+  const keyMap = { mining: "evans_active_context_mining", equipment_hire: "evans_active_context_equipment_hire" };
   const key = keyMap[workspaceCode];
   if (!key) return "";
   const value = Number(localStorage.getItem(key));
@@ -118,8 +131,8 @@ function getStoredSessionInfo() {
 function clearStoredSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
-  localStorage.removeItem("chalin03_active_context_mining");
-  localStorage.removeItem("chalin03_active_context_equipment_hire");
+  localStorage.removeItem("evans_active_context_mining");
+  localStorage.removeItem("evans_active_context_equipment_hire");
 }
 
 function buildCachedProfileResponse(error, cachedUser) {
@@ -206,7 +219,6 @@ function invalidatePollingReadCacheForRequest(config) {
 }
 
 axiosClient.interceptors.request.use((config) => {
-  assertSparePartsInstallmentRequestAllowed(config);
   invalidatePollingReadCacheForRequest(config);
   const trustedBase = trustedApiTarget(config.baseURL || API_BASE_URL, API_BASE_URL);
   const target = trustedApiTarget(config.url || "", trustedBase.href);
@@ -215,16 +227,17 @@ axiosClient.interceptors.request.use((config) => {
   const publicSessionRequest = isPublicSessionRequest(config);
   const requestToken = publicSessionRequest ? "" : token;
   const { workspaceCode, branchId, branchCode, branchName } = getStoredSessionInfo();
-  const financeScreen = isInstallmentFinanceScreen();
-  const workspaceContextId = financeScreen ? "" : getStoredWorkspaceContextId(workspaceCode);
+  if(!publicSessionRequest&&sessionChanged()){
+    window.location.reload();
+    throw new Error("Your session or branch changed in another tab. Refresh and sign in again.");
+  }
   config[REQUEST_TOKEN_KEY] = requestToken;
   if (requestToken) config.headers.Authorization = `Bearer ${requestToken}`; else if (config.headers?.Authorization) delete config.headers.Authorization;
-  if (workspaceCode) config.headers["X-Chalin03-Workspace"] = String(workspaceCode);
-  if (financeScreen) { config.headers["X-Chalin03-Division"] = "installment_finance"; if (config.headers?.["X-Chalin03-Context-Id"]) delete config.headers["X-Chalin03-Context-Id"]; } else if (workspaceContextId) config.headers["X-Chalin03-Context-Id"] = workspaceContextId;
+  if (!publicSessionRequest) config.headers["X-Evans-Workspace"] = "spare_parts";
   // Branch headers are sent only for the Spare Parts workspace
-  if (branchId) config.headers["X-Chalin03-Branch-Id"] = String(branchId);
-  if (branchCode) config.headers["X-Chalin03-Branch-Code"] = String(branchCode);
-  if (branchName) config.headers["X-Chalin03-Branch-Name"] = String(branchName);
+  if (!publicSessionRequest && branchId) config.headers["X-Evans-Branch-Id"] = String(branchId);
+  if (!publicSessionRequest && branchCode) config.headers["X-Evans-Branch-Code"] = String(branchCode);
+  if (!publicSessionRequest && branchName) config.headers["X-Evans-Branch-Name"] = String(branchName);
   return applyFinanceApplicationDeadline(config);
 });
 
@@ -255,11 +268,11 @@ axiosClient.interceptors.response.use(
     if (isStaleSessionResponse) {
       const alreadyRetried = Boolean(error.config?.[STALE_SESSION_RETRY_KEY]);
       const requestWasAborted = Boolean(error.config?.signal?.aborted);
-      if (!alreadyRetried && !requestWasAborted) return axiosClient.request({ ...error.config, [STALE_SESSION_RETRY_KEY]: true, [REQUEST_TOKEN_KEY]: activeToken, headers: { ...(error.config?.headers || {}), Authorization: `Bearer ${activeToken}` } });
+      if (!sessionChanged() && !alreadyRetried && !requestWasAborted) return axiosClient.request({ ...error.config, [STALE_SESSION_RETRY_KEY]: true, [REQUEST_TOKEN_KEY]: activeToken, headers: { ...(error.config?.headers || {}), Authorization: `Bearer ${activeToken}` } });
       return Promise.reject(new axios.CanceledError("A stale authenticated request was replaced by the current session."));
     }
     if (isTemporaryProfileFailure) {
-      try { sessionStorage.setItem("chalin03_session_warning", errorMessage || "Fresh profile details could not be loaded. Your verified session remains active."); } catch { /* Session storage may be unavailable; keep the verified session active. */ }
+      try { sessionStorage.setItem("evans_session_warning", errorMessage || "Fresh profile details could not be loaded. Your verified session remains active."); } catch { /* Session storage may be unavailable; keep the verified session active. */ }
       return Promise.resolve(buildCachedProfileResponse(error, cachedUser));
     }
     // An unavailable profile fetch (transport failure, 400, or 5xx) may use
@@ -273,8 +286,8 @@ axiosClient.interceptors.response.use(
     // checking that the response still concerns the current token so that
     // late failures from another browser tab do not erase a new sign-in.
     if (statusCode === 401 && !isPublicSessionRequest(error.config) && !isOwnerRecoveryRequest && !isOwnerRecoveryPage && !isChangePasswordCredentialFailure) {
-      if (errorCode === "SESSION_REPLACED") sessionStorage.setItem("chalin03_login_notice", errorMessage || "Your account was signed in on another device.");
-      else if (errorCode.startsWith("SESSION_EXPIRED")) sessionStorage.setItem("chalin03_login_notice", errorMessage || "Your session ended after 8 hours or at 12:00 a.m. Ghana time. Please login again.");
+      if (errorCode === "SESSION_REPLACED") sessionStorage.setItem("evans_login_notice", errorMessage || "Your account was signed in on another device.");
+      else if (errorCode.startsWith("SESSION_EXPIRED")) sessionStorage.setItem("evans_login_notice", errorMessage || "Your session ended after 8 hours or at 12:00 a.m. Ghana time. Please login again.");
       if (!requestToken || requestToken === activeToken) { clearStoredSession(); clearPollingReadCache(); if (window.location.pathname !== "/login") window.location.href = "/login"; }
     }
     return Promise.reject(error);
@@ -284,7 +297,11 @@ axiosClient.interceptors.response.use(
 // Collapse repeated polling calls before they reach Railway. Mutations clear their
 // matching cache immediately, so user actions still refresh with fresh server data.
 const uncachedGet = axiosClient.get.bind(axiosClient);
-axiosClient.get = async function chalinCachedGet(url, config = {}) {
+axiosClient.get = async function evansCachedGet(url, config = {}) {
+  if(!PUBLIC_SESSION_PATHS.has(cleanRequestPath(url)) && sessionChanged()){
+    window.location.reload();
+    throw new Error("Your branch session changed. Refresh before continuing.");
+  }
   const ttl = pollingReadTtl(url);
   if (!ttl || config.__skipChalinReadCache === true) {
     return uncachedGet(url, config);
@@ -336,7 +353,7 @@ axiosClient.get = async function chalinCachedGet(url, config = {}) {
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", () => clearPollingReadCache());
-  window.addEventListener("chalin03:approval-request-changed", () => {
+  window.addEventListener("evans:approval-request-changed", () => {
     clearPollingReadCache("/audit-unlock-requests/operational");
   });
 }

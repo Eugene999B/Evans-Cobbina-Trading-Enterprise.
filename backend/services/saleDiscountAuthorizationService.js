@@ -34,6 +34,10 @@ async function canApplySaleDiscount(user, database = pool) {
   const userId = Number(user?.id);
   if (!Number.isSafeInteger(userId) || userId <= 0) return false;
 
+  if(process.env.EVANS_RAILWAY_ONLY==="true"){
+    const [[account]]=await database.query("SELECT id,role,is_active FROM users WHERE id=? LIMIT 1",[userId]);
+    return !!account && Number(account.id)===userId && account.role==="admin" && Number(account.is_active)===1;
+  }
   const [rows] = await database.query(
     `SELECT id, full_name, role, is_active FROM users
       WHERE LOWER(TRIM(full_name)) = ? AND is_active = 1

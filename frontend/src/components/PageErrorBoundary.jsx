@@ -44,8 +44,8 @@ export default class PageErrorBoundary extends Component {
       return;
     }
 
-    localStorage.removeItem("chalin03_token");
-    localStorage.removeItem("chalin03_user");
+    localStorage.removeItem("evans_token");
+    localStorage.removeItem("evans_user");
 
     window.location.href = "/login";
   };

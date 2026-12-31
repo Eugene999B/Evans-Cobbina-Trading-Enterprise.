@@ -2,7 +2,7 @@
 // One-off post-listen checks against the NEW running backend. Only the prior
 // disabled release-audit account may be used, never real employees or records.
 const bcrypt=require("bcryptjs"),crypto=require("node:crypto"),{pool}=require("../config/db");
-const marker="evans_sms_manual_release_20261231_v2";
+const marker="evans_branch_isolation_20261231_v3";
 async function runSecurityReleaseSmoke(port){
  if(process.env.EVANS_RAILWAY_ONLY!=="true"||process.env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||process.env.DB_NAME!=="evans_business")return;
  await new Promise(resolve=>setTimeout(resolve,18000));
@@ -22,7 +22,7 @@ async function runSecurityReleaseSmoke(port){
  await c.beginTransaction();const [locked]=await c.query("UPDATE users SET password_hash=?,is_active=1,must_change_password=1,token_version=token_version+1,failed_login_attempts=0,is_login_locked=0,locked_until=NULL WHERE id=? AND is_active=0 AND username=?",[await bcrypt.hash(secret,12),account.id,account.username]);if(locked.affectedRows!==1){await c.rollback();return}
  for(const b of branches)await c.query("UPDATE user_branch_access SET can_access=1 WHERE user_id=? AND branch_id=?",[account.id,b.id]);await c.query("UPDATE user_business_access SET can_access=1 WHERE user_id=? AND business_unit_id=?",[account.id,trade.id]);await c.commit();armed=true;
  const origin="https://evanscobbinatradingenterprise.com",base=origin;
- async function req(path,expected,token,body){try{const r=await fetch(base+"/api"+path,{method:body?"POST":"GET",headers:{origin,...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});verify(r.status===expected,path+" HTTP "+r.status);return await r.json().catch(()=>({}));}catch(e){verify(false,path+" "+e.name);return {}}}
+ async function req(path,expected,token,body,extraHeaders={}){try{const r=await fetch(base+"/api"+path,{method:body?"POST":"GET",headers:{origin,...extraHeaders,...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});verify(r.status===expected,path+" HTTP "+r.status);return await r.json().catch(()=>({}));}catch(e){verify(false,path+" "+e.name);return {}}}
  const login=(branch,password)=>req("/auth/login",200,null,{identifier:account.username,password,branch_id:branch.id,workspace_code:"spare_parts"});
  const wrong=await req("/auth/login",401,null,{identifier:account.username,password:"intentional-invalid-audit-password",branch_id:branches[0].id,workspace_code:"spare_parts"});verify(/password|credentials/i.test(String(wrong.message||""))&&!/SQL|stack|request failed/i.test(String(wrong.message||"")),"clear and safe incorrect-password feedback");
  const first=await login(branches[0],secret);if(!verify(first.token&&first.user?.must_change_password,"temporary credentials"))return;
@@ -39,6 +39,14 @@ async function runSecurityReleaseSmoke(port){
   await req("/team-sms/spare-parts/campaigns",400,token,{confirmation:"",contact_eligible:false});
   const reminders=await req("/debt-reminders/settings",200,token);verify(reminders.sms?.live_sending===true&&reminders.sms?.sender_id==="ECobbinaTrd","debt reminder live provider");
   await req("/debt-reminders/preview",200,token);
+ }
+ for(const [i,t] of [[0,a.token],[1,b.token]]){
+  await req("/auth/me",200,t,undefined,{"x-evans-branch-id":String(branches[i].id)});
+  await req("/sms/customers?branch_id="+branches[1-i].id,409,t);
+  await req("/products",409,t,undefined,{"x-evans-branch-id":String(branches[1-i].id)});
+  await req("/sales",409,t,undefined,{"x-chalin03-branch-id":String(branches[1-i].id)});
+  await req("/settings/sms-notifications",409,t,undefined,{"x-branch-id":String(branches[1-i].id)});
+  for(const route of ["/settings/ownership-reconciliation","/settings/staff-sales-research","/owner-debt/sites","/group-configuration/executive-intelligence"])await req(route,404,t);
  }
  await req("/team-sms/finance/status",404,b.token);
  const security=await req("/auth/account-security",200,b.token);verify(security.sessions?.some(s=>Number(s.current_session)===1),"current session identified");

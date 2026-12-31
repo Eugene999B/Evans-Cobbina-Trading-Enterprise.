@@ -214,7 +214,7 @@ if (process.env.EVANS_RAILWAY_ONLY === "true") app.use("/api", require("./middle
 app.get("/", (req, res) => {
   res.json({
     status: "success",
-    message: "Chalin 03 backend is running",
+    message: "Evans Cobbina Trading Enterprise backend is running",
     environment: process.env.NODE_ENV || "development",
     time: new Date().toISOString(),
   });
@@ -223,7 +223,7 @@ app.get("/", (req, res) => {
 app.get("/api", (req, res) => {
   res.json({
     status: "success",
-    message: "Chalin 03 API root is working",
+    message: "Evans Trade & Stock API is running",
     routes: [
       "/api/auth",
       "/api/auth/passkeys",
@@ -305,8 +305,8 @@ app.use("/api/users", sensitiveAdminLimiter);
 app.use("/api/user-permissions", sensitiveAdminLimiter);
 app.use("/api/delegated-administration", sensitiveAdminLimiter);
 app.use("/api/workspace-admin", sensitiveAdminLimiter);
-app.use("/api/group-configuration", sensitiveAdminLimiter);
-app.use("/api/payroll", sensitiveAdminLimiter);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/group-configuration", sensitiveAdminLimiter);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/payroll", sensitiveAdminLimiter);
 
 app.use(
   "/api/release2-final/backups/history",
@@ -347,9 +347,9 @@ if (process.env.EVANS_RAILWAY_ONLY === "true") app.use("/api/record-search", req
 app.use("/api/products", requireAuth, sparePartsBoundary, productPriceApprovalRoutes);
 app.use("/api/products", requireAuth, sparePartsBoundary, require("./middleware/productDeletionGuardMiddleware").productDeletionGuardMiddleware, productRoutes);
 app.use("/api/sales", requireAuth, sparePartsBoundary, require("./middleware/operationalApprovalExecutionMiddleware").operationalApprovalExecutionMiddleware, saleRoutes);
-app.use("/api/installments", requireAuth, sparePartsBoundary, installmentRoutes);
-app.use("/api/payroll", requireAuth, payrollBoundary, payrollFoundationRoutes);
-app.use("/api/payroll", requireAuth, payrollBoundary, payrollProcessingRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/installments", requireAuth, sparePartsBoundary, installmentRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/payroll", requireAuth, payrollBoundary, payrollFoundationRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/payroll", requireAuth, payrollBoundary, payrollProcessingRoutes);
 app.use(
   "/api/debts",
   requireAuth,
@@ -374,7 +374,7 @@ app.use(
 app.use("/api/evans-staff", sensitiveAdminLimiter, require("./routes/evansStaffRoutes"));
 app.use("/api/treasury/:kind", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/treasuryRegisterRoutes"));
 app.use("/api/bank-deposits", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/bankDepositRoutes"));
-app.use("/api/owner-debt", requireAuth, sparePartsBoundary, require("./routes/ownerDebtPortfolioRoutes"));
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/owner-debt", requireAuth, sparePartsBoundary, require("./routes/ownerDebtPortfolioRoutes"));
 app.use("/api/reports/product-scope", requireAuth, sparePartsBoundary, require("./routes/productScopeReportRoutes"));
 app.use("/api/reports", requireAuth, sparePartsBoundary, reportRoutes);
 app.use(
@@ -451,7 +451,7 @@ app.use("/api/audit-unlock-requests", (req,res,next)=>["POST","PATCH"].includes(
   require("./routes/productDeletionApprovalRoutes"), require("./routes/operationalApprovalRoutes"), auditUnlockRequestRoutes);
 const {createTeamSmsRouter}=require("./routes/teamSmsRoutes");
 app.use("/api/team-sms/spare-parts",requireAuth,sparePartsBoundary,requireSparePartsBranchContext,createTeamSmsRouter("spare_parts"));
-app.use("/api/team-sms/finance",requireAuth,hireBoundary,createTeamSmsRouter("finance"));
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/team-sms/finance",requireAuth,hireBoundary,createTeamSmsRouter("finance"));
 app.use("/api/sms", requireAuth, sparePartsBoundary, smsRoutes);
 app.use("/api/accounting-intelligence", requireAuth, sparePartsBoundary, accountingIntelligenceRoutes);
 app.use(
@@ -462,7 +462,7 @@ app.use(
   preventStockTransferSelfApproval,
   stockTransferRoutes
 );
-app.use("/api/fleet", requireAuth, fleetBoundary, fleetRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/fleet", requireAuth, fleetBoundary, fleetRoutes);
 app.use(
   "/api/mining",
   requireAuth,
@@ -470,9 +470,9 @@ app.use(
   preventMiningSelfApproval,
   miningRoutes
 );
-app.use("/api/mining-control", requireAuth, miningBoundary, miningControlRoutes);
-app.use("/api/equipment-hire", requireAuth, hireBoundary, equipmentHireRoutes);
-app.use("/api/hire-commercial", requireAuth, hireBoundary, hireCommercialRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/mining-control", requireAuth, miningBoundary, miningControlRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/equipment-hire", requireAuth, hireBoundary, equipmentHireRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/hire-commercial", requireAuth, hireBoundary, hireCommercialRoutes);
 app.use(
   "/api/equipment-catalogue",
   requireAuth,
@@ -481,10 +481,10 @@ app.use(
   equipmentCatalogueRoutes
 );
 app.use("/api/notifications", notificationRoutes);
-app.use("/api/shared-control", sharedControlRoutes);
-app.use("/api/operations-documents", operationsDocumentRoutes);
-app.use("/api/group-executive", groupExecutiveRoutes);
-app.use("/api/group-configuration", groupConfigurationRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/shared-control", sharedControlRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/operations-documents", operationsDocumentRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/group-executive", groupExecutiveRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/group-configuration", groupConfigurationRoutes);
 app.use("/api/release2-final", workerCardVerificationRoutes);
 app.use("/api/release2-final", workerProfileExpansionRoutes);
 app.use("/api/release2-final", workerPrintRoutes);
@@ -502,7 +502,7 @@ app.use(
   delegatedUserAdministrationGate,
   workspaceAdminRoutes
 );
-app.use("/api/workspace-context", requireAuth, fleetBoundary, workspaceContextRoutes);
+if(process.env.EVANS_RAILWAY_ONLY!=="true")app.use("/api/workspace-context", requireAuth, fleetBoundary, workspaceContextRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

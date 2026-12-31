@@ -71,24 +71,28 @@ async function applyManagerPrice({req,connection,product,after,reason}){
   if(req.user?.role!=="manager"||!actorId||!branchId||Number(product.branch_id)!==branchId)throw Object.assign(new Error("Manager price change is restricted to your assigned store."),{statusCode:403,code:"MANAGER_PRICE_SCOPE"});
   const before=priceSnapshot(product), cleanReason=reasonText(reason);
   if(cleanReason.length<12)throw Object.assign(new Error("Explain the price change in at least 12 characters."),{statusCode:400,code:"PRICE_CHANGE_REASON_REQUIRED"});
+  const evans=process.env.EVANS_RAILWAY_ONLY==="true";
+  let boss=null;
+  if(!evans){
   const [bosses]=await connection.query("SELECT id,full_name,role,is_active FROM users WHERE LOWER(TRIM(full_name))=? AND is_active=1 LIMIT 2",[BOSS_NAME]);
-  const boss=bosses[0];
+  boss=bosses[0];
   if(!hasVerifiedBossIdentity(boss,bosses))throw Object.assign(new Error("The Boss notification account could not be verified. Contact the administrator."),{statusCode:409,code:"PRICE_ALERT_OWNER_UNVERIFIED"});
+  }
   const reference="manager-price-"+crypto.randomUUID();
   const actor=String(req.user.full_name||req.user.username||"Manager").slice(0,100);
   const store=String(req.user.branch_name||"Store "+branchId).slice(0,100);
   const summary=changeSummary(before,after);
   const message=actor+" changed "+product.name+" at "+store+": "+summary+". Reason: "+cleanReason;
   await connection.query("UPDATE products SET cost_price=?,selling_price=? WHERE id=? AND branch_id=?",[after.cost_price,after.selling_price,product.id,branchId]);
-  await writeAuditEvent({req,connection,branchId,userId:actorId,action:"MANAGER_PRODUCT_MASTER_PRICE_CHANGE",details:message,workspaceCode:"spare_parts",entityType:"product",entityId:String(product.id),actionType:"product_price_direct",outcome:"success",severity:"high",metadata:{reference,before,after,reason:cleanReason,boss_user_id:boss.id}});
+  await writeAuditEvent({req,connection,branchId,userId:actorId,action:"MANAGER_PRODUCT_MASTER_PRICE_CHANGE",details:message,workspaceCode:"spare_parts",entityType:"product",entityId:String(product.id),actionType:"product_price_direct",outcome:"success",severity:"high",metadata:{reference,before,after,reason:cleanReason,boss_user_id:boss?.id||null}});
   // The in-app alert and price change are committed together. No silent changes.
-  await connection.query("INSERT INTO notifications (notification_key,workspace_code,branch_id,target_user_id,category,notification_type,severity,title,message,action_path,source_type,source_reference,status,auto_generated,occurred_at,metadata_json,created_by) VALUES (?,'spare_parts',?,?,'approval','approval_request','high',?,?,'/products','product_price_change',?,'active',TRUE,NOW(),?,?)",[reference,branchId,boss.id,"Manager changed product price",message.slice(0,1200),reference,JSON.stringify({product_id:product.id,before,after,reason:cleanReason,manager_id:actorId}),actorId]);
+  if(boss)await connection.query("INSERT INTO notifications (notification_key,workspace_code,branch_id,target_user_id,category,notification_type,severity,title,message,action_path,source_type,source_reference,status,auto_generated,occurred_at,metadata_json,created_by) VALUES (?,'spare_parts',?,?,'approval','approval_request','high',?,?,'/products','product_price_change',?,'active',TRUE,NOW(),?,?)",[reference,branchId,boss.id,"Manager changed product price",message.slice(0,1200),reference,JSON.stringify({product_id:product.id,before,after,reason:cleanReason,manager_id:actorId}),actorId]);
   await recordManagerRoleAlerts(connection,{branchId,actorId,reference,title:"Manager changed product price",message,actionPath:"/products",sourceType:"product_price_change",metadata:{product_id:product.id,before,after,reason:cleanReason,manager_id:actorId}});
   return {reference,branchId,actorId,before,after,message};
 }
 async function notifyManagerPriceOwner(change,send=sendOwnerSmsAlert){
   try{
-    const result=await send({branchId:change.branchId,message:"CHALIN03: "+change.message,smsType:"security_alert",sentBy:change.actorId,sourceReference:change.reference,ownerOnly:true});
+    const result=await send({branchId:change.branchId,message:"EVANS: "+change.message,smsType:"security_alert",sentBy:change.actorId,sourceReference:change.reference,ownerOnly:true});
     return {in_app:"recorded",sms:result.status||"unknown"};
   }catch{return {in_app:"recorded",sms:"unknown"};}
 }
@@ -96,7 +100,7 @@ async function managerPriceResponse(req,res,connection,product,after,reason){
   const change=await applyManagerPrice({req,connection,product,after,reason});
   await connection.commit();
   const notification=await notifyPriceChange(change);
-  return res.json({status:"success",pending_approval:false,product_id:product.id,old_prices:change.before,new_prices:change.after,notification,message:"Price updated immediately. Boss, administrator and auditor alerts recorded; stakeholder SMS status: "+notification.status+". Other product details were not changed."});
+  return res.json({status:"success",pending_approval:false,product_id:product.id,old_prices:change.before,new_prices:change.after,notification,message:"Price updated immediately. Administrator and auditor alerts recorded; stakeholder SMS status: "+notification.status+". Other product details were not changed."});
 }
 
 async function sendRequest(req,res){
@@ -269,7 +273,7 @@ async function executeApprovedPrice({req,branchId,productId,approvalId,approvedB
     );
     await connection.commit();
     const notification=await notifyPriceChange(managerAlert||{branchId,actorId:approvedBy,reference:"approved-price-"+approvalId,message:product.name+": "+changeSummary(current,after)+"; requested by #"+approval.requested_by+", approved by "+reviewerName});
-    return {notification,status:"success",message:managerAlert?"Price changed; Boss, administrator and auditor alerts recorded. Stakeholder SMS status: "+notification.status+".":"Approved price change is now active. Historical receipts remain untouched.",
+    return {notification,status:"success",message:managerAlert?"Price changed; Administrator and auditor alerts recorded. Stakeholder SMS status: "+notification.status+".":"Approved price change is now active. Historical receipts remain untouched.",
       product_id:productId,old_prices:current,new_prices:after};
   }catch(e){
     await connection.rollback().catch(()=>{});

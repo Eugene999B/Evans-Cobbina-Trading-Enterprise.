@@ -1,7 +1,7 @@
-const TOKEN_KEY = "chalin03_token";
-const USER_KEY = "chalin03_user";
+const TOKEN_KEY = "evans_token";
+const USER_KEY = "evans_user";
 const MAX_SESSION_MS = 8 * 60 * 60 * 1000;
-const LOGIN_NOTICE_KEY = "chalin03_login_notice";
+const LOGIN_NOTICE_KEY = "evans_login_notice";
 const EXPIRY_NOTICE =
   "Your session ended after 8 hours or at 12:00 a.m. Ghana time. Please login again.";
 
@@ -93,8 +93,8 @@ export function calculateSessionExpiry(token) {
 export function clearStoredSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
-  localStorage.removeItem("chalin03_active_context_mining");
-  localStorage.removeItem("chalin03_active_context_equipment_hire");
+  localStorage.removeItem("evans_active_context_mining");
+  localStorage.removeItem("evans_active_context_equipment_hire");
 }
 
 export function installSessionExpiryGuard({ token, onExpire } = {}) {

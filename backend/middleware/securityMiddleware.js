@@ -67,14 +67,14 @@ function getTrustedApiHosts() {
   if (!isProductionEnvironment()) {
     defaults.push("localhost", "127.0.0.1", "::1");
   }
-  return new Set([...defaults, ...configuredHosts]);
+  return new Set([...defaults, ...configuredHosts.filter(host=>process.env.EVANS_RAILWAY_ONLY!=="true"||!/(^|\.)chalin03\.com$/.test(host))]);
 }
 
 function getTrustedFrontendOrigins() {
   const configured = [process.env.FRONTEND_URL, process.env.FRONTEND_URL_ALT]
     .map(normalizeOrigin)
     .filter(Boolean);
-  const origins = new Set(process.env.EVANS_RAILWAY_ONLY === "true" ? [...configured,...EVANS_FRONTEND_ORIGINS] : [...OFFICIAL_FRONTEND_ORIGINS, ...configured]);
+  const origins = new Set(process.env.EVANS_RAILWAY_ONLY === "true" ? EVANS_FRONTEND_ORIGINS : [...OFFICIAL_FRONTEND_ORIGINS, ...configured]);
   if (!isProductionEnvironment()) {
     origins.add("http://localhost:5173");
     origins.add("http://localhost:3000");
@@ -195,7 +195,7 @@ function trustedHostMiddleware(req, res, next) {
   return res.status(421).json({
     status: "error",
     code: "UNTRUSTED_API_HOST",
-    message: "This API request must use the official Chalin 03 API domain.",
+    message: process.env.EVANS_RAILWAY_ONLY==="true"?"Use the official Evans API domain.":"This API request must use the official API domain.",
   });
 }
 

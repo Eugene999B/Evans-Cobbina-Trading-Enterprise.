@@ -518,7 +518,7 @@ async function createSaleEditRequest(req, res) {
     if (discountApprovalRequired(discountAmount) &&
         !(await canApplySaleDiscount(req.user))) {
       throw Object.assign(
-        new Error("Only Agyapong Charles (Boss) or the original System Administrator may request a discount."),
+        new Error("Only an Evans administrator may request a discount."),
         { statusCode: 403, code: "DISCOUNT_BOSS_ONLY" }
       );
     }

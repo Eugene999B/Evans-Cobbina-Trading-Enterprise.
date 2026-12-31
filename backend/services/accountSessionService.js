@@ -328,6 +328,8 @@ async function validateSession({ userId, sessionId }) {
          id,
          session_id,
          user_id,
+         branch_id,
+         workspace_code,
          created_at,
          expires_at,
          revoked_at,

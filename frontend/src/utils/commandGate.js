@@ -109,7 +109,7 @@ export const stationModes = {
 };
 
 function getToken() {
-  return localStorage.getItem("chalin03_token") || "";
+  return localStorage.getItem("evans_token") || "";
 }
 
 function jsonHeaders({ authenticated = false } = {}) {

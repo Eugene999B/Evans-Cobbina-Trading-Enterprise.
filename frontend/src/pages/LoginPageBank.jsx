@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import LoginPageV4 from "./LoginPageV4.jsx";
 import "../styles/commandGateBankPolish.css";
 
-const TOKEN_KEY = "chalin03_token";
+const TOKEN_KEY = "evans_token";
 const ARRIVAL_KEY = "chalin03_command_arrival";
 
 function FingerprintIcon() {

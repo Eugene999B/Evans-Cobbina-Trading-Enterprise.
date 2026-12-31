@@ -28,7 +28,7 @@ function workspaceCode(req) {
   const code = normalizeCode(
     req.user?.workspace_code ||
       req.user?.active_workspace?.code ||
-      req.headers["x-chalin03-workspace"] ||
+      req.headers["x-evans-workspace"] ||
       "spare_parts"
   );
   return WORKSPACES.has(code) ? code : "spare_parts";
@@ -46,7 +46,7 @@ function branchId(req) {
   return positiveId(
     req.user?.branch_id ||
       req.user?.default_branch_id ||
-      req.headers["x-chalin03-branch-id"]
+      req.headers["x-evans-branch-id"]
   );
 }
 

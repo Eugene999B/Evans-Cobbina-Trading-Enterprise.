@@ -232,11 +232,11 @@ function financeImageRequestUrl(source) {
 function buildFinanceImageHeaders() {
   let user = null;
   try {
-    user = JSON.parse(localStorage.getItem("chalin03_user") || "null");
+    user = JSON.parse(localStorage.getItem("evans_user") || "null");
   } catch {
     // A damaged cached profile must not stop the protected image request.
   }
-  const token = String(localStorage.getItem("chalin03_token") || "");
+  const token = String(localStorage.getItem("evans_token") || "");
   const workspaceCode =
     user?.workspace_code || user?.active_workspace?.code || "equipment_hire";
   return {

@@ -5,13 +5,13 @@ const STAFF_ORIGINS=new Set(EVANS?[...require("../middleware/securityMiddleware"
 const API_HOST="api.chalin03.com";
 const COOKIE=EVANS?"__Host-evans-staff-session":"__Host-chalin03-staff-session";
 const PORTAL_COOKIE="__Host-chalin03-reporting-session";
-function cookieName(req){return req.headers?.origin==="https://staff.chalin03.com"?PORTAL_COOKIE:COOKIE;}
-const MARKER="c03-cookie-v1.";
+function cookieName(req){return !EVANS&&req.headers?.origin==="https://staff.chalin03.com"?PORTAL_COOKIE:COOKIE;}
+const MARKER=EVANS?"evans-cookie-v1.":"c03-cookie-v1.";
 const MAX_SECONDS=8*60*60;
 const JWT_PATTERN=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 function enabled(env=process.env){return env.STAFF_COOKIE_SESSIONS_ENABLED==="true";}
 function staffRequest(req){return STAFF_ORIGINS.has(req.headers?.origin)&&(EVANS?/^[a-z0-9-]+\.railway\.internal(?::[0-9]+)?$/i.test(String(req.headers?.host||"")):String(req.headers?.host||"").toLowerCase()===API_HOST);}
-function markerFor(jwt){return MARKER+crypto.createHash("sha256").update("CHALIN03-cookie-session-v1:"+jwt).digest("hex");}
+function markerFor(jwt){return MARKER+crypto.createHash("sha256").update((EVANS?"EVANS-cookie-session-v1:":"CHALIN03-cookie-session-v1:")+jwt).digest("hex");}
 function equal(a,b){const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y);}
 function getCookie(raw,name){
  if(typeof raw!=="string"||raw.length>16000)return null;
@@ -22,7 +22,7 @@ function getCookie(raw,name){
 }
 function resolveStaffBearer(req,bearer){
  if(typeof bearer!=="string"||!bearer.startsWith(MARKER))return {token:bearer,cookie:false};
- if(!staffRequest(req)||!/^c03-cookie-v1\.[a-f0-9]{64}$/.test(bearer))return {token:null,cookie:false};
+ if(!staffRequest(req)||!/^[a-f0-9]{64}$/.test(bearer.slice(MARKER.length)))return {token:null,cookie:false};
  const token=getCookie(req.headers?.cookie,cookieName(req));
  if(!token||!equal(markerFor(token),bearer))return {token:null,cookie:false};
  return {token,cookie:true};

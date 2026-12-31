@@ -10,7 +10,7 @@ const EXCLUDED_PATHS = new Set([
 
 function readWorkspaceCode() {
   try {
-    const user = JSON.parse(localStorage.getItem("chalin03_user") || "null");
+    const user = JSON.parse(localStorage.getItem("evans_user") || "null");
     return user?.workspace_code || user?.active_workspace?.code || "spare_parts";
   } catch {
     return "spare_parts";
@@ -50,7 +50,7 @@ function updateRoutePresentation() {
 function captureCurrentPath() {
   updateRoutePresentation();
 
-  if (!localStorage.getItem("chalin03_token")) return;
+  if (!localStorage.getItem("evans_token")) return;
 
   const pathname = window.location.pathname;
   if (EXCLUDED_PATHS.has(pathname)) return;

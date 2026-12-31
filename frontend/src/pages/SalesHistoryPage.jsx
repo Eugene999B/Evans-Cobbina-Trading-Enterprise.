@@ -5,7 +5,6 @@ import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "../api/axiosClient";
-import StaffPlanningPeriods from "../components/StaffPlanningPeriods";
 import { useAuth } from "../context/AuthContext";
 import useSaleDiscountPermission from "../hooks/useSaleDiscountPermission";
 

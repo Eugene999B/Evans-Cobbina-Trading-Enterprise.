@@ -2,8 +2,8 @@ import { useEffect } from "react";
 
 import axiosClient from "../api/axiosClient";
 
-const USER_KEY = "chalin03_user";
-const TOKEN_KEY = "chalin03_token";
+const USER_KEY = "evans_user";
+const TOKEN_KEY = "evans_token";
 const POLL_INTERVAL_MS = 60000;
 const NEW_ARRIVAL_ANIMATION_MS = 5200;
 
@@ -168,7 +168,7 @@ export default function ApprovalCentreLiveAttention() {
     window.addEventListener("focus", refreshAttention);
     window.addEventListener("storage", refreshAttention);
     window.addEventListener("popstate", refreshAttention);
-    window.addEventListener("chalin03:approval-request-changed", refreshAttention);
+    window.addEventListener("evans:approval-request-changed", refreshAttention);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
@@ -180,7 +180,7 @@ export default function ApprovalCentreLiveAttention() {
       window.removeEventListener("storage", refreshAttention);
       window.removeEventListener("popstate", refreshAttention);
       window.removeEventListener(
-        "chalin03:approval-request-changed",
+        "evans:approval-request-changed",
         refreshAttention
       );
       document.removeEventListener("visibilitychange", handleVisibilityChange);

@@ -62,13 +62,13 @@ export default function EmergencyCommandOverlay() {
 
   const user = useMemo(() => {
     try {
-      return JSON.parse(localStorage.getItem("chalin03_user") || "null");
+      return JSON.parse(localStorage.getItem("evans_user") || "null");
     } catch {
       return null;
     }
   }, [command]);
 
-  if (!command || !localStorage.getItem("chalin03_token") || !user) {
+  if (!command || !localStorage.getItem("evans_token") || !user) {
     return null;
   }
 

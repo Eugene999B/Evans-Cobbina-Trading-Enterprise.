@@ -2,7 +2,6 @@ import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
 import {workspaceStyles} from "../workspace/visualSystem";
 import { useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
-import StaffPlanningPeriods from "../components/StaffPlanningPeriods";
 import ProductScopeReport from "../components/ProductScopeReport";
 import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext";
@@ -492,7 +491,6 @@ export default function ReportsPage() {
   return (
     <div className="boss-mobile-fix" style={styles.page}>
       <MobilePageFix />
-      <StaffPlanningPeriods user={user} branchKey={branchId}/>
       <section className="report-shared-period" style={styles.filterPanel}>
         <div className="report-page-heading">
           <h2 style={styles.panelTitle}>Branch performance analysis</h2>

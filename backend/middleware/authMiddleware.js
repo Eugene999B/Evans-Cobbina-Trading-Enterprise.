@@ -14,6 +14,8 @@ const { isOriginalSystemAdministrator } = require("../security/systemAdminIdenti
 
 const { installProductCostPrivacy, restrictedProductCostRoute } = require("../security/productCostPrivacy");
 
+const { validateEvansBranchSession } = require("../security/evansBranchSession");
+
 const tableColumnCache = new Map();
 // A temporary-password session can only inspect its own profile, rotate the
 // password or sign out. Exact path and method matching prevents bypasses.
@@ -53,6 +55,7 @@ async function hasColumn(tableName, columnName) {
 async function loadUserSecurityState(userId) {
   const hasTokenVersion = await hasColumn("users", "token_version");
   const hasActive = await hasColumn("users", "is_active");
+  const hasAllBranches = await hasColumn("users", "can_access_all_branches");
   const hasPrimaryWorkspace = await hasColumn("users", "primary_workspace_code");
   const hasCategoryStatus = await hasColumn("users", "category_assignment_status");
   const hasCategoryConflict = await hasColumn("users", "category_conflict_reason");
@@ -63,6 +66,7 @@ async function loadUserSecurityState(userId) {
        id,
        username,
        role,
+       ${hasAllBranches ? "can_access_all_branches" : "0 AS can_access_all_branches"},
        ${hasActive ? "is_active" : "TRUE AS is_active"},
        ${hasMustChangePassword ? "must_change_password" : "0 AS must_change_password"},
        ${hasTokenVersion ? "token_version" : "0 AS token_version"},
@@ -185,14 +189,26 @@ async function requireAuth(req, res, next) {
       });
     }
 
+    const evans = process.env.EVANS_RAILWAY_ONLY === "true";
+    const branchSession = evans ? validateEvansBranchSession(decoded, sessionState.session, req.headers) : null;
+    if (branchSession && !branchSession.ok) {
+      return res.status(branchSession.status).json({status:"error",code:branchSession.code,message:branchSession.message});
+    }
+    if(evans && String(req.originalUrl||"").startsWith("/api/sms/")){
+      for(const supplied of [req.query?.branch_id,req.body?.branch_id]){
+        if(supplied!==undefined&&Number(supplied)!==branchSession.branchId)return res.status(409).json({status:"error",code:"BRANCH_CONTEXT_MISMATCH",message:"The SMS request belongs to a different Evans branch."});
+      }
+    }
     req.user = {
       ...decoded,
+      ...(evans ? {branch_id:branchSession.branchId} : {}),
       // Security-sensitive identity and permission fields always come from
       // current server-side state after JWT verification, never from stale
       // token claims alone.
       id: state.id,
       username: state.username,
       role: state.role,
+      can_access_all_branches: Boolean(Number(state.can_access_all_branches)),
       workspace_code: categoryAccess.workspaceCode,
       workspace_role: categoryAccess.workspaceRole || state.role,
       primary_workspace_code: state.primary_workspace_code || null,
@@ -212,7 +228,8 @@ async function requireAuth(req, res, next) {
       return res.status(403).json({ status: "error", code: "PRODUCT_COST_RESTRICTED", message: "This cost-related operation is restricted to administrators." });
     }
 
-    if (requiresExportStoreContext(req, req.user)) {
+    const accountExit = req.method === "POST" && ["/api/auth/logout","/api/auth/change-password"].includes(String(req.originalUrl||"").split("?")[0].replace(/\/$/,""));
+    if ((evans && !accountExit) || requiresExportStoreContext(req, req.user)) {
       return requireSparePartsBranchContext(req, res, next);
     }
 

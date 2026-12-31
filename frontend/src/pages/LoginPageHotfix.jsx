@@ -21,8 +21,8 @@ import "../styles/appVersion.css";
 import "../styles/commandGateHotfix.css";
 
 const DEFAULT_WORKSPACE = "spare_parts";
-const TOKEN_KEY = "chalin03_token";
-const USER_KEY = "chalin03_user";
+const TOKEN_KEY = "evans_token";
+const USER_KEY = "evans_user";
 
 const COMMAND_CHECKS = [
   "Secure session established",
@@ -173,10 +173,10 @@ export default function LoginPageHotfix() {
   const lastWork = getLastWork(workspaceCode);
 
   useEffect(() => {
-    const notice = sessionStorage.getItem("chalin03_login_notice");
+    const notice = sessionStorage.getItem("evans_login_notice");
     if (notice) {
       setError(notice);
-      sessionStorage.removeItem("chalin03_login_notice");
+      sessionStorage.removeItem("evans_login_notice");
     }
   }, []);
 

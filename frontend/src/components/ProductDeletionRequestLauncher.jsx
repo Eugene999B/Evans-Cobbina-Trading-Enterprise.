@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import axiosClient from "../api/axiosClient";
 
-const USER_KEY = "chalin03_user";
-const TOKEN_KEY = "chalin03_token";
+const USER_KEY = "evans_user";
+const TOKEN_KEY = "evans_token";
 
 function parseStoredUser() {
   try {

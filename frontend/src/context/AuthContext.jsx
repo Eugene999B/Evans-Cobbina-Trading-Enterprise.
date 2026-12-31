@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import axiosClient from "../api/axiosClient";
+import axiosClient, {bindEvansBrowserSession} from "../api/axiosClient";
 import {
   hasAnyPermission as permissionListHasAny,
   hasEveryPermission as permissionListHasEvery,
@@ -9,8 +9,8 @@ import { installSessionExpiryGuard } from "../security/sessionExpiryGuard";
 
 const AuthContext = createContext(null);
 
-const TOKEN_KEY = "chalin03_token";
-const USER_KEY = "chalin03_user";
+const TOKEN_KEY = "evans_token";
+const USER_KEY = "evans_user";
 const DEFAULT_WORKSPACE_CODE = "spare_parts";
 const WORKSPACE_CODES = new Set([
   "spare_parts",
@@ -247,6 +247,11 @@ export function AuthProvider({ children }) {
       safeParseUser(localStorage.getItem(USER_KEY))
     );
 
+    // Never adopt a different branch into a mounted form containing old records.
+    if(latestToken!==token || String(latestUser?.branch_id||"")!==String(user?.branch_id||"")){
+      window.location.reload();
+      return false;
+    }
     setToken(latestToken || null);
     setUser(latestToken ? latestUser : null);
     setLoading(false);
@@ -259,6 +264,7 @@ export function AuthProvider({ children }) {
 
     localStorage.setItem(TOKEN_KEY, newToken);
     localStorage.setItem(USER_KEY, serializeCachedProfile(normalizedUser));
+    bindEvansBrowserSession(newToken,normalizedUser);
 
     setToken(newToken);
     setUser(normalizedUser);
@@ -310,8 +316,8 @@ export function AuthProvider({ children }) {
       } else {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
-        localStorage.removeItem("chalin03_active_context_mining");
-        localStorage.removeItem("chalin03_active_context_equipment_hire");
+        localStorage.removeItem("evans_active_context_mining");
+        localStorage.removeItem("evans_active_context_equipment_hire");
 
         setToken(null);
         setUser(null);
@@ -433,7 +439,7 @@ export function AuthProvider({ children }) {
         // server-side verification, so no authorization is bypassed.
         try {
           sessionStorage.setItem(
-            "chalin03_session_warning",
+            "evans_session_warning",
             "Connection to the server is temporarily unavailable. Your sign-in has been preserved; please retry."
           );
         } catch { /* Storage may be unavailable. */ }

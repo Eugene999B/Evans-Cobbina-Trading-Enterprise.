@@ -7,6 +7,7 @@ export function staffCookieCredentials(target,pageOrigin=globalThis.location?.or
 }
 export function trustedApiTarget(target,base,pageOrigin=globalThis.location?.origin||"http://localhost:5173"){
  const allowed=new URL(base,pageOrigin),url=new URL(target,allowed.href.endsWith("/")?allowed.href:allowed.href+"/");
+ if(STAFF_ORIGINS.has(pageOrigin)&&(allowed.origin!==pageOrigin||url.origin!==pageOrigin||!(allowed.pathname==="/api"||allowed.pathname.startsWith("/api/"))||(/^https?:\/\//i.test(String(target))&&!(url.pathname==="/api"||url.pathname.startsWith("/api/")))))throw new Error("Only the Evans API is available in this portal.");
  if(!["http:","https:"].includes(url.protocol)||url.username||url.password||url.origin!==allowed.origin)throw new Error("Unapproved API destination");
  return url;
 }

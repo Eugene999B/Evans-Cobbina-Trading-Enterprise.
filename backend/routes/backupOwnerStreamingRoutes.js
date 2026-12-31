@@ -162,7 +162,7 @@ async function buildFullSystemBackup(connection, req, signingSecret, identity) {
   const schemaMigrations = await getSchemaMigrations(connection);
 
   const backup = {
-    app: "Chalin 03 Group Operations Platform",
+    app: "Evans Cobbina Trading Enterprise",
     version: BACKUP_MANIFEST_VERSION,
     backup_type: BACKUP_TYPE,
     backup_id: identity.backupId,
@@ -170,7 +170,7 @@ async function buildFullSystemBackup(connection, req, signingSecret, identity) {
     created_by_user_id: req.user?.id || null,
     selected_branch_id_when_created: getBranchId(req),
     warning:
-      "This recovery file contains all durable Chalin 03 business data, users, password hashes, audit evidence and private worker records. Store it in a protected location.",
+      "This recovery file contains all durable Evans business data, users, password hashes, audit evidence and private worker records. Store it in a protected location.",
     included_tables: inventory.includedTables,
     excluded_tables: inventory.excludedTables,
     exclusion_policy: {
@@ -344,10 +344,10 @@ router.get(
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "no-store, max-age=0");
-    res.setHeader("X-Chalin03-Backup-Transport", "progressive-v1");
+    res.setHeader("X-Evans-Backup-Transport", "progressive-v1");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="chalin03-full-system-v2-${timestamp}.json"`
+      `attachment; filename="evans-full-system-v2-${timestamp}.json"`
     );
 
     const stopHeartbeat = startHeartbeat(res);

@@ -5,8 +5,8 @@ import useSaleDiscountPermission from "../hooks/useSaleDiscountPermission";
 import { formatBusinessDate, formatBusinessDateTime } from "../utils/businessDate";
 import { APPROVAL_VIEW_LABELS, closingBusinessDate, fallbackApprovalView } from "../utils/approvalRequestViews";
 
-const USER_KEY = "chalin03_user";
-const TOKEN_KEY = "chalin03_token";
+const USER_KEY = "evans_user";
+const TOKEN_KEY = "evans_token";
 
 function parseStoredUser() {
   try {

@@ -26,8 +26,8 @@ import "../styles/commandGateBankPolish.css";
 import "../styles/biometricBankLogin.css";
 
 const DEFAULT_WORKSPACE = "spare_parts";
-const TOKEN_KEY = "chalin03_token";
-const USER_KEY = "chalin03_user";
+const TOKEN_KEY = "evans_token";
+const USER_KEY = "evans_user";
 
 function branchId(branch) {
   return Number(branch?.id || branch?.branch_id || 0);
