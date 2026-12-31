@@ -391,6 +391,7 @@ app.use(
   userPermissionRoutes
 );
 app.use("/api/delegated-administration", delegatedAdministrationRoutes);
+if(process.env.EVANS_RAILWAY_ONLY==="true")app.use("/api/settings/sms-notifications", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, require("./routes/evansSmsNotificationRoutes"));
 app.use("/api/settings", requireAuth, sparePartsBoundary, settingsRoutes);
 app.use(
   "/api/expenses",
@@ -541,8 +542,11 @@ async function startServer() {
       if(process.env.EVANS_RAILWAY_ONLY==="true")require("./scripts/evansSecurityReleaseSmoke").runSecurityReleaseSmoke(PORT).catch(e=>console.warn("Evans security smoke unavailable:",e.code||e.name));
       console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
       console.log(`Allowed frontend origins: ${allowedOrigins.join(", ")}`);
-      if (process.env.EVANS_RAILWAY_ONLY === "true" && process.env.EVANS_RELEASE_PUBLIC !== "true") {
-        console.log("Evans foundation mode: business schedulers are paused until release.");
+      if (process.env.EVANS_RAILWAY_ONLY === "true") {
+        const alerts=require("./services/evansSmsAlerts");
+        console.log("Evans SMS configuration:",JSON.stringify(alerts.info()));
+        startSmsDeliveryStatusSync(); alerts.start();
+        console.log("Evans: inherited business notification schedulers remain paused.");
         return;
       }
       startSmsDeliveryStatusSync();

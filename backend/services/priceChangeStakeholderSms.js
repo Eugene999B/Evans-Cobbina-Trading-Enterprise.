@@ -13,6 +13,7 @@ async function recordManagerRoleAlerts(connection,{branchId,actorId,reference,ti
  }
 }
 async function recordManagerStakeholderAlerts(connection,change){
+ if(process.env.EVANS_RAILWAY_ONLY==="true")return recordManagerRoleAlerts(connection,change);
  const {actionPath,sourceType}=change;
  const [bosses]=await connection.query("SELECT id,full_name,role,is_active FROM users WHERE LOWER(TRIM(full_name))=? AND is_active=1 LIMIT 2",[BOSS_NAME]);
  const boss=bosses[0];
@@ -22,6 +23,7 @@ async function recordManagerStakeholderAlerts(connection,change){
 }
 const recordManagerRefundAlerts=(connection,change)=>recordManagerStakeholderAlerts(connection,{...change,actionPath:"/returns",sourceType:"return_refund"});
 async function notifyStakeholderChange({branchId,actorId,message,reference,kind="price"},db=pool,send=sendSmsAlertToPhone){
+ if(process.env.EVANS_RAILWAY_ONLY==="true")return {status:"managed_by_notification_settings",recipients:0,submitted:0};
  const ref=reference||kind+"-"+crypto.randomUUID();
  try{
  const [rows]=await db.query(`SELECT DISTINCT u.id,u.full_name,u.role,u.is_active,u.phone,u.login_phone_normalized

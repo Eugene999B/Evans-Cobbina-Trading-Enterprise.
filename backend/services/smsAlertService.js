@@ -192,7 +192,7 @@ async function getSmsSettingsForBranch(branchId) {
 
   const businessNameSql = hasBusinessName
     ? "business_name"
-    : "'Chalin 03 Company Limited' AS business_name";
+    : "'Evans Cobbina Trading Enterprise' AS business_name";
 
   const businessPhoneSql = hasBusinessPhone
     ? "business_phone"
@@ -322,6 +322,7 @@ async function sendOwnerSmsAlert({
   sourceReference = null,
   ownerOnly = false,
 }) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true")return {ok:false,skipped:true,status:"managed_by_policy",reason:"Automated SMS is managed in SMS notification settings."};
   try {
     const settings = await getSmsSettingsForBranch(branchId);
     const config = getSmsConfig();
@@ -481,7 +482,9 @@ async function sendSmsAlertToPhone({
   smsType = "security_alert",
   sentBy = null,
   sourceReference = null,
+  evansControlled = false,
 }) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true"&&!evansControlled)return {ok:false,skipped:true,status:"managed_by_policy",reason:"Automated SMS is managed in SMS notification settings."};
   const normalizedPhone = normalizeGhanaPhone(phone);
 
   if (!normalizedPhone) {
@@ -611,7 +614,7 @@ async function buildOwnerAlertContext(branchId) {
   return {
     settings,
     branch,
-    businessName: settings.business_name || "Chalin 03 Company Limited",
+    businessName: settings.business_name || "Evans Cobbina Trading Enterprise",
   };
 }
 

@@ -32,6 +32,7 @@ const pages=[
  ["customer-statement","Customer statements",audit,lazy(()=>import("./pages/CustomerStatementPage"))],
  ["users-settings","Staff settings",["admin"],lazy(()=>import("./pages/SparePartsUsersSettingsWithDebtRemindersPage"))],
  ["sms","Messaging",management,lazy(()=>import("./pages/SmsPage"))],
+ ["sms-notifications","SMS Notifications",["admin"],lazy(()=>import("./pages/EvansSmsNotificationsPage"))],
  ["user-permissions","Staff permissions",null,lazy(()=>import("./pages/UserPermissionManagerPage")),"users.permissions.manage"],
  ["activity-log","Audit trail",null,lazy(()=>import("./pages/ActivityLogPage")),"audit.view"],
  ["workers","Staff profiles",["admin"],lazy(()=>import("./pages/EvansStaffDirectory"))],

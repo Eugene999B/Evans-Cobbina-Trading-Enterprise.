@@ -3,7 +3,7 @@ export const groups = [
   ['Sales & customers', ['new-sale','sales-history','returns','debts','customer-statement']],
   ['Inventory', ['products','purchases','low-stock','stock-transfers','stock-count','stock-planning']],
   ['Finance', ['expenses','daily-closing','reports','audit-accounting','bank-deposits','momo-accounts','advanced-accounting-intelligence','business-reports','payroll']],
-  ['Administration', ['workers','users-settings','sms','user-permissions','activity-log','backup','account-security']]
+  ['Administration', ['workers','users-settings','sms','sms-notifications','user-permissions','activity-log','backup','account-security']]
 ];
 export const catalog = {
   workspace: ['Dashboard','grid','Your branch at a glance.',['new-sale','products','daily-closing']],
@@ -29,6 +29,7 @@ export const catalog = {
   reports: ['Reports','chart','Analyse branch activity and export reporting records.',['audit-accounting','daily-closing']],
   'audit-accounting': ['Audit & Accounting','shield','Review accounting records, periods and sign-off controls.',['reports','activity-log']],
   'users-settings': ['Users & Settings','users','Maintain employee accounts and access settings.',['user-permissions','activity-log']],
+  'sms-notifications': ['SMS Notifications','message','Manage automated staff alerts, recipients, and delivery history.',['users-settings','sms']],
   sms: ['SMS Centre','message','Send customer messages and monitor delivery history.',['debts','users-settings']],
   'user-permissions': ['User Permissions','lock','Manage explicit permissions and resolve access conflicts.',['users-settings','activity-log']],
   'activity-log': ['Activity Log','history','Investigate recorded staff actions and operational events.',['user-permissions','audit-accounting']],

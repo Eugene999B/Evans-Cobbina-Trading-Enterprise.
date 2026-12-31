@@ -2,7 +2,7 @@
 // One-off post-listen checks against the NEW running backend. Only the prior
 // disabled release-audit account may be used, never real employees or records.
 const bcrypt=require("bcryptjs"),crypto=require("node:crypto"),{pool}=require("../config/db");
-const marker="evans_overnight_audit_20261230_v1";
+const marker="evans_sms_release_20261231_v1";
 async function runSecurityReleaseSmoke(port){
  if(process.env.EVANS_RAILWAY_ONLY!=="true"||process.env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||process.env.DB_NAME!=="evans_business")return;
  await new Promise(resolve=>setTimeout(resolve,18000));
@@ -30,6 +30,7 @@ async function runSecurityReleaseSmoke(port){
  await req("/auth/change-password",200,first.token,{current_password:secret,new_password:replacement,confirm_password:replacement});
  await req("/auth/me",401,first.token);
  const a=await login(branches[0],replacement),b=await login(branches[1],replacement);if(!verify(a.token&&b.token,"both branch sign-ins"))return;
+ for(const [index,token] of [[0,a.token],[1,b.token]]){const config=await req("/settings/sms-notifications",200,token);verify(Number(config.branch_id)===Number(branches[index].id)&&config.rules?.length>=24&&config.policies?.length===config.rules?.length&&config.staff?.every(s=>!s.username?.startsWith("demo_")&&(!s.phone||s.phone.startsWith("•••• "))),"SMS settings branch isolation and recipient privacy");}
  const security=await req("/auth/account-security",200,b.token);verify(security.sessions?.some(s=>Number(s.current_session)===1),"current session identified");
  await req("/auth/account-security/sessions/revoke",403,b.token,{session_id:null,current_password:"invalid-test-password"});
  await req("/auth/account-security/sessions/revoke",200,b.token,{session_id:null,current_password:replacement});

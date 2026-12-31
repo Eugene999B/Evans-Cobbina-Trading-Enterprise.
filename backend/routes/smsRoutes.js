@@ -1291,7 +1291,7 @@ router.post(
     const phone = String(req.body.phone || "").trim();
     const message =
       cleanMessage(req.body.message) ||
-      "CHALIN03 test SMS. Your SMS setup is working.";
+      "EVANS test SMS. Your SMS setup is working.";
 
     const result = await sendAndLogSms({
       branchId,
@@ -1408,7 +1408,7 @@ router.post(
     const moreItemsText =
       items.length > 4 ? `; +${items.length - 4} more item(s)` : "";
 
-    const businessName = sale.business_name || "Chalin 03 Company Limited";
+    const businessName = sale.business_name || "Evans Cobbina Trading Enterprise";
     const branchCode = sale.branch_code || "MAIN";
     const receiptFooter = sale.receipt_footer || "Thank You For Coming";
 
@@ -1521,12 +1521,12 @@ router.post(
       });
     }
 
-    const businessName = debt.business_name || "Chalin 03 Company Limited";
+    const businessName = debt.business_name || "Evans Cobbina Trading Enterprise";
     const branchCode = debt.branch_code || "MAIN";
     const customerName = debt.customer_name || "Customer";
     const balance = formatMoney(debt.balance);
     const ownerPhone = debt.owner_phone || "";
-    const branchName = debt.branch_name || "Chalin 03";
+    const branchName = debt.branch_name || "Evans";
 
     const dueDateText = debt.due_date
       ? ` Due date: ${new Date(debt.due_date).toLocaleDateString("en-GB")}.`
@@ -1637,9 +1637,9 @@ router.post(
       });
     }
 
-    const businessName = product.business_name || "Chalin 03 Company Limited";
+    const businessName = product.business_name || "Evans Cobbina Trading Enterprise";
     const branchCode = product.branch_code || "MAIN";
-    const branchName = product.branch_name || "Chalin 03";
+    const branchName = product.branch_name || "Evans";
 
     const productDetails = [
       product.name,
@@ -1747,9 +1747,9 @@ router.post(
       });
     }
 
-    const businessName = settings.business_name || "Chalin 03 Company Limited";
+    const businessName = settings.business_name || "Evans Cobbina Trading Enterprise";
     const branchCode = settings.branch_code || "MAIN";
-    const branchName = settings.branch_name || "Chalin 03";
+    const branchName = settings.branch_name || "Evans";
 
     const productSummary = lowStockProducts
       .slice(0, 8)
@@ -1879,9 +1879,9 @@ router.post(
     }
 
     const closing = closingRows[0];
-    const businessName = settings.business_name || "Chalin 03 Company Limited";
+    const businessName = settings.business_name || "Evans Cobbina Trading Enterprise";
     const branchCode = settings.branch_code || "MAIN";
-    const branchName = settings.branch_name || "Chalin 03";
+    const branchName = settings.branch_name || "Evans";
 
     const dailySummaryMessage = `${businessName}: Official Daily Closing ${branchName} (${branchCode}) ${dateText}. Sales GHS ${formatMoney(
       closing.sales_total

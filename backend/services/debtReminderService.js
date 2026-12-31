@@ -8,7 +8,7 @@ const { estimateSmsSegments } = require("./smsReliabilityService");
 
 const SETTING_PREFIX = "debt_reminders.branch.";
 const DEFAULT_MESSAGE_TEMPLATE =
-  "CHALIN03: Dear {customer_name}, your outstanding balance at {store_name} is GHS {outstanding_balance} across {debt_count} debt receipt(s). {due_sentence} Please make payment promptly.{payment_sentence} Thank you.";
+  "EVANS: Dear {customer_name}, your outstanding balance at {store_name} is GHS {outstanding_balance} across {debt_count} debt receipt(s). {due_sentence} Please make payment promptly.{payment_sentence} Thank you.";
 const MAX_HISTORY_LIMIT = 200;
 
 function appError(message, statusCode = 400, code = "DEBT_REMINDER_ERROR") {
@@ -256,7 +256,7 @@ async function getBranchProfile(connection, branchId) {
        b.code AS branch_code,
        b.name AS branch_name,
        b.location AS branch_location,
-       COALESCE(s.business_name, 'Chalin 03 Company Limited') AS business_name,
+       COALESCE(s.business_name, 'Evans Cobbina Trading Enterprise') AS business_name,
        COALESCE(NULLIF(s.owner_phone, ''), NULLIF(s.business_phone, ''), '') AS payment_phone
      FROM branches b
      LEFT JOIN settings s ON s.branch_id = b.id
@@ -663,7 +663,7 @@ function buildCustomerDebtReminderMessage({ customer, branch, settings, reminder
     debt_count: String(customer.debt_count || 0),
     overdue_count: String(customer.overdue_count || 0),
     next_due_date: humanDate(customer.next_due_date),
-    store_name: branch.branch_name || "Chalin 03",
+    store_name: branch.branch_name || "Evans",
     store_code: branch.branch_code || "MAIN",
     payment_phone: paymentPhone,
     reminder_type: reminder.type,

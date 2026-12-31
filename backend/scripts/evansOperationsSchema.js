@@ -19,6 +19,7 @@ async function ensureEvansOperationsSchema(c){
  if(!Number(r.n))await c.query("ALTER TABLE evans_staff_profiles ADD COLUMN "+name+" "+ddl);
  }
  await require("./evansFinanceSchema").ensureEvansFinanceSchema(c);
+ await require("./evansSmsSchema").ensureEvansSmsSchema(c);
  for(const [table,name,ddl] of [["evans_document_issues","staff_user_id","INT NULL"],["evans_payroll_runs","payment_date","DATE NULL"]]){
  const [[r]]=await c.query("SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?",[table,name]);if(!Number(r.n))await c.query("ALTER TABLE "+table+" ADD COLUMN "+name+" "+ddl);
  }

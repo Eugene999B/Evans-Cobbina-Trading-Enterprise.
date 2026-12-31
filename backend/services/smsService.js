@@ -16,7 +16,7 @@ function getSmsConfig() {
       String(process.env.SMS_ENABLED || "false").trim().toLowerCase() ===
       "true",
     provider: String(process.env.SMS_PROVIDER || "mock").trim().toLowerCase(),
-    senderId: String(process.env.SMS_SENDER_ID || "CHALIN03").trim(),
+    senderId: String(process.env.SMS_SENDER_ID || (process.env.EVANS_RAILWAY_ONLY==="true"?"ECobbinaTrd":"CHALIN03")).trim(),
 
     // Arkesel
     arkeselApiKey: String(process.env.SMS_ARKESEL_API_KEY || "").trim(),
@@ -287,6 +287,7 @@ async function postWithTimeout({ url, headers, payload, timeoutMs, provider }) {
 
 
 function buildArkeselCallbackUrl(config) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true")return ""; // Authenticated provider status polling is used instead.
   if (!config.deliveryWebhookSecret || !config.deliveryCallbackUrl) {
     return "";
   }

@@ -4050,7 +4050,7 @@ async function recordClosing(req) {
       };
     }
 
-    const smsMessage = closingSms.ok
+    const smsMessage = closingSms.status === "managed_by_policy" ? "" : closingSms.ok
       ? closingSms.status === "delivered"
         ? " Boss daily summary SMS delivery was confirmed."
         : closingSms.status === "accepted"
