@@ -13,6 +13,8 @@ const {
 } = require("../validation/operationsRequestValidators");
 
 const router = express.Router();
+const {isDirectManagement,directActor}=require("../services/evansDirectOperation");
+const {writeAuditEvent}=require("../services/auditTrailService");
 
 function asyncHandler(handler) {
   return async (req, res, next) => {
@@ -769,6 +771,7 @@ async function safeLogActivity(connection, req, action, details, branchId = null
       ]
     );
   } catch (error) {
+    if(process.env.EVANS_RAILWAY_ONLY==="true")throw error;
     console.warn("Activity log skipped:", error.message);
   }
 }
@@ -1090,6 +1093,8 @@ router.post(
       await requireBranch(connection, fromBranchId, "Source");
       await requireBranch(connection, toBranchId, "Destination");
 
+      const direct=isDirectManagement(req);
+      if(direct){const authority=await directActor(connection,req,fromBranchId);if(authority.error)throw Error(authority.error);}
       const transferNumber = generateTransferNumber();
 
       const [transferResult] = await connection.query(
@@ -1178,13 +1183,17 @@ router.post(
         fromBranchId
       );
 
+      if(direct){
+        await connection.query("UPDATE stock_transfers SET status='approved',approved_by=?,approved_at=NOW(),approval_note=? WHERE id=? AND status='requested'",[getUserId(req),"Direct management transfer; no separate approval required.",transferId]);
+        await writeAuditEvent({connection,req,branchId:fromBranchId,workspaceCode:"spare_parts",action:"STOCK_TRANSFER_DIRECT_AUTHORIZED",entityType:"stock_transfer",entityId:transferId,severity:"high",details:"Transfer "+transferNumber+" authorised directly by "+req.user.username+"; source "+fromBranchId+" to destination "+toBranchId+". Stock has not moved until dispatch.",metadata:{operation_mode:"direct_management",performed_by:getUserId(req),transfer_number:transferNumber,from_branch_id:fromBranchId,to_branch_id:toBranchId,items,reason:requestNote||null}});
+      }
       await connection.commit();
 
       const transfer = await loadTransferDetails(connection, transferId);
 
       res.status(201).json({
         status: "success",
-        message: "Stock transfer request created successfully.",
+        message: direct?"Transfer authorised directly. Ready for source dispatch; destination receipt remains separately recorded.":"Stock transfer request created successfully.",
         transfer,
       });
     } catch (error) {

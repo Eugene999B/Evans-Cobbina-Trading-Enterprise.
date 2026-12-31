@@ -7,7 +7,7 @@ const { requireAuth } = require("../middleware/authMiddleware");
 const { requireRole } = require("../middleware/roleMiddleware");
 const {restoreOperationalExecutionActor}=require("../middleware/operationalApprovalExecutionMiddleware");
 const {managerCanReviewRequest}=require("../services/operationalReviewerPolicy");
-const { lockSaleCorrectionApproval, completeSaleCorrectionApproval } =
+const { lockSaleCorrectionApproval, completeSaleCorrectionApproval, lockDirectSaleCorrection, retireDirectSaleCorrections } =
   require("../services/saleCorrectionApprovalTransaction");
 const {
   buildOwnerAlertContext,
@@ -26,6 +26,7 @@ const { canApplySaleDiscount, discountApprovalRequired } =
   require("../services/saleDiscountAuthorizationService");
 
 const router = express.Router();
+const {isDirectManagement,directActor,modeLabel}=require("../services/evansDirectOperation");
 
 function toNonNegativeNumber(value) {
   const number = Number(value);
@@ -1874,7 +1875,7 @@ router.get("/:id", requireAuth, async (req, res) => {
         sch.reason,
         sch.before_snapshot_json,
         sch.after_snapshot_json,
-        sch.created_at,
+        sch.created_at, sch.changed_by, sch.approved_by,
         changer.full_name AS changed_by_name,
         approver.full_name AS approved_by_name,
         sch.affected_closing_id
@@ -1906,7 +1907,7 @@ router.get("/:id", requireAuth, async (req, res) => {
 });
 
 // PUT /api/sales/:id
-router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("admin"), (req,res,next)=>req.user?.role==="admin"?next():res.status(403).json({status:"error",message:"Submit completed-sale edits through the Approval Centre for manager or administrator approval."}), async (req, res) => {
+router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("admin","manager"), (req,res,next)=>(req.user?.role==="admin"||isDirectManagement(req))?next():res.status(403).json({status:"error",message:"Submit completed-sale edits through the Approval Centre for manager or administrator approval."}), async (req, res) => {
   const connection = await pool.getConnection();
 
   try {
@@ -2001,7 +2002,8 @@ router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("a
 
     await connection.beginTransaction();
 
-    const approvalResult = await verifyIndependentApprover(connection, {
+    const direct = isDirectManagement(req);
+    const approvalResult = direct ? await directActor(connection,req,branchId) : await verifyIndependentApprover(connection, {
       currentUserId: req.user.id,
       branchId,
       approverUsername: approver_username,
@@ -2038,6 +2040,7 @@ router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("a
 
     const sale = sales[0];
     await lockSaleCorrectionApproval(connection, req, "sale_edit", id, branchId);
+    await lockDirectSaleCorrection(connection,req,id,branchId);
 
     // Prevent unapproved users from quietly removing or altering an existing
     // discount while editing a historic sale. Both increases and reversals
@@ -2488,7 +2491,7 @@ router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("a
       req,
       branchId,
       action: "EDIT_SALE",
-      details: `Edited sale ${sale.receipt_number} under dual approval. Reason: ${cleanReason}. Before total GHS ${sale.total}, after total GHS ${total}. Approved by ${approver.full_name || approver.username}.`,
+      details: `Edited sale ${sale.receipt_number} as a ${modeLabel(direct)}. Reason: ${cleanReason}. Before total GHS ${sale.total}, after total GHS ${total}. ${direct?"Performed by":"Approved by"} ${approver.full_name || approver.username}.`,
       workspaceCode: "spare_parts",
       entityType: "sale",
       entityId: id,
@@ -2500,8 +2503,10 @@ router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("a
         before_total: sale.total,
         after_total: total,
         payment_allocations: allocationResult.allocations,
-        approved_by_user_id: approver.id,
-        approved_by_username: approver.username,
+        operation_mode: direct?"direct_management":"reviewed",
+        performed_by_user_id:req.user.id,
+        approved_by_user_id: direct?null:approver.id,
+        approved_by_username: direct?null:approver.username,
         affected_closing_id: affectedClosing?.id || null,
       },
     });
@@ -2516,11 +2521,12 @@ router.put("/:id", requireAuth, restoreOperationalExecutionActor, requireRole("a
     );
 
     await completeSaleCorrectionApproval(connection, req, id, "sale_edit");
+    await retireDirectSaleCorrections(connection,req,id,branchId);
     await connection.commit();
 
     return res.json({
       status: "success",
-      message: "Sale edited successfully.",
+      message: direct?"Sale updated directly. Original receipt, before/after values, reason and staff identity preserved.":"Sale edited successfully.",
       receipt: buildReceiptPayload({
         sale: {
           ...sale,
@@ -2571,8 +2577,8 @@ router.patch(
   "/:id/void",
   requireAuth,
   restoreOperationalExecutionActor,
-  requireRole("admin"),
-  (req,res,next)=>req.user?.role==="admin"?next():res.status(403).json({status:"error",message:"Submit sale corrections for administrator approval."}),
+  requireRole("admin","manager"),
+  (req,res,next)=>(req.user?.role==="admin"||isDirectManagement(req))?next():res.status(403).json({status:"error",message:"Submit sale corrections for administrator approval."}),
   async (req, res) => {
     const connection = await pool.getConnection();
 
@@ -2596,7 +2602,8 @@ router.patch(
 
       await connection.beginTransaction();
 
-      const approvalResult = await verifyIndependentApprover(connection, {
+      const direct = isDirectManagement(req);
+    const approvalResult = direct ? await directActor(connection,req,branchId) : await verifyIndependentApprover(connection, {
         currentUserId: req.user.id,
         branchId,
         approverUsername: approver_username,
@@ -2646,6 +2653,7 @@ router.patch(
 
       const sale = sales[0];
       await lockSaleCorrectionApproval(connection, req, "sale_void", id, branchId);
+      await lockDirectSaleCorrection(connection,req,id,branchId);
       const beforeSnapshot = await loadCompleteSaleSnapshot(connection, id, branchId);
 
       const lockedPeriod = await findApprovedAuditLockForDate(
@@ -2796,7 +2804,7 @@ router.patch(
         req,
         branchId,
         action: "VOID_SALE",
-        details: `Voided sale ${sale.receipt_number} under dual approval. Reason: ${cleanReason}. Approved by ${approver.full_name || approver.username}.`,
+        details: `Voided sale ${sale.receipt_number} as a ${modeLabel(direct)}. Reason: ${cleanReason}. ${direct?"Performed by":"Approved by"} ${approver.full_name || approver.username}.`,
         workspaceCode: "spare_parts",
         entityType: "sale",
         entityId: id,
@@ -2806,13 +2814,16 @@ router.patch(
         metadata: {
           receipt_number: sale.receipt_number,
           reason: cleanReason,
-          approved_by_user_id: approver.id,
-          approved_by_username: approver.username,
+          operation_mode: direct?"direct_management":"reviewed",
+        performed_by_user_id:req.user.id,
+        approved_by_user_id: direct?null:approver.id,
+          approved_by_username: direct?null:approver.username,
           affected_closing_id: affectedClosing?.id || null,
         },
       });
 
       await completeSaleCorrectionApproval(connection, req, id, "sale_void");
+      await retireDirectSaleCorrections(connection,req,id,branchId);
       await connection.commit();
 
       await sendSaleVoidedSecuritySmsAlert({
@@ -2824,7 +2835,7 @@ router.patch(
 
       return res.json({
         status: "success",
-        message: "Sale voided successfully under independent approval. Stock has been restored.",
+        message: direct?"Sale voided directly. Stock restored; original sale, reason and responsible staff preserved.":"Sale voided successfully under independent approval. Stock has been restored.",
         affected_closing: affectedClosing,
       });
     } catch (error) {

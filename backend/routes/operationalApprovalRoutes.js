@@ -399,6 +399,7 @@ async function createReturnRefundRequest(req, res) {
 }
 
 async function createSaleVoidRequest(req, res) {
+  if(require("../services/evansDirectOperation").isDirectManagement(req))return res.status(409).json({message:"Management can void this sale directly from Sales History. No approval request is required."});
   const connection = await pool.getConnection();
   try {
     const branchId = getBranchId(req);
@@ -474,6 +475,7 @@ async function createSaleVoidRequest(req, res) {
 }
 
 async function createSaleEditRequest(req, res) {
+  if(require("../services/evansDirectOperation").isDirectManagement(req))return res.status(409).json({message:"Management can edit this sale directly from Sales History. No approval request is required."});
   const connection = await pool.getConnection();
   try {
     const branchId = getBranchId(req);
@@ -653,7 +655,7 @@ async function respondToApprovalFailure(res, claimed, error, stage) {
 async function executeApprovedRequest(req, res, { directRefundId = null } = {}) {
   const requestId = positiveInteger(directRefundId || req.params.id);
   const password = directRefundId ? "" : String(req.body?.password || "");
-  const reviewNote = directRefundId ? "Automatically approved at entry by the authorized refund operator." :
+  const reviewNote = directRefundId ? "Direct management settlement recorded at entry; no independent approval required." :
     cleanText(req.body?.review_note, 5000) || "Approved after reviewing the protected request details.";
 
   if (!requestId) {

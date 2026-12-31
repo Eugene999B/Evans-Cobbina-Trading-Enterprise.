@@ -179,7 +179,7 @@ export default function OperationalApprovalLauncher() {
       !identity.path.startsWith("/login")
   );
   const isAdmin = role === "admin";
-  const canSubmitSaleCorrections = ["admin","manager","cashier","staff"].includes(role);
+  const canSubmitSaleCorrections = ["cashier","staff"].includes(role);
   const canReviewRequest = request => {
     const own=Number(request.requested_by)===Number(user?.id);
     if (role === "manager") return own ? ["return_refund","sale_edit"].includes(request.approval_kind) : managerKinds.includes(request.approval_kind) && ["staff","cashier"].includes(request.requested_by_role);

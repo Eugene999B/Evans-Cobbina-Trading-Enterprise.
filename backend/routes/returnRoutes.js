@@ -957,8 +957,8 @@ async function recordReturn(req, res) {
           finalRefundMethod,
           cleanRefundReference || null,
           req.user.id,
-          approver?.id || null,
-          approver ? new Date() : null,
+          approver?.id || req.approvalExecution?.approved_by || null,
+          approver || req.approvalExecution?.approved_by ? new Date() : null,
         ]
       );
 
@@ -984,13 +984,14 @@ async function recordReturn(req, res) {
       }, q ? q.return_value-q.exchange_credit : refundLimit ? estimatedReturnAmount : null);
       if(q&&Math.abs(debtAdjustment.debtReduction-q.debt_reduction)>0.009)throw Object.assign(new Error("Outstanding debt changed before settlement."),{statusCode:409});
 
+      const performedDirectly=Boolean(req.approvalExecution&&Number(req.approvalExecution.approved_by)===Number(req.user.id)&&["admin","manager"].includes(req.user.role));
       await writeAuditEvent({
         connection,
         req,
         branchId,
         userId: req.user.id,
         action: "CREATE_RETURN",
-        details: `Returned ${cleanQuantity} x ${saleItem.product_name} from receipt ${sales[0].receipt_number}. Type: ${cleanReturnType}. Refund: GHS ${finalRefundAmount.toFixed(2)} by ${finalRefundMethod}${approver ? ` approved by ${approver.full_name}` : ""}`,
+        details: `Returned ${cleanQuantity} x ${saleItem.product_name} from receipt ${sales[0].receipt_number}. Type: ${cleanReturnType}. Refund: GHS ${finalRefundAmount.toFixed(2)} by ${finalRefundMethod}${performedDirectly ? " · direct management settlement; no independent approval" : approver ? ` approved by ${approver.full_name}` : ""}`,
         workspaceCode: "spare_parts",
         entityType: "return",
         entityId: returnResult.insertId,
@@ -998,6 +999,8 @@ async function recordReturn(req, res) {
         outcome: "success",
         severity: cleanReturnType === "refund" ? "high" : "notice",
         metadata: {
+          operation_mode: performedDirectly?"direct_management":"reviewed",
+          performed_by:req.user.id,
           approval_request_id: req.approvalExecution?.request_id || null,
           approval_request_code: req.approvalExecution?.request_code || null,
           sale_id: cleanSaleId,

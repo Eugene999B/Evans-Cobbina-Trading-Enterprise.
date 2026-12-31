@@ -120,6 +120,16 @@ async function sendRequest(req,res){
       return errorResponse(res,400,proposed.code,proposed.message);
     }
     if(req.user?.role==="manager")return await managerPriceResponse(req,res,connection,product,proposed.after,req.body?.reason);
+    if(process.env.EVANS_RAILWAY_ONLY==="true"&&req.user?.role==="admin"){
+      const authority=await require("../services/evansDirectOperation").directActor(connection,req,branchId);
+      if(authority.error)throw Object.assign(new Error(authority.error),{statusCode:403,code:"PRICE_SCOPE_DENIED"});
+      const reason=reasonText(req.body?.reason);
+      if(reason.length<12)throw Object.assign(new Error("Explain the price change in at least 12 characters."),{statusCode:400,code:"PRICE_CHANGE_REASON_REQUIRED"});
+      await connection.query("UPDATE products SET cost_price=?,selling_price=? WHERE id=? AND branch_id=?",[proposed.after.cost_price,proposed.after.selling_price,productId,branchId]);
+      await writeAuditEvent({connection,req,branchId,action:"DIRECT_PRODUCT_MASTER_PRICE_CHANGE",entityType:"product",entityId:productId,workspaceCode:"spare_parts",severity:"high",details:product.name+": "+changeSummary(proposed.before,proposed.after)+"; reason: "+reason,metadata:{operation_mode:"direct_management",performed_by:req.user.id,before:proposed.before,after:proposed.after,reason}});
+      await connection.commit();
+      return res.json({status:"success",pending_approval:false,product_id:productId,old_prices:proposed.before,new_prices:proposed.after,message:"Prices updated directly; previous and new prices, staff and reason recorded."});
+    }
     const result=await queuePriceRequest(req,connection,product,proposed.after,req.body?.reason);
     await connection.commit();
     return res.status(result.duplicate?200:201).json({

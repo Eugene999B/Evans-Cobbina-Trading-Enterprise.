@@ -2032,7 +2032,30 @@ router.patch("/:id/stock-adjustment", requireAuth, storeOperator("stock_movement
   validateRequest(validateStockAdjustmentRequest), storeEndpoint(recordStockMovement));
 
 // DELETE /api/products/:id
-router.delete("/:id", requireAuth, requireRole("admin"), async (req, res) => {
+router.delete("/:id", requireAuth, requireRole("admin","manager"), async (req, res) => {
+  const {isDirectManagement,directActor}=require("../services/evansDirectOperation");
+  if(isDirectManagement(req)){
+    const branchId=requireSelectedBranch(req,res);if(!branchId)return;
+    const id=Number(req.params.id),reason=String(req.body?.reason||"").trim().slice(0,1000);
+    if(!Number.isSafeInteger(id)||id<1||reason.length<8)return res.status(400).json({message:"Choose a product and provide a removal reason of at least 8 characters."});
+    const connection=await pool.getConnection();let product;
+    try{
+      await connection.beginTransaction();
+      const [[current]]=await connection.query("SELECT id,branch_id,name,size,category,quantity,cost_price,selling_price,is_active FROM products WHERE id=? AND branch_id=? FOR UPDATE",[id,branchId]);
+      if(!current||!Number(current.is_active)){await connection.rollback();return res.status(404).json({message:"Active product not found in this branch."});}
+      const authority=await directActor(connection,req,branchId);
+      if(authority.error){await connection.rollback();return res.status(403).json({message:authority.error});}
+      product=current;
+      const [updated]=await connection.query("UPDATE products SET is_active=0 WHERE id=? AND branch_id=? AND is_active=1",[id,branchId]);
+      if(updated.affectedRows!==1)throw Error("Concurrent product change.");
+      await writeAuditEvent({connection,req,branchId,action:"DELETE_PRODUCT",entityType:"product",entityId:id,workspaceCode:"spare_parts",severity:"critical",details:"Product "+current.name+" #"+id+" deactivated directly by "+authority.approver.username+"; reason: "+reason+". Stock and historical transactions preserved.",metadata:{operation_mode:"direct_management",performed_by:req.user.id,reason,before:current,after:{...current,is_active:0}}});
+      await connection.commit();
+    }catch(error){await connection.rollback().catch(()=>{});console.error("Evans product deactivation:",error.code||error.name);return res.status(500).json({message:"Product removal could not be completed safely."});}finally{connection.release();}
+    try{await sendProductDeletedSecuritySmsAlert({product,deletedByUser:req.user,branchId});}catch(error){console.warn("Product removal alert unavailable:",error.code||error.name);}
+    return res.json({status:"success",message:"Product deactivated. Original stock, sales history, removal reason and responsible staff preserved.",branch_id:branchId,operation_mode:"direct_management"});
+  }
+  if(req.user?.role!=="admin")return res.status(403).json({message:"You are not authorised to remove products."});
+
   try {
     const branchId = requireSelectedBranch(req, res);
 

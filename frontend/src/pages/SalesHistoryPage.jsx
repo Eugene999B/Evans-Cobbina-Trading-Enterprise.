@@ -15,7 +15,7 @@ export default function SalesHistoryPage() {
   useRecordOpen("customer",r=>{setSearch(r.title);setProductSearch("");setFrom("");setTo("");loadSales({customer_id:r.id,search:"",product_search:"",from:"",to:""});});
   const { user, branchId, branchCode, branchName, branchLocation } = useAuth();
   const role = String(user?.role || "").toLowerCase();
-  const isAdmin = role === "admin";
+  const canDirectCorrect = ["admin","manager"].includes(role);
   const isAuditor = role === "auditor";
   const canApplyDiscount = useSaleDiscountPermission(user?.id, branchId);
 
@@ -57,14 +57,10 @@ export default function SalesHistoryPage() {
     amount_tendered: "0",
     payment_allocations: { cash: "", momo: "", bank: "", other: "" },
     edit_reason: "",
-    approver_username: "",
-    approver_password: "",
   });
   const [savingEdit, setSavingEdit] = useState(false);
   const [voidTarget, setVoidTarget] = useState(null);
   const [voidReason, setVoidReason] = useState("");
-  const [voidApproverUsername, setVoidApproverUsername] = useState("");
-  const [voidApproverPassword, setVoidApproverPassword] = useState("");
   const [voidingSale, setVoidingSale] = useState(false);
 
   const [search, setSearch] = useState("");
@@ -271,16 +267,12 @@ export default function SalesHistoryPage() {
     setError("");
     setVoidTarget({ saleId, receiptNumber });
     setVoidReason("");
-    setVoidApproverUsername("");
-    setVoidApproverPassword("");
   }
 
   function closeVoidSale() {
     if (voidingSale) return;
     setVoidTarget(null);
     setVoidReason("");
-    setVoidApproverUsername("");
-    setVoidApproverPassword("");
   }
 
   async function confirmVoidSale(event) {
@@ -293,10 +285,6 @@ export default function SalesHistoryPage() {
       setError("Delete/void reason is required.");
       return;
     }
-    if (!voidApproverUsername.trim() || !voidApproverPassword) {
-      setError("A different manager/admin username and masked password are required.");
-      return;
-    }
 
     const confirmed = window.confirm(
       `Void sale ${voidTarget.receiptNumber}? Stock will be restored, linked debt will be closed, and the original record will remain in the protected history.`
@@ -307,16 +295,12 @@ export default function SalesHistoryPage() {
     try {
       const response = await axiosClient.patch(`/sales/${voidTarget.saleId}/void`, {
         reason: voidReason.trim(),
-        approver_username: voidApproverUsername.trim(),
-        approver_password: voidApproverPassword,
       });
 
       setMessage(response.data.message || "Sale voided safely.");
       closeReceipt();
       setVoidTarget(null);
       setVoidReason("");
-      setVoidApproverUsername("");
-      setVoidApproverPassword("");
       await loadSales();
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Failed to void sale.");
@@ -341,7 +325,7 @@ export default function SalesHistoryPage() {
         return;
       }
       if (!canApplyDiscount && Number(sale.discount_amount || 0) > 0) {
-        setError("Only the Boss or original System Administrator may modify a discounted sale.");
+        setError("Only an administrator may modify a discounted sale.");
         return;
       }
 
@@ -372,8 +356,6 @@ export default function SalesHistoryPage() {
           other: String(saleResponse.data.payment_allocations?.other || ""),
         },
         edit_reason: "",
-        approver_username: "",
-        approver_password: "",
       });
       closeReceipt();
     } catch (error) {
@@ -437,8 +419,6 @@ export default function SalesHistoryPage() {
       amount_tendered: "0",
       payment_allocations: { cash: "", momo: "", bank: "", other: "" },
       edit_reason: "",
-      approver_username: "",
-      approver_password: "",
     });
   }
 
@@ -449,7 +429,7 @@ export default function SalesHistoryPage() {
 
     if (!editingSale) return;
     if (!canApplyDiscount && Number(editingSale.discount_amount || 0) > 0) {
-      setError("Only the Boss or original System Administrator may modify a discounted sale.");
+      setError("Only an administrator may modify a discounted sale.");
       return;
     }
 
@@ -463,10 +443,6 @@ export default function SalesHistoryPage() {
       return;
     }
 
-    if (!editForm.approver_username.trim() || !editForm.approver_password) {
-      setError("A different manager/admin username and password are required to approve this correction.");
-      return;
-    }
 
     const splitTotal = Object.values(editForm.payment_allocations || {}).reduce(
       (sum, value) => sum + Math.max(Number(value || 0), 0),
@@ -488,8 +464,6 @@ export default function SalesHistoryPage() {
         amount_paid: effectivePaid,
         payment_allocations: editForm.payment_allocations,
         edit_reason: editForm.edit_reason,
-        approver_username: editForm.approver_username,
-        approver_password: editForm.approver_password,
         items: editItems.map((item) => ({
           product_id: Number(item.product_id),
           quantity: Number(item.quantity),
@@ -935,7 +909,7 @@ export default function SalesHistoryPage() {
                       Receipt PDF
                     </button>
 
-                    {isAdmin && !voided && (
+                    {canDirectCorrect && !voided && (
                       <>
                         {(canApplyDiscount || Number(sale.discount_amount || 0) === 0) && (
                           <button
@@ -1137,7 +1111,7 @@ export default function SalesHistoryPage() {
                       <div key={change.id} style={{ marginTop: "10px", paddingTop: "10px", borderTop: "1px solid #d8c584" }}>
                         <div><strong>{String(change.change_type || "change").toUpperCase()}</strong> · {formatDateTime(change.created_at)}</div>
                         <div>Reason: {change.reason || "-"}</div>
-                        <div>Changed by: {change.changed_by_name || "-"} · Approved by: {change.approved_by_name || "-"}</div>
+                        <div>Performed by: {change.changed_by_name || "-"} · {change.changed_by!=null && Number(change.changed_by)===Number(change.approved_by)?"Direct management action":("Reviewed by: "+(change.approved_by_name||"Not recorded"))}</div>
                         <div>
                           Before: {formatPaymentMethod(before?.sale?.payment_type)} · GHS {formatMoney(before?.sale?.total)} · Paid GHS {formatMoney(before?.sale?.amount_paid)}
                         </div>
@@ -1177,15 +1151,9 @@ export default function SalesHistoryPage() {
                 Receipt PDF
               </button>
 
-              {isAdmin && !isSaleVoided(selectedReceipt) && (
+              {canDirectCorrect && !isSaleVoided(selectedReceipt) && (
                 <>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() => startEditSale(selectedReceipt.id)}
-                  >
-                    Edit Sale
-                  </button>
+                  {(canApplyDiscount || Number(selectedReceipt.discount_amount||0)===0)&&<button type="button" className="secondary-button" onClick={()=>startEditSale(selectedReceipt.id)}>Edit Sale</button>}
                   <button
                     type="button"
                     className="small-danger"
@@ -1216,7 +1184,7 @@ export default function SalesHistoryPage() {
             </div>
             <form onSubmit={confirmVoidSale} style={styles.editForm}>
               <div className="warning-box">
-                This action restores stock and closes linked debt. It requires approval by a different active manager or administrator.
+                This restores stock and closes linked debt. Your signed-in account, reason, and original transaction will be permanently recorded. No separate approval is required.
               </div>
               <label>
                 Void reason
@@ -1228,33 +1196,12 @@ export default function SalesHistoryPage() {
                   required
                 />
               </label>
-              <div style={styles.editGrid}>
-                <label>
-                  Independent approver username
-                  <input
-                    value={voidApproverUsername}
-                    onChange={(event) => setVoidApproverUsername(event.target.value)}
-                    autoComplete="username"
-                    required
-                  />
-                </label>
-                <label>
-                  Independent approver password
-                  <input
-                    type="password"
-                    value={voidApproverPassword}
-                    onChange={(event) => setVoidApproverPassword(event.target.value)}
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-              </div>
               <div style={styles.modalActions}>
                 <button type="button" className="secondary-button" onClick={closeVoidSale} disabled={voidingSale}>
                   Cancel
                 </button>
                 <button type="submit" className="small-danger" disabled={voidingSale}>
-                  {voidingSale ? "Voiding…" : "Approve and Void Sale"}
+                  {voidingSale ? "Voiding…" : "Void Sale & Record Evidence"}
                 </button>
               </div>
             </form>
@@ -1268,7 +1215,7 @@ export default function SalesHistoryPage() {
             <div className="modal-header">
               <div>
                 <h2>Edit Sale - {editingSale.receipt_number}</h2>
-                <p>Protected correction. The original snapshot stays in history and a different manager/admin must approve.</p>
+                <p>Direct management correction. The original and updated records, reason, time and your identity remain in the audit trail.</p>
               </div>
 
               <button
@@ -1410,38 +1357,6 @@ export default function SalesHistoryPage() {
                   />
                 </label>
 
-                <label>
-                  Independent approver username
-                  <input
-                    value={editForm.approver_username}
-                    onChange={(event) =>
-                      setEditForm((current) => ({
-                        ...current,
-                        approver_username: event.target.value,
-                      }))
-                    }
-                    required
-                    autoComplete="off"
-                    placeholder="Different manager/admin"
-                  />
-                </label>
-
-                <label>
-                  Independent approver password
-                  <input
-                    type="password"
-                    value={editForm.approver_password}
-                    onChange={(event) =>
-                      setEditForm((current) => ({
-                        ...current,
-                        approver_password: event.target.value,
-                      }))
-                    }
-                    required
-                    autoComplete="new-password"
-                    placeholder="Approval password"
-                  />
-                </label>
               </div>
 
               <div style={styles.editItemsBox}>

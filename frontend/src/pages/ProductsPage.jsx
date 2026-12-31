@@ -267,8 +267,8 @@ export default function ProductsPage() {
 
   const canAddOrEdit = role === "admin" || role === "manager" || role === "auditor";
   const canRequestStock = role === "staff";
-  const canDelete = role === "admin" && Boolean(user?.is_original_system_administrator || (Number(user?.id) === 1 && user?.username === "admin"));
-  const canRequestDeletion = ["admin", "manager"].includes(role) && !canDelete;
+  const canDelete = ["admin","manager"].includes(role);
+  const canRequestDeletion = false;
   const canUseVerifiedBossControls = useSaleDiscountPermission(user?.id, branchId);
   const canChangePriceDirectly = canUseVerifiedBossControls;
 
@@ -283,11 +283,15 @@ export default function ProductsPage() {
     if (!removalProduct || removalBusy || removalReason.trim().length < 8) return;
     setRemovalBusy(true); setRemovalError("");
     try {
-      const response = await axiosClient.post(`/audit-unlock-requests/operational/product-delete/${removalProduct.id}`, { reason: removalReason.trim() });
-      setMessage(response.data.message || "Removal request sent for owner approval.");
+      const response = await axiosClient.delete(`/products/${removalProduct.id}`, {data:{reason:removalReason.trim()}});
+      setProducts(current=>current.filter(p=>Number(p.id)!==Number(removalProduct.id)));
+      if(Number(editingProductId)===Number(removalProduct.id))cancelEdit();
+      if(Number(stockProduct?.id)===Number(removalProduct.id))closeStockAdjustment();
+      if(Number(ledgerProduct?.id)===Number(removalProduct.id))closeStockLedger();
+      setMessage(response.data.message || "Product deactivated; original history preserved.");
       setRemovalProduct(null); setRemovalReason("");
     } catch (requestError) {
-      setRemovalError(requestError.response?.data?.message || "Could not submit the removal request.");
+      setRemovalError(requestError.response?.data?.message || "Could not deactivate the product.");
     } finally { setRemovalBusy(false); }
   }
   const [form, setForm] = useState(emptyForm);
@@ -654,45 +658,8 @@ export default function ProductsPage() {
     setError("");
   }
 
-  async function deleteProduct(productId, productName) {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete/disable "${productName}"?`
-    );
-
-    if (!confirmed) return;
-
-    setMessage("");
-    setError("");
-
-    try {
-      const response = await axiosClient.delete(`/products/${productId}`);
-
-      setProducts((currentProducts) =>
-        currentProducts.filter(
-          (product) => Number(product.id) !== Number(productId)
-        )
-      );
-
-      if (editingProductId && Number(editingProductId) === Number(productId)) {
-        cancelEdit();
-      }
-
-      if (stockProduct && Number(stockProduct.id) === Number(productId)) {
-        closeStockAdjustment();
-      }
-
-      if (ledgerProduct && Number(ledgerProduct.id) === Number(productId)) {
-        closeStockLedger();
-      }
-
-      setMessage(response.data.message || "Product deleted successfully.");
-
-      if (canAddOrEdit) {
-        await loadRecentStockAdjustments();
-      }
-    } catch (error) {
-      setError(error.response?.data?.message || "Failed to delete product.");
-    }
+  function deleteProduct(productId, productName) {
+    openRemovalRequest({id:productId,name:productName});
   }
 
   async function handleSubmit(event) {
@@ -1404,14 +1371,14 @@ export default function ProductsPage() {
       {removalProduct && (
         <div className="ev-removal-overlay" role="presentation">
           <section className="ev-removal-dialog" role="dialog" aria-modal="true" aria-labelledby="ev-removal-title">
-            <h2 id="ev-removal-title">Request product removal</h2>
-            <p><strong>{removalProduct.name}</strong> will stay in inventory until the owner reviews your request.</p>
+            <h2 id="ev-removal-title">Deactivate product</h2>
+            <p><strong>{removalProduct.name}</strong> will be removed from active inventory immediately. Its stock and sales history remain preserved. The reason and your account will be recorded.</p>
             <form onSubmit={submitRemovalRequest}>
               <label>Reason for removal<textarea autoFocus minLength={8} maxLength={1000} required value={removalReason} onChange={event=>setRemovalReason(event.target.value)} rows={4}/></label>
               {removalError && <p className="ev-error" role="alert">{removalError}</p>}
               <div className="ev-removal-actions">
                 <button type="button" disabled={removalBusy} onClick={()=>setRemovalProduct(null)}>Cancel</button>
-                <button type="submit" disabled={removalBusy||removalReason.trim().length<8}>{removalBusy?"Submitting…":"Send to owner"}</button>
+                <button type="submit" disabled={removalBusy||removalReason.trim().length<8}>{removalBusy?"Deactivating…":"Deactivate & record evidence"}</button>
               </div>
             </form>
           </section>
@@ -2197,7 +2164,7 @@ function ProductCard({
               style={styles.smallDangerButton}
               onClick={() => deleteProduct(product.id, product.name)}
             >
-              Delete
+              Deactivate
             </button>
           )}
         </div>

@@ -152,6 +152,9 @@ async function productDeletionGuardMiddleware(req, res, next) {
     });
   }
 
+  // Evans management removes products through the transactional soft-delete
+  // handler, which requires a reason and commits the evidence with the change.
+  if(require("../services/evansDirectOperation").isDirectManagement(req))return next();
   try {
     const product = await loadProduct(productId, branchId);
 

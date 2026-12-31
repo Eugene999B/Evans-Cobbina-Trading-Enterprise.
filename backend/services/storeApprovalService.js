@@ -95,7 +95,15 @@ async function lockStoreWrite(connection, req, kind) {
   );
   if (!branches.length) throw conflict("The selected store is no longer active.");
   const claim = req.storeClaim;
-  if (!claim) return;
+  if (!claim) {
+    const management=require("./evansDirectOperation");
+    if(management.isDirectManagement(req)){
+      const actor=await management.directActor(connection,req,branchId);
+      if(actor.error)throw Object.assign(new Error(actor.error),{statusCode:403});
+      req.directStoreKind=kind;
+    }
+    return;
+  }
 
   // Never accept review authority or replacement values from the HTTP body.
   // Recheck the one-time claim and current requester access in this transaction.
@@ -132,7 +140,13 @@ async function lockStoreWrite(connection, req, kind) {
 // The business record and its executed flag must commit together, including
 // when a response is lost after commit or another reviewer tries to retry.
 async function completeStoreWrite(connection, req, recordId) {
-  if (!req.storeClaim) return;
+  if (!req.storeClaim) {
+    if(req.directStoreKind&&require("./evansDirectOperation").isDirectManagement(req)){
+      const auditId=await require("./auditTrailService").writeAuditEvent({connection,req,branchId:getBranchId(req),workspaceCode:"spare_parts",action:"EVANS_DIRECT_OPERATION",entityType:req.directStoreKind,entityId:recordId,severity:"notice",details:"Direct "+req.directStoreKind.replaceAll("_"," ")+" recorded by "+req.user.username+"; record #"+recordId+". No separate approval.",metadata:{operation_mode:"direct_management",performed_by:getUserId(req),record_id:recordId,kind:req.directStoreKind}});
+      if(!auditId)throw conflict("Direct operation audit evidence could not be saved.");
+    }
+    return;
+  }
   const { request, reviewer } = req.storeClaim;
   const [result] = await connection.query(
     "UPDATE audit_unlock_requests SET execution_status = 'executed', executed_at = NOW(), " +

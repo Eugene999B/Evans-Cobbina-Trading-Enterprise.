@@ -9,6 +9,7 @@ const {
 } = require("../services/independentApproverService");
 
 const router = express.Router();
+const {isDirectManagement,directActor}=require("../services/evansDirectOperation");
 
 function cleanText(value, maxLength = 1000) {
   return String(value ?? "").trim().slice(0, maxLength);
@@ -81,7 +82,7 @@ router.get("/", requireRole("admin", "manager"), async (req, res) => {
     const to = cleanText(req.query.to, 20);
     const includeVoided =
       String(req.query.include_voided || "").toLowerCase() === "true" &&
-      String(req.user.role || "").toLowerCase() === "admin";
+      (String(req.user.role || "").toLowerCase() === "admin" || isDirectManagement(req));
 
     const where = ["e.branch_id = ?", "e.is_reversal = 0"];
     const params = [branchId];
@@ -230,7 +231,8 @@ router.delete("/:id", requireRole("admin", "manager"), async (req, res) => {
       return lockedResponse(res, lock);
     }
 
-    const approval = await verifyIndependentBranchApprover(connection, {
+    const direct=isDirectManagement(req);
+    const approval = direct ? await directActor(connection,req,branchId) : await verifyIndependentBranchApprover(connection, {
       currentUserId: req.user.id,
       branchId,
       approverUsername: req.body?.approver_username,
@@ -284,7 +286,7 @@ router.delete("/:id", requireRole("admin", "manager"), async (req, res) => {
       5000
     );
     const reversalNote = cleanText(
-      `Linked reversal of expense ${expenseId}; independently approved by ${approval.approver.full_name}.`,
+      `Linked reversal of expense ${expenseId}; ${direct?"directly recorded by":"independently approved by"} ${approval.approver.full_name}.`,
       500
     );
     const [reversalResult] = await connection.query(
@@ -339,13 +341,15 @@ router.delete("/:id", requireRole("admin", "manager"), async (req, res) => {
       workspaceCode: "spare_parts",
       outcome: "success",
       severity: "critical",
-      details: `Voided expense ${expenseId} under ${reference}; original evidence was preserved and reversal row ${reversalExpenseId} was independently approved by ${approval.approver.full_name}.`,
+      details: `Voided expense ${expenseId} under ${reference}; original evidence was preserved and reversal row ${reversalExpenseId} was ${direct?"directly recorded by":"independently approved by"} ${approval.approver.full_name}.`,
       metadata: {
         void_reference: reference,
         void_reason: reason,
         reversal_expense_id: reversalExpenseId,
         reversal_amount: -Math.abs(Number(expense.amount || 0)),
-        independent_approver: approval.approver,
+        operation_mode: direct?"direct_management":"reviewed",
+        performed_by: req.user.id,
+        independent_approver: direct?null:approval.approver,
         original_expense: {
           category: expense.category,
           description: expense.description,
@@ -365,11 +369,13 @@ router.delete("/:id", requireRole("admin", "manager"), async (req, res) => {
       status: "success",
       code: "EXPENSE_VOIDED",
       message:
-        "Expense voided successfully. The original row, independent approval and linked financial reversal were preserved.",
+        direct?"Expense voided directly. The original row, linked reversal and responsible staff member were preserved.":"Expense voided successfully. The original row, independent approval and linked financial reversal were preserved.",
       expense_id: expenseId,
       reversal_expense_id: reversalExpenseId,
       void_reference: reference,
-      approved_by: approval.approver.full_name,
+      approved_by: direct?null:approval.approver.full_name,
+      operation_mode:direct?"direct_management":"reviewed",
+      performed_by:approval.approver.full_name,
       affected_closing: affectedClosing,
     });
   } catch (error) {

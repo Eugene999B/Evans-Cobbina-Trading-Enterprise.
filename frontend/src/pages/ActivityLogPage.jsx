@@ -49,6 +49,10 @@ function downloadBlob(response, fallbackName) {
   window.URL.revokeObjectURL(url);
 }
 
+function auditMetadata(log){
+  try{return typeof log?.metadata_json==="string"?JSON.parse(log.metadata_json):log?.metadata_json||{};}catch{return {};}
+}
+function directAudit(log){const meta=auditMetadata(log);return meta?.operation_mode==="direct_management";}
 export default function ActivityLogPage() {
   useRecordOpen("activity",r=>{const next={...emptyFilters,record_id:r.id};setFilters(next);loadAuditTrail(next);});
   const { hasPermission } = useAuth();
@@ -373,7 +377,7 @@ export default function ActivityLogPage() {
                   {log.username && <span>@{log.username}</span>}
                   {log.role && <span>{label(log.role)}</span>}
                   {log.workspace_code && <span>{label(log.workspace_code)}</span>}
-                  {log.request_id && <span>{log.request_id}</span>}
+                  {directAudit(log)&&<span className="activity-badge activity-neutral">Direct management · no separate approval</span>}{log.request_id && <span>{log.request_id}</span>}
                 </div>
               </button>
             ))}
@@ -414,9 +418,13 @@ export default function ActivityLogPage() {
               Close
             </button>
           </div>
-          <pre style={{ whiteSpace: "pre-wrap", overflow: "auto" }}>
-            {JSON.stringify(selectedLog, null, 2)}
-          </pre>
+          <div className="activity-user"><strong>{selectedLog.full_name||selectedLog.username||"System"}</strong><span>{selectedLog.branch_name||selectedLog.branch_code||"Branch not recorded"}</span><span>{formatDateTime(selectedLog.created_at)}</span></div>
+          {directAudit(selectedLog)&&<div className="warning-box">Direct management action — no independent approval. The responsible account and preserved evidence are shown below.</div>}
+          <p>{selectedLog.details}</p>
+          <div className="activity-user"><span>Record: {selectedLog.entity_type||"Operation"} {selectedLog.entity_id||""}</span><span>Outcome: {label(selectedLog.outcome||"success")}</span></div>
+          {auditMetadata(selectedLog)?.reason&&<p><strong>Reason:</strong> {auditMetadata(selectedLog).reason}</p>}
+          {(auditMetadata(selectedLog)?.before||auditMetadata(selectedLog)?.after)&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:12,marginTop:12}}>{["before","after"].map(key=><div key={key} className="section-card"><h3>{key==="before"?"Original evidence":"Updated evidence"}</h3><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:12}}>{JSON.stringify(auditMetadata(selectedLog)[key]??{},null,2)}</pre></div>)}</div>}
+          <details><summary>Full technical audit record</summary><pre style={{whiteSpace:"pre-wrap",overflow:"auto"}}>{JSON.stringify({...selectedLog,metadata_json:auditMetadata(selectedLog)},null,2)}</pre></details>
         </div>
       )}
     </div>

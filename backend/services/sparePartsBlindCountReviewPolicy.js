@@ -7,7 +7,7 @@ function isSelfReview(session,id){
 function canReviewBlindCount(session,role,id){
   if(session?.status!=="submitted"||!validActor(id))return false;
   const normalized=String(role||"").toLowerCase();
-  return normalized==="manager"||(normalized==="admin"&&!isSelfReview(session,id));
+  return normalized==="manager"||(normalized==="admin"&&(process.env.EVANS_RAILWAY_ONLY==="true"||!isSelfReview(session,id)));
 }
 function storedReviewMode(session){
   if(session.status!=="reviewed")return null;
@@ -18,6 +18,6 @@ function storedReviewMode(session){
 function reviewStatus(session){
   if(session.status!=="reviewed")return "Submitted - awaiting management review";
   const mode=storedReviewMode(session);
-  return mode==="self"?"Manager self-approved (not independent)":mode==="independent"?"Independently reviewed":"Reviewed - reviewer relationship not recorded";
+  return mode==="self"?(process.env.EVANS_RAILWAY_ONLY==="true"?"Management direct confirmation (not independent)":"Manager self-approved (not independent)"):mode==="independent"?"Independently reviewed":"Reviewed - reviewer relationship not recorded";
 }
 module.exports={isSelfReview,canReviewBlindCount,storedReviewMode,reviewStatus};

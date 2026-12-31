@@ -587,7 +587,7 @@ export default function StockTransfersPage() {
       });
 
       setNotice(
-        response.data?.message || "Stock transfer request created successfully."
+        response.data?.message || "Transfer authorised and ready for dispatch."
       );
 
       setItems([]);
@@ -731,7 +731,7 @@ export default function StockTransfersPage() {
               <p style={styles.eyebrowDark}>Transfer Builder</p>
               <h2 style={styles.sectionTitle}>Prepare a movement</h2>
               <p style={styles.panelText}>
-                Build a professional transfer request by selecting source store,
+                Create an authorised transfer by selecting source store,
                 destination store and products to move.
               </p>
             </div>

@@ -420,7 +420,7 @@ function PrivateCountWorkspace() {
   async function reviewCount() {
     if (!detail?.session?.can_review) return;
     const self=detail.session.review_mode==="self";
-    if (!window.confirm(self?"Approve your own submitted count? The audit trail will identify this as manager self-approval, not independent verification. No stock is adjusted.":"Approve this submitted stock count? This records review evidence only and does not adjust stock.")) return;
+    if (!window.confirm(self?"Confirm your own submitted count? Your account is recorded as direct management confirmation, not independent verification. No stock is adjusted.":"Approve this submitted stock count? This records review evidence only and does not adjust stock.")) return;
     setBusy("review"); setError(""); setNotice("");
     try {
       const response = (await axiosClient.post(API + "/" + activeId + "/review", {notes:reviewNotes.trim()})).data;
@@ -629,13 +629,13 @@ function PrivateCountWorkspace() {
           {!revealed?<CountActions key={activeId} changesCount={changes.length} busy={busy} canEdit={detail.session.can_edit}
             onSave={saveProgress} onFinish={finishCount}/>
           : reportTab==="approval"&&<section className="blind-review">
-            <div className="blind-block-title"><div><h3>Management approval &amp; audit trail</h3><p>Confirmation records audit evidence only; no inventory quantity is changed.</p></div><span className={"blind-tag "+detail.session.status}>{statusLabel[detail.session.status]}</span></div>
+            <div className="blind-block-title"><div><h3>Management confirmation &amp; audit trail</h3><p>Confirmation records audit evidence only; no inventory quantity is changed.</p></div><span className={"blind-tag "+detail.session.status}>{statusLabel[detail.session.status]}</span></div>
             <dl className="blind-audit-meta"><div><dt>Created by</dt><dd>{detail.session.created_by_name||(detail.context?"System / imported evidence":"Not recorded")}</dd><small>{dateLabel(detail.session.created_at)}</small></div>
               <div><dt>Submitted by</dt><dd>{detail.session.submitted_by_name||(detail.context?"System / imported evidence":"Not recorded")}</dd><small>{dateLabel(detail.session.submitted_at)}</small></div>
               <div><dt>Reviewed by</dt><dd>{detail.session.reviewed_by_name||"Pending"}</dd><small>{detail.session.reviewed_at?dateLabel(detail.session.reviewed_at):"Awaiting approval"}</small></div></dl>
-            {detail.session.status==="reviewed"?<div className="blind-reviewed"><strong>{detail.session.review_mode==="self"?"Manager self-approval (not independent)":detail.session.review_mode==="independent"?"Independent approval":"Approval recorded"}</strong><p>{detail.session.review_notes||"No notes recorded."}</p></div>
+            {detail.session.status==="reviewed"?<div className="blind-reviewed"><strong>{detail.session.review_mode==="self"?"Direct management confirmation (not independent)":detail.session.review_mode==="independent"?"Independent approval":"Approval recorded"}</strong><p>{detail.session.review_notes||"No notes recorded."}</p></div>
               :detail.session.can_review?<div className="blind-review-form"><label htmlFor="blind-review-notes">Approval notes</label><textarea id="blind-review-notes" value={reviewNotes} onChange={e=>setReviewNotes(e.target.value)} maxLength={2000} placeholder="Record discrepancies verified, movement evidence checked and next actions." disabled={Boolean(busy)} /><button type="button" disabled={Boolean(busy)||shareBusy||reviewNotes.trim().length<8} onClick={reviewCount}>{busy==="review"?"Recording…":detail.session.review_mode==="self"?"Approve my stock count":"Approve stock count"}</button>{detail.session.review_mode==="self"&&<p className="blind-review-note">You can approve your own count as manager. Your approval will be recorded as self-approval, not independent verification.</p>}</div>
-              :<p className="blind-review-note">A manager or eligible administrator must approve the submitted count. You can still download the report while approval is pending.</p>}
+              :<p className="blind-review-note">A manager or administrator may confirm the submitted count directly. You can still download the report while approval is pending.</p>}
           </section>}
         </>}
       </section>

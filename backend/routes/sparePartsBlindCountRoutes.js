@@ -245,12 +245,13 @@ router.post("/:id/review",async(req,res)=>{
   if(!s){await db.rollback();return res.status(404).json({status:"error",message:"Count not found."})}
   if(s.status!=="submitted"){await db.rollback();return res.status(409).json({status:"error",message:"Only submitted counts can be reviewed."})}
   if(!canReviewBlindCount(s,req.user?.role,actor(req))){
-    await db.rollback();return res.status(403).json({status:"error",message:"An administrator cannot approve their own count. A manager may confirm their own count."})
+    await db.rollback();return res.status(403).json({status:"error",message:"Only an authorised manager or administrator may confirm the submitted count."})
   }
   const [saved]=await db.query("UPDATE spare_parts_blind_counts SET status='reviewed',reviewed_by=?,reviewed_at=NOW(),review_notes=? WHERE id=? AND branch_id=? AND status='submitted'",[actor(req),notes,id,storeId(req)]);
   if(saved.affectedRows!==1)throw new Error("Concurrent review detected.");
   const self=isSelfReview(s,actor(req));
-  await db.commit();return res.json({status:"success",review_mode:self?"self":"independent",message:(self?"Manager self-approval saved.":"Independent approval saved.")+" Inventory quantities remain unchanged."});
+  if(process.env.EVANS_RAILWAY_ONLY==="true")await require("../services/auditTrailService").writeAuditEvent({connection:db,req,branchId:storeId(req),workspaceCode:"spare_parts",action:"STOCK_COUNT_CONFIRMED",entityType:"stock_count",entityId:id,severity:"notice",details:self?"Submitted count directly confirmed by "+req.user.username+"; no independent approval or stock adjustment.":"Submitted count reviewed by "+req.user.username+". No stock adjustment.",metadata:{operation_mode:self?"direct_management":"independent_review",performed_by:actor(req),created_by:s.created_by,submitted_by:s.submitted_by,notes}});
+  await db.commit();return res.json({status:"success",review_mode:self?"self":"independent",message:(self?"Direct management confirmation saved.":"Independent review saved.")+" Inventory quantities remain unchanged."});
  }catch(e){try{await db?.rollback()}catch{}console.error("Stock count review",e);return res.status(503).json({status:"error",message:"Could not record stock-count approval."})}
  finally{db?.release()}
 });

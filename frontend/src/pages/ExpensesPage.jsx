@@ -124,7 +124,7 @@ export default function ExpensesPage() {
 
     try {
       const response = await axiosClient.get("/expenses", {
-        params: requestedFilters,
+        params: { ...requestedFilters, include_voided: "true" },
       });
 
       if(request!==filterRequest.current)return;
@@ -533,6 +533,7 @@ export default function ExpensesPage() {
                     </td>
                     <td data-label="Description">
                       {expense.description || "-"}
+                      {Number(expense.is_voided)===1&&<div className="expense-treatment-note"><strong>Voided · {expense.voided_by_name||"Staff"}</strong><br/>{expense.void_reason} · {expense.void_reference}<br/>{expense.voided_at?new Date(expense.voided_at).toLocaleString():""}{Number(expense.voided_by)===Number(expense.void_approved_by)?" · Direct management action":expense.void_approved_by_name?" · Reviewed by "+expense.void_approved_by_name:""}</div>}
                       {expense.closing_treatment_note ? (
                         <small className="expense-treatment-note">
                           {expense.closing_treatment_note}
@@ -560,18 +561,18 @@ export default function ExpensesPage() {
                           : "Accounting only"}
                       </span>
                     </td>
-                    <td data-label="Amount">{formatMoney(expense.amount)}</td>
+                    <td data-label="Amount">{Number(expense.is_voided)===1?<s>{formatMoney(expense.amount)}</s>:formatMoney(expense.amount)}</td>
                     <td data-label="Recorded By">
                       {expense.recorded_by_name || "-"}
                     </td>
                     <td data-label="Action">
-                      <button
+                      {Number(expense.is_voided)===1?<strong>Voided</strong>:<button
                         type="button"
                         className="small-danger"
                         onClick={() => openVoidExpense(expense)}
                       >
                         Void
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}

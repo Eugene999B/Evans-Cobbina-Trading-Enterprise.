@@ -3,8 +3,6 @@ import axiosClient from "../api/axiosClient";
 
 const emptyForm = {
   void_reason: "",
-  approver_username: "",
-  approver_password: "",
 };
 
 export default function ExpenseVoidApprovalPanel({
@@ -40,7 +38,7 @@ export default function ExpenseVoidApprovalPanel({
       });
       onSuccess?.(
         response.data.message ||
-          "Expense voided successfully with independent approval."
+          "Expense voided; original evidence and staff identity preserved."
       );
     } catch (error) {
       onError?.(error);
@@ -94,8 +92,7 @@ export default function ExpenseVoidApprovalPanel({
         </div>
 
         <div className="warning-box">
-          The original expense will remain in the financial ledger. A different
-          authorised admin or manager must approve this correction.
+          The original expense remains in the ledger. Your signed-in management account, reason, and linked financial reversal are recorded automatically. No separate approval is required.
         </div>
 
         <label htmlFor="expense-void-reason">Reason for voiding</label>
@@ -111,31 +108,8 @@ export default function ExpenseVoidApprovalPanel({
           placeholder="Explain the error and the correction required"
         />
 
-        <label htmlFor="expense-void-approver">Independent approver username</label>
-        <input
-          id="expense-void-approver"
-          name="approver_username"
-          value={form.approver_username}
-          onChange={handleChange}
-          autoComplete="username"
-          required
-          placeholder="Another admin or manager username"
-        />
-
-        <label htmlFor="expense-void-password">Independent approver password</label>
-        <input
-          id="expense-void-password"
-          name="approver_password"
-          type="password"
-          value={form.approver_password}
-          onChange={handleChange}
-          autoComplete="current-password"
-          required
-          placeholder="Approver enters password privately"
-        />
-
         <button type="submit" className="small-danger" disabled={submitting}>
-          {submitting ? "Voiding expense..." : "Approve and Void Expense"}
+          {submitting ? "Voiding expense..." : "Void Expense & Record Evidence"}
         </button>
       </form>
     </div>

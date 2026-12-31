@@ -45,4 +45,17 @@ async function completeSaleCorrectionApproval(connection, req, saleId, kind) {
   if (Number(updated.affectedRows) !== 1) throw invalidClaim();
 }
 
-module.exports = { lockSaleCorrectionApproval, completeSaleCorrectionApproval };
+// A direct correction must never race an already executing approval or leave
+// a stale saved correction able to overwrite new values.
+async function lockDirectSaleCorrection(connection,req,saleId,branchId){
+ if(!require("./evansDirectOperation").isDirectManagement(req))return;
+ const [pending]=await connection.query("SELECT id,execution_status FROM audit_unlock_requests WHERE branch_id=? AND entity_id=? AND approval_kind IN ('sale_edit','sale_void') AND status IN ('pending','approved') AND execution_status IN ('pending','failed','executing') FOR UPDATE",[branchId,saleId]);
+ if(pending.some(r=>r.execution_status==="executing"))throw Object.assign(new Error("An existing sale correction is already executing. Refresh this sale before trying again."),{statusCode:409});
+ req.directStaleCorrections=pending.map(r=>Number(r.id));
+}
+async function retireDirectSaleCorrections(connection,req,saleId,branchId){
+ const ids=req.directStaleCorrections||[];if(!ids.length)return;
+ await connection.query("UPDATE audit_unlock_requests SET status='rejected',execution_status='rejected',reviewed_by=?,reviewed_at=NOW(),review_notes=?,execution_token_hash=NULL WHERE branch_id=? AND entity_id=? AND id IN ("+ids.map(()=>"?").join(",")+")",[req.user.id,"Superseded by a direct management correction. Review the current receipt and submit a new request if still necessary.",branchId,saleId,...ids]);
+ await require("./auditTrailService").writeAuditEvent({connection,req,branchId,workspaceCode:"spare_parts",action:"SALE_CORRECTION_REQUEST_SUPERSEDED",entityType:"sale",entityId:saleId,severity:"notice",details:"Pending correction requests "+ids.join(", ")+" superseded by the recorded direct correction to this receipt.",metadata:{operation_mode:"direct_management",performed_by:req.user.id,request_ids:ids}});
+}
+module.exports = { lockSaleCorrectionApproval, completeSaleCorrectionApproval,lockDirectSaleCorrection,retireDirectSaleCorrections };

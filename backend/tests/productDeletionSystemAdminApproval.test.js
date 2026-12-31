@@ -132,15 +132,12 @@ test("product deletion handlers are mounted before generic operational approvals
   );
 });
 
-test("non-System-Administrator product UI replaces direct Delete with a secure request flow", () => {
-  assert.match(launcher, /is_original_system_administrator/);
-  assert.match(launcher, /Request Product Deletion/);
-  assert.match(launcher, /System Admin approval required/);
-  assert.match(
-    launcher,
-    /\/audit-unlock-requests\/operational\/product-delete\//
-  );
-  assert.match(launcher, /hideLegacyDirectDeleteButtons/);
-  assert.match(launcher, /boss will receive a security alert immediately/);
-  assert.match(main, /ProductDeletionRequestLauncher/);
+test("Evans management UI deactivates directly with a mandatory reason; legacy independent-review path remains available outside Evans", () => {
+  const evansProducts=read("frontend","src","pages","ProductsPage.jsx");
+  assert.match(main,/EvansApp/);
+  assert.match(evansProducts,/const canDelete = \["admin","manager"\]\.includes\(role\)/);
+  assert.match(evansProducts,/axiosClient\.delete\(`\/products\/\$\{removalProduct.id\}`/);
+  assert.match(evansProducts,/removalReason.trim\(\).length < 8/);
+  assert.match(deleteGuard,/isDirectManagement\(req\)/);
+  assert.match(launcher,/hideLegacyDirectDeleteButtons/);
 });

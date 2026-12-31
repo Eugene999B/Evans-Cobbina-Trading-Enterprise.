@@ -279,12 +279,12 @@ router.post(
         });
       }
 
-      if (isOriginalSystemAdministrator(req.user)) {
+      if (isOriginalSystemAdministrator(req.user)||require("../services/evansDirectOperation").isDirectManagement(req)) {
         return res.status(409).json({
           status: "error",
           code: "SYSTEM_ADMIN_CAN_DELETE_DIRECTLY",
           message:
-            "The original System Administrator does not need a deletion request. Use the protected Delete / Archive action directly.",
+            "Management does not need a deletion request. Use the protected Deactivate action directly.",
         });
       }
 
