@@ -1,0 +1,8 @@
+# Evans public product showcase
+- Public homepage and catalogue: `/shop` on the main Evans domain. Dedicated hostname `spareparts.evanscobbinatradingenterprise.com` is supported by the Railway frontend gateway, pending DNS and TLS activation.
+- Staff: Products → create/edit → Public product showcase → upload an actual JPG/PNG/WebP product image → optionally write a public description → opt in to publishing → save.
+- Administrators: Settings / Product Showcase, independently for the selected branch. Catalogue is enabled by default; selling prices are hidden by default. No pre-existing products are automatically published.
+- Catalogue photos are resized and re-encoded as WebP without metadata. They are stored in the isolated Evans database with branch/product ownership; saves participate in the existing product transaction. Additive tables are established by the guarded Evans Railway predeploy bootstrap.
+- Public API only returns explicitly published active products in enabled, active Evans branches. It returns availability but not quantities; selling prices are conditionally projected on the server, never cost prices, barcodes, customer/supplier or staff fields. Photo requests have the same visibility rules.
+- Dedicated hostname is read-only and exposes only the public catalogue and its assets. Staff operations remain on the official main Evans hostname. No external commerce, checkout or payment workflow is introduced.
+- Local verification: production Vite build; Evans backend test suite; Chromium browser tests on 1440, 390 and 320 pixel viewports using mock catalogue records, including search/filter/detail and dark mode (no demo records written to production).

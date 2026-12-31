@@ -4,7 +4,8 @@ import {useRecordOpen,useSelectedRecord} from "../workspace/RecordSearch";
 import {ModuleTools,ToolButton,MetricStrip} from "../workspace/ModuleTools";
 import {inventoryView} from "../workspace/dashboardData";
 import {workspaceStyles} from "../workspace/visualSystem";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import CatalogueProductFields,{emptyCatalogue} from "../workspace/CatalogueProductFields";
 import axiosClient from "../api/axiosClient";
 import ProductPriceRequestModal from "../components/ProductPriceRequestModal";
 import useSaleDiscountPermission from "../hooks/useSaleDiscountPermission";
@@ -290,6 +291,23 @@ export default function ProductsPage() {
     } finally { setRemovalBusy(false); }
   }
   const [form, setForm] = useState(emptyForm);
+  const canPublish = role === "admin" || role === "manager";
+  const [catalogue,setCatalogue]=useState(emptyCatalogue);
+  const [catalogueLoading,setCatalogueLoading]=useState(false);
+  const [catalogueError,setCatalogueError]=useState("");
+  const [photoBusy,setPhotoBusy]=useState(false);
+  const [savingProduct,setSavingProduct]=useState(false);
+  const catalogueRequest=useRef(0);
+  async function loadCatalogue(id){
+    if(!canPublish)return;
+    const request=++catalogueRequest.current;
+    setCatalogueLoading(true);setCatalogueError("");setCatalogue(emptyCatalogue());
+    try{
+      const {data}=await axiosClient.get("/settings/catalogue/product/"+id);
+      if(request===catalogueRequest.current)setCatalogue({published:data.published,description:data.description,preview:data.photo,photo:undefined});
+    }catch(e){if(request===catalogueRequest.current)setCatalogueError(e.response?.data?.message||"Could not load catalogue details.");}
+    finally{if(request===catalogueRequest.current)setCatalogueLoading(false);}
+  }
   const [openingMode,setOpeningMode]=useState("base");
   const [restockMode,setRestockMode]=useState("base");
   const [search, setSearch] = useState("");
@@ -599,12 +617,14 @@ export default function ProductsPage() {
   }
 
   function startEdit(product) {
+    if(savingProduct||photoBusy)return;
     setShowEditor(true);
     setMessage("");
     setError("");
 
     setIsEditing(true);
     setEditingProductId(product.id);
+    loadCatalogue(product.id);
     setPriceChangeReason("");
 
     setForm({
@@ -624,6 +644,8 @@ export default function ProductsPage() {
   }
 
   function cancelEdit() {
+    if(savingProduct||photoBusy)return;
+    catalogueRequest.current++;setCatalogue(emptyCatalogue());setCatalogueLoading(false);setCatalogueError("");
     setIsEditing(false);
     setEditingProductId(null);
     setForm(emptyForm);
@@ -675,6 +697,7 @@ export default function ProductsPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if(savingProduct||photoBusy||catalogueLoading)return;
 
     setMessage("");
     setError("");
@@ -697,6 +720,10 @@ export default function ProductsPage() {
       if (!canViewCost) delete productData.cost_price;
     }
 
+    if(canPublish&&!catalogueError&&(isEditing||catalogue.photo!==undefined||catalogue.published||catalogue.description)){
+      productData.catalogue={published:catalogue.published,description:catalogue.description,photo:catalogue.photo};
+    }
+    setSavingProduct(true);
     try {
       if (isEditing) {
         const response = await axiosClient.put(
@@ -713,6 +740,7 @@ export default function ProductsPage() {
       }
 
       setForm(emptyForm);
+      setCatalogue(emptyCatalogue());setCatalogueError("");
       setIsEditing(false);
       setEditingProductId(null);
       setPriceChangeReason("");
@@ -722,7 +750,7 @@ export default function ProductsPage() {
         error.response?.data?.message ||
           (isEditing ? "Failed to update product." : "Failed to add product.")
       );
-    }
+    } finally {setSavingProduct(false);}
   }
 
   function openRestock(product) {
@@ -1196,7 +1224,7 @@ export default function ProductsPage() {
             </label>
 
             <label>
-              Image URL
+              Existing internal image link (optional)
               <input
                 name="image_url"
                 value={form.image_url}
@@ -1205,9 +1233,11 @@ export default function ProductsPage() {
               />
             </label>
 
+            {canPublish&&<CatalogueProductFields key={editingProductId||"new"} value={catalogue} onChange={setCatalogue} loading={catalogueLoading} error={catalogueError} onRetry={()=>loadCatalogue(editingProductId)} disabled={savingProduct} onBusy={setPhotoBusy}/>}
+
             <div style={styles.formActions}>
-              <button type="submit" style={styles.primaryButton}>
-                {isEditing ? "Update Product" : "Save Product"}
+              <button type="submit" disabled={savingProduct||catalogueLoading||photoBusy} style={styles.primaryButton}>
+                {savingProduct?"Saving…":isEditing ? "Update Product" : "Save Product"}
               </button>
 
               {isEditing && (

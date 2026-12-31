@@ -282,6 +282,9 @@ app.get("/api", (req, res) => {
 if (process.env.EVANS_RAILWAY_ONLY === "true") {
   const documentProof = require("./services/evansDocumentProof");
   app.use("/api/verify-document", require("./routes/evansDocumentVerificationRoutes"));
+  const catalogue = require("./routes/evansCatalogueRoutes");
+  app.use("/api/catalogue", catalogue.publicRouter);
+  app.use("/api/settings/catalogue", requireAuth, sparePartsBoundary, requireSparePartsBranchContext, catalogue.staffRouter);
   app.use("/api", (req,res,next)=>{
     if(req.method!=="GET" || !documentProof.matches(req.path)) return next();
     return requireAuth(req,res,()=>documentProof.middleware(req,res,next));

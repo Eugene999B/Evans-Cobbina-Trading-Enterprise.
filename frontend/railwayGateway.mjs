@@ -5,7 +5,8 @@ import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 export function createGateway({base,key,publicOrigin,root,release=true,upstreamTimeout=90000,enforcePublicHosts=false}) {
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.ico':'image/x-icon','.woff2':'font/woff2'};
-const PUBLIC_EVANS_HOSTS = new Set([publicOrigin.hostname,"evans-frontend-production.up.railway.app","evanscobbinatradingenterprise.com","www.evanscobbinatradingenterprise.com","api.evanscobbinatradingenterprise.com"]);
+const CATALOGUE_HOST="spareparts.evanscobbinatradingenterprise.com";
+const PUBLIC_EVANS_HOSTS = new Set([CATALOGUE_HOST,publicOrigin.hostname,"evans-frontend-production.up.railway.app","evanscobbinatradingenterprise.com","www.evanscobbinatradingenterprise.com","api.evanscobbinatradingenterprise.com"]);
 const requestOrigin=req=>{const host=String(req.headers.host||"").toLowerCase().replace(/:443$/,'');return PUBLIC_EVANS_HOSTS.has(host)?"https://"+host:publicOrigin.origin;};
 const HOP = new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade','host','x-chalin-origin-key','x-forwarded-host','x-forwarded-proto','x-forwarded-for','forwarded']);
 function json(res,code,body) {
@@ -15,7 +16,9 @@ function json(res,code,body) {
 function proxy(req,res,url) {
   const headers=Object.fromEntries(Object.entries(req.headers).filter(([k])=>!HOP.has(k)));
   // The internal origin key is never taken from the incoming request.
-  if(!headers.origin && req.headers['sec-fetch-site']==='same-origin' && ['GET','HEAD'].includes(req.method))headers.origin=requestOrigin(req);
+  const catalogueHost=String(req.headers.host||"").toLowerCase().replace(/:443$/,"")===CATALOGUE_HOST;
+  if(catalogueHost){delete headers.cookie;delete headers.authorization;delete headers.origin;delete headers["x-branch-id"];delete headers["x-workspace-code"];}
+  if(!catalogueHost && !headers.origin && req.headers['sec-fetch-site']==='same-origin' && ['GET','HEAD'].includes(req.method))headers.origin=requestOrigin(req);
   headers.host=base.host;headers['x-chalin-origin-key']=key;headers['x-forwarded-proto']='https';
   let incoming;
   const closed=()=>res.destroyed||res.writableEnded||req.aborted;
@@ -66,6 +69,12 @@ return http.createServer((req,res)=>{
     if(req.method==='GET'&&url.pathname==='/api/readiness')return proxy(req,res,url);
     if(url.pathname.startsWith('/api'))return json(res,503,{status:'setup-in-progress'});
     res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(holding);
+  }
+  if(String(req.headers.host||"").toLowerCase().replace(/:443$/,"")===CATALOGUE_HOST){
+    if(!["GET","HEAD"].includes(req.method))return json(res,405,{status:"method-not-allowed"});
+    if(url.pathname==="/"){res.writeHead(302,{location:"/shop"+url.search});return res.end();}
+    if(!(/^\/api\/catalogue(?:\/photo\/\d+)?$/.test(url.pathname)||url.pathname==="/shop"||/^\/(?:assets\/|images\/(?:business|catalogue)\/|favicon|app-icon|apple-touch-icon|site\.webmanifest|sw\.js)/.test(url.pathname)))
+      return json(res,404,{message:"This address is dedicated to the public Evans product catalogue."});
   }
   if(url.pathname==='/api'||url.pathname.startsWith('/api/'))return proxy(req,res,url);
   if(String(req.headers.host||'').toLowerCase().replace(/:443$/,'')==='api.evanscobbinatradingenterprise.com')return json(res,404,{message:'Use the /api/ endpoint for the Evans API.'});

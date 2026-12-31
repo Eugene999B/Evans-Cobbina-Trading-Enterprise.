@@ -139,7 +139,7 @@ async function main() {
     if(!present)await c.query("CREATE TABLE evans_bootstrap_progress (filename VARCHAR(255) PRIMARY KEY, completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const [completed]=await c.query("SELECT filename FROM evans_bootstrap_progress");
     const done=new Set(completed.map(x=>x.filename));
-    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await configureVerification(c);await verifyStorage();await provisionFirstAdmin(c);await ensureTradingReadiness(c);await ensureEvansOperationsSchema(c);await runEvansReleaseAudit(c);await seedEvansDemo(c);return;}
+    if(done.has(marker)){console.log("Evans schema already initialized; no migration or seed replay.");await configureTrade(c);await configureVerification(c);await verifyStorage();await provisionFirstAdmin(c);await ensureTradingReadiness(c);await ensureEvansOperationsSchema(c);await require("../services/evansCatalogue").ensureCatalogueSchema(c);await runEvansReleaseAudit(c);await seedEvansDemo(c);return;}
     // Resuming an incomplete bootstrap is allowed only while the new business DB contains no user records.
     const [[{users}]]=await c.query("SELECT COUNT(*) AS users FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'");
     if(users){const [[row]]=await c.query("SELECT COUNT(*) AS n FROM users");if(row.n>0)throw Error("Refusing to replay bootstrap with existing users.");}
@@ -160,7 +160,7 @@ async function main() {
     await verifyStorage();
     await provisionFirstAdmin(c);
     await ensureTradingReadiness(c);
-    await ensureEvansOperationsSchema(c);
+    await ensureEvansOperationsSchema(c);await require("../services/evansCatalogue").ensureCatalogueSchema(c);
     await runEvansReleaseAudit(c);
     await seedEvansDemo(c);
   } finally { try{await c.query("SELECT RELEASE_LOCK('evans_initial_schema_v1')");}catch{} await c.end(); }

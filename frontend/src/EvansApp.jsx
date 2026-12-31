@@ -32,6 +32,7 @@ const pages=[
  ["customer-statement","Customer statements",audit,lazy(()=>import("./pages/CustomerStatementPage"))],
  ["users-settings","Staff settings",["admin"],lazy(()=>import("./pages/SparePartsUsersSettingsWithDebtRemindersPage"))],
  ["sms","Messaging",management,lazy(()=>import("./pages/SmsPage"))],
+ ["catalogue-settings","Product Showcase",["admin"],lazy(()=>import("./pages/EvansCatalogueSettings"))],
  ["sms-notifications","SMS Notifications",["admin"],lazy(()=>import("./pages/EvansSmsNotificationsPage"))],
  ["user-permissions","Staff permissions",null,lazy(()=>import("./pages/UserPermissionManagerPage")),"users.permissions.manage"],
  ["activity-log","Audit trail",null,lazy(()=>import("./pages/ActivityLogPage")),"audit.view"],
@@ -44,6 +45,7 @@ const pages=[
  ["stock-planning","Stock readiness",ops,lazy(()=>import("./pages/EvansStockPlanning"))],
  ["backup","Backups",null,lazy(()=>import("./pages/BackupPage")),"backup.download"]
 ];
+const PublicCatalogue=lazy(()=>import("./pages/EvansPublicCatalogue"));
 const Security=lazy(()=>import("./pages/EvansAccountSecurityPage"));
 const TradeApprovals=lazy(()=>import("./components/OperationalApprovalLauncher"));
 const Dashboard=lazy(()=>import("./pages/DashboardPage"));
@@ -61,4 +63,4 @@ function Shell(){
  return <EvansWorkspace key={String(auth.user?.id??auth.user?.username)+':'+auth.branchId} auth={auth} visible={visible} approvals={<Safe><TradeApprovals key={auth.branchId}/></Safe>}><Safe><Outlet/></Safe></EvansWorkspace>;
 }
 function Overview(){const auth=useAuth();if(auth.role==="accountant")return <Navigate to="/advanced-accounting-intelligence" replace/>;if(auth.role==="auditor")return <Navigate to="/audit-accounting" replace/>;return <PageGuard path="workspace"><Dashboard/></PageGuard>}
-export default function EvansApp(){return <AuthProvider><WorkspaceContextProvider><BrowserRouter><Routes><Route path="/" element={<EvansHome/>}/><Route path="/shop" element={<Navigate to="/#supplies" replace/>}/><Route path="/verify/:token?" element={<EvansVerify/>}/><Route path="/login" element={<EvansLogin/>}/><Route element={<Shell/>}><Route path="/workspace" element={<Overview/>}/>{pages.map(([path,name,roles,Page,permission])=><Route key={path} path={"/"+path} element={<PageGuard path={path}>{roles?<RoleRoute allowedRoles={roles}><Page/></RoleRoute>:<PermissionRoute permissions={[permission]}><Page/></PermissionRoute>}</PageGuard>}/>)}<Route path="/account-security" element={<Security/>}/><Route path="/change-password" element={<ChangePassword/>}/></Route><Route path="*" element={<div className="ev-not-found"><Brand/><h1>Page not available</h1><p>This address is not part of Evans Trade & Stock.</p><Link to="/">Return to homepage</Link></div>}/></Routes></BrowserRouter></WorkspaceContextProvider></AuthProvider>}
+export default function EvansApp(){return <AuthProvider><WorkspaceContextProvider><BrowserRouter><Routes><Route path="/" element={<EvansHome/>}/><Route path="/shop" element={<Safe><PublicCatalogue/></Safe>}/><Route path="/verify/:token?" element={<EvansVerify/>}/><Route path="/login" element={<EvansLogin/>}/><Route element={<Shell/>}><Route path="/workspace" element={<Overview/>}/>{pages.map(([path,name,roles,Page,permission])=><Route key={path} path={"/"+path} element={<PageGuard path={path}>{roles?<RoleRoute allowedRoles={roles}><Page/></RoleRoute>:<PermissionRoute permissions={[permission]}><Page/></PermissionRoute>}</PageGuard>}/>)}<Route path="/account-security" element={<Security/>}/><Route path="/change-password" element={<ChangePassword/>}/></Route><Route path="*" element={<div className="ev-not-found"><Brand/><h1>Page not available</h1><p>This address is not part of Evans Trade & Stock.</p><Link to="/">Return to homepage</Link></div>}/></Routes></BrowserRouter></WorkspaceContextProvider></AuthProvider>}

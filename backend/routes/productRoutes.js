@@ -25,6 +25,7 @@ const {
 
 const { storeOperator, storeEndpoint, storeResult, queueStoreRequest, lockStoreWrite, completeStoreWrite } = require("../services/storeApprovalService");
 const router = express.Router();
+const {prepareCatalogue,saveCatalogue}=require("../services/evansCatalogue");
 
 function getBranchId(req) {
   const branchId = Number(req.user?.branch_id);
@@ -1184,6 +1185,7 @@ router.post(
         });
       }
 
+      const catalogue = await prepareCatalogue(req.body.catalogue,req.user);
       connection = await pool.getConnection();
       // Serialize creates per branch, including concurrent requests from different
       // app processes. The lock requires no schema change and protects blank barcodes.
@@ -1254,6 +1256,8 @@ router.post(
         ]
       );
 
+      await saveCatalogue(connection,{productId:result.insertId,branchId,userId:req.user.id,catalogue});
+
       if (productQuantity > 0) {
         await connection.query(
           `INSERT INTO stock_adjustments (
@@ -1295,7 +1299,7 @@ router.post(
         branchId,
         userId: req.user.id,
         action: "CREATE_PRODUCT",
-        details: `Created product "${cleanName}" with opening quantity ${productQuantity}`,
+        details: `Created product "${cleanName}" with opening quantity ${productQuantity}`+(catalogue?"; public catalogue: "+(catalogue.published?"published":"private"):""),
         workspaceCode: "spare_parts",
         entityType: "product",
         entityId: String(result.insertId),
@@ -1335,6 +1339,7 @@ router.post(
       }
       console.error("Create product error:", error);
 
+      if(error.statusCode===400||error.statusCode===403)return res.status(error.statusCode).json({status:"error",message:error.message});
       if (error.code === "ER_DUP_ENTRY") {
         return res.status(409).json({
           status: "error",
@@ -1393,6 +1398,7 @@ router.put(
         is_active,
       } = req.body;
 
+      const catalogue = await prepareCatalogue(req.body.catalogue,req.user);
       await connection.beginTransaction();
       const [existingProducts] = await connection.query(
         `SELECT * FROM products WHERE id = ? AND branch_id = ? LIMIT 1 FOR UPDATE`,
@@ -1502,6 +1508,8 @@ router.put(
         ]
       );
 
+      await saveCatalogue(connection,{productId:id,branchId,userId:req.user.id,catalogue});
+
       if (directPricing && priceFields.length) {
         await writeAuditEvent({
           req, connection, branchId, userId: req.user.id,
@@ -1519,7 +1527,7 @@ router.put(
         req,connection,branchId,userId:req.user.id,
         action:"UPDATE_PRODUCT_DETAILS",
         details:"Updated details for product "+cleanName+" (ID "+id+
-          "); stock remained "+Number(existingProduct.quantity||0),
+          "); stock remained "+Number(existingProduct.quantity||0)+(catalogue?"; public catalogue: "+(catalogue.published?"published":"private"):""),
         workspaceCode:"spare_parts",entityType:"product",entityId:String(id),
         actionType:"UPDATE_PRODUCT_DETAILS",outcome:"success",severity:"notice"
       });
@@ -1540,6 +1548,7 @@ router.put(
       await connection.rollback().catch(()=>{});
       console.error("Update product error:", error);
 
+      if(error.statusCode===400||error.statusCode===403)return res.status(error.statusCode).json({status:"error",message:error.message});
       if (error.code === "ER_DUP_ENTRY") {
         return res.status(409).json({
           status: "error",
