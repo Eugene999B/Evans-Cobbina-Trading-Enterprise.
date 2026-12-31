@@ -2,10 +2,10 @@ import {useEffect,useState,useMemo,useRef} from "react";
 import axiosClient from "../api/axiosClient";
 import "../styles/teamSmsCentre.css";
 const templates=[
- ["Staff notice","CHALIN03: Please take note of the following management announcement: "],
- ["Meeting","CHALIN03: Staff meeting reminder. Please attend at the agreed time and location. Thank you."],
- ["Customer follow-up","CHALIN03: Thank you for doing business with us. Please contact our office for assistance with your account."],
- ["Payment reminder","CHALIN03: Kindly review your payment schedule and contact our office if you need assistance. Thank you."]
+ ["Staff notice","EVANS: Please take note of the following management announcement: "],
+ ["Meeting","EVANS: Staff meeting reminder. Please attend at the agreed time and location. Thank you."],
+ ["Customer follow-up","EVANS: Thank you for doing business with us. Please contact our office for assistance with your account."],
+ ["Payment reminder","EVANS: Kindly review your payment schedule and contact our office if you need assistance. Thank you."]
 ];
 const err=(e)=>e.response?.data?.message||"Request could not be verified. Check history before retrying.";
 export default function TeamSmsCentre({scope="spare-parts",contextKey,canManage=true,onOpenFullHistory}){
@@ -13,14 +13,17 @@ export default function TeamSmsCentre({scope="spare-parts",contextKey,canManage=
  const [target,setTarget]=useState("staff"),[directory,setDirectory]=useState(null),[mode,setMode]=useState("selected"),[ids,setIds]=useState([]),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[message,setMessage]=useState(""),[preview,setPreview]=useState(null),[history,setHistory]=useState([]),[confirmation,setConfirmation]=useState(""),[eligible,setEligible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[outcome,setOutcome]=useState(null);
  const [step,setStep]=useState(1),[view,setView]=useState("compose"),[historyBusy,setHistoryBusy]=useState(false);
  const [manualPhone,setManualPhone]=useState("");
+ const [provider,setProvider]=useState(null),[providerError,setProviderError]=useState(""),[providerRefresh,setProviderRefresh]=useState(0);
+ const [directoryLoading,setDirectoryLoading]=useState(true),[directoryRefresh,setDirectoryRefresh]=useState(0);
+ useEffect(()=>{let active=true;setProvider(null);setProviderError("");if(canManage)axiosClient.get(api+"/status").then(r=>{if(active)setProvider(r.data)}).catch(e=>{if(active)setProviderError(err(e))});return()=>{active=false}},[api,contextKey,canManage,providerRefresh]);
  const [submissionStarted,setSubmissionStarted]=useState(false);
  const batchRef=useRef(null);
  const [campaigns,setCampaigns]=useState([]),[campaignError,setCampaignError]=useState(""),[campaignRefresh,setCampaignRefresh]=useState(0),[campaignLive,setCampaignLive]=useState(null);
  useEffect(()=>{
-  let active=true;setDirectory(null);setStep(1);setMode(target==="manual"?"manual":"selected");setSubmissionStarted(false);setIds([]);setManualPhone("");setCategory("all");setPreview(null);setConfirmation("");setEligible(false);setError("");setOutcome(null);setNotice("");batchRef.current=null;
-  if(canManage)axiosClient.get(api+"/recipients",{params:{target}}).then(a=>{if(active)setDirectory(a.data);}).catch(e=>{if(active)setError(err(e));});
+  let active=true;setDirectory(null);setDirectoryLoading(true);setStep(1);setMode(target==="manual"?"manual":"selected");setSubmissionStarted(false);setIds([]);setManualPhone("");setCategory("all");setPreview(null);setConfirmation("");setEligible(false);setError("");setOutcome(null);setNotice("");batchRef.current=null;
+  if(canManage)axiosClient.get(api+"/recipients",{params:{target}}).then(a=>{if(active)setDirectory(a.data);}).catch(e=>{if(active)setError(err(e));}).finally(()=>{if(active)setDirectoryLoading(false)});
   return()=>{active=false;batchRef.current=null;};
- },[api,target,contextKey,canManage]);
+ },[api,target,contextKey,canManage,directoryRefresh]);
  useEffect(()=>{let active=true;setHistory([]);if(canManage)axiosClient.get(api+"/history").then(r=>{if(active)setHistory(r.data.messages||[]);}).catch(e=>{if(active)setError(err(e));});return()=>{active=false;};},[api,contextKey,canManage]);
  useEffect(()=>{
   if(!canManage||view!=="campaigns")return;
@@ -79,9 +82,9 @@ export default function TeamSmsCentre({scope="spare-parts",contextKey,canManage=
  const count=target==="manual"?(manualValid?1:0):mode==="all"?rows.length:ids.length;
  const ready=!!directory&&count>0&&!(mode==="all"&&directory.truncated);
  return <section className="team-sms-centre">
-  <header className="team-sms-hero"><div><small>CHALIN03 · COMMUNICATIONS</small><h2>Staff &amp; Customer SMS Centre</h2><p>Verified audiences · message preview · delivery tracking</p></div><span>{directory?.live_sending?"Provider configured":directory?"Sending unavailable":"Checking provider…"}</span></header>
+  <header className="team-sms-hero"><div><small>EVANS COBBINA · COMMUNICATIONS</small><h2>Staff &amp; Customer SMS Centre</h2><p>Verified recipients · message review · delivery tracking</p></div><div className="evans-team-sms-status"><span role="status">{provider?.live_sending||directory?.live_sending?"Arkesel live · "+(provider?.sender_id||directory?.sender_id||"ECobbinaTrd"):providerError?"Provider check failed":provider||directory?"Sending unavailable":"Checking provider…"}</span>{provider?.connection&&<small>{provider.connection.state==="verified"?"Arkesel connection verified":provider.connection.state==="access_denied"?"Account balance check denied — verify key permissions":provider.connection.state==="unreachable"?"Arkesel connection could not be reached":provider.connection.state==="unverified"?"Arkesel connection not verified":"Provider configuration incomplete"}</small>}<button type="button" disabled={busy} onClick={()=>setProviderRefresh(n=>n+1)}>Check provider</button></div></header>
   <nav className="team-sms-nav" aria-label="SMS campaign views"><button type="button" aria-pressed={view==="compose"} disabled={busy} onClick={()=>setView("compose")}>Compose SMS</button><button type="button" aria-pressed={view==="campaigns"} disabled={busy} onClick={()=>{setView("campaigns");setCampaignRefresh(n=>n+1);}}>Campaign progress</button><button type="button" aria-pressed={view==="history"} disabled={busy} onClick={()=>{if(onOpenFullHistory&&!submissionStarted){onOpenFullHistory();return;}setView("history");refreshHistory();}}>Delivery history</button></nav>
-  {error&&<p role="alert" className="team-sms-error">{error}</p>}{notice&&<p role="status">{notice}</p>}
+  {providerError&&!directory?.live_sending&&<p role="alert" className="team-sms-error">{providerError} <button type="button" onClick={()=>setProviderRefresh(n=>n+1)}>Retry provider check</button></p>}{error&&<p role="alert" className="team-sms-error">{error} {!directory&&!directoryLoading&&<button type="button" onClick={()=>setDirectoryRefresh(n=>n+1)}>Retry recipient directory</button>}</p>}{notice&&<p role="status">{notice}</p>}
   <div className="team-sms-body" hidden={view!=="compose"}>
    <ol className="team-sms-steps">{["Recipients","Message","Review"].map((label,i)=><li key={label} aria-current={step===i+1?"step":undefined} className={step===i+1?"active":""}><span>{i+1}</span>{label}</li>)}</ol>
    <div className="team-sms-panel" hidden={step!==1}><h3>1 · Choose recipients</h3><div className="team-sms-actions">{["staff","customers","manual"].map(t=><button key={t} type="button" aria-pressed={target===t} disabled={busy} onClick={()=>{if(t!==target){setTarget(t);setMode(t==="manual"?"manual":"selected");setQuery("");}}}>{t==="staff"?"Staff":t==="customers"?"Customers":"Enter phone number"}</button>)}</div>

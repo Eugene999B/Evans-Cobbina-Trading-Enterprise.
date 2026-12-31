@@ -92,7 +92,7 @@ function defaultDebtReminderSettings() {
     minimum_hours_between_sms: 24,
     minimum_balance: 1,
     skip_weekends: false,
-    include_payment_phone: true,
+    include_payment_phone: process.env.EVANS_RAILWAY_ONLY !== "true",
     message_template: DEFAULT_MESSAGE_TEMPLATE,
   };
 }
@@ -327,7 +327,7 @@ async function ensureSettingsRow(connection, branchId) {
   return {
     row: rows[0],
     branch,
-    settings: normalizeDebtReminderSettings(saved),
+    settings: normalizeDebtReminderSettings(process.env.EVANS_RAILWAY_ONLY==="true"?{...saved,message_template:String(saved.message_template||DEFAULT_MESSAGE_TEMPLATE).replace(/CHALIN\s*0?3(?: COMPANY LIMITED)?/gi,"EVANS"),include_payment_phone:false}:saved),
   };
 }
 
@@ -395,6 +395,7 @@ async function saveDebtReminderSettings({
     await connection.beginTransaction();
     const current = await ensureSettingsRow(connection, Number(branchId));
     const normalized = normalizeDebtReminderSettings(input, current.settings);
+    if(process.env.EVANS_RAILWAY_ONLY==="true"){normalized.message_template=normalized.message_template.replace(/CHALIN\s*0?3(?: COMPANY LIMITED)?/gi,"EVANS");normalized.include_payment_phone=false;}
     const oldValue = JSON.stringify(current.settings);
     const newValue = JSON.stringify(normalized);
 
@@ -544,6 +545,7 @@ async function listCustomerDebtSummaries(connection, branchId, minimumBalance = 
       AND d.status IN ('unpaid', 'partial')
       AND d.balance > 0
      WHERE c.branch_id = ?
+     ${process.env.EVANS_RAILWAY_ONLY==="true"?"AND c.name NOT LIKE '%[DEMO]%' AND c.name NOT LIKE 'DEMO-EVS-%' AND EXISTS (SELECT 1 FROM sales se WHERE se.id=d.sale_id AND se.branch_id=d.branch_id AND COALESCE(se.is_voided,0)=0 AND se.receipt_number NOT LIKE 'DEMO-EVS-%')":""}
      GROUP BY c.id, c.name, c.phone, c.location
      HAVING COALESCE(SUM(d.balance), 0) >= ?
      ORDER BY overdue_count DESC, outstanding_balance DESC, c.name ASC
@@ -708,11 +710,11 @@ async function reminderFrequencyStats(connection, branchId, customerId) {
     `SELECT
        SUM(CASE
          WHEN created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-          AND COALESCE(status, 'failed') <> 'failed'
+          AND (COALESCE(status, 'failed') <> 'failed' OR ? = 1)
          THEN 1 ELSE 0 END) AS count_7_days,
        SUM(CASE
          WHEN created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-          AND COALESCE(status, 'failed') <> 'failed'
+          AND (COALESCE(status, 'failed') <> 'failed' OR ? = 1)
          THEN 1 ELSE 0 END) AS count_30_days,
        MAX(CASE
          WHEN COALESCE(status, 'failed') <> 'failed'
@@ -765,9 +767,9 @@ async function wasScheduledReminderSent(
      FROM sms_log
      WHERE branch_id = ?
        AND source_reference = ?
-       AND COALESCE(status, 'failed') <> 'failed'
+       AND (COALESCE(status, 'failed') <> 'failed' OR ? = 1)
      LIMIT 1`,
-    [Number(branchId), sourceReference]
+    [Number(branchId), sourceReference, process.env.EVANS_RAILWAY_ONLY==="true"?1:0]
   );
   return rows.length > 0;
 }
@@ -866,6 +868,16 @@ async function sendLoggedCustomerSms(connection, {
     settings,
     reminder,
   });
+  if(process.env.EVANS_RAILWAY_ONLY==="true"){
+    if(/\[DEMO\]|DEMO-EVS-/i.test(String(customer.customer_name)))return {success:false,skipped:true,reason:"test_record",customer_id:customer.customer_id};
+    const config=getSmsConfig(),metrics=estimateSmsSegments(message);
+    const [claim]=await connection.query("INSERT INTO sms_log(branch_id,recipient_phone,message,sms_type,status,provider,sender_id,segment_count,estimated_credits,source_reference,sent_by,submitted_at,last_status_at,status_reason) VALUES (?,?,?,'debt_reminder','delivery_unknown',?,?,?,?,?,?,NOW(),NOW(),'Awaiting provider confirmation; do not resend automatically.')",[Number(branchId),phone,message,config.provider,config.senderId,metrics.segment_count,metrics.estimated_credits,sourceReference,sentBy||null]);
+    let result,reason;
+    try{result=await sendSms({to:phone,message});}catch(e){reason="Provider submission could not be verified.";}
+    const status=result?.status||"delivery_unknown";
+    await connection.query("UPDATE sms_log SET status=?,provider_message_id=?,provider_status=?,status_reason=?,last_status_at=NOW(),sent_at=IF(? IN ('accepted','delivered'),NOW(),NULL),delivery_confirmed_at=IF(?='delivered',NOW(),NULL) WHERE id=?",[status,result?.providerMessageId||null,result?.providerStatus||null,reason||null,status,status,claim.insertId]);
+    return {sms_log_id:claim.insertId,success:Boolean(result?.success),status,provider:config.provider,provider_message_id:result?.providerMessageId||null,customer_id:customer.customer_id,customer_name:customer.customer_name,recipient_phone:phone,message,reminder_type:reminder.type};
+  }
   let result = null;
   let sendError = null;
 
@@ -1330,6 +1342,7 @@ function startDebtReminderScheduler() {
       .toLowerCase()
   );
   if (!enabled || scheduler) return;
+  if(process.env.EVANS_RAILWAY_ONLY==="true")console.log("Evans customer debt reminder scheduler active; saved branch opt-in required.");
 
   const intervalMinutes = Math.max(
     30,

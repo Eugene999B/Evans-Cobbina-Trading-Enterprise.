@@ -94,6 +94,7 @@ function getSmsDeliverySyncConfig(baseConfig = getSmsConfig()) {
 }
 
 function buildArkeselDeliveryCallbackUrl(config = getSmsDeliverySyncConfig()) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true")return ""; // Evans uses authenticated polling, not the legacy callback.
   if (!config.deliveryWebhookSecret || !config.deliveryCallbackUrl) {
     return "";
   }

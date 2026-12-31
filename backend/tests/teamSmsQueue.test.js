@@ -15,18 +15,18 @@ function fakeDb(){
    if(sql.includes("GET_LOCK")){if(lock)return [[{acquired:0}]];lock=true;return [[{acquired:1}]];}
    if(sql.includes("RELEASE_LOCK")){lock=false;return [[{}]];}
    if(sql.startsWith("SELECT source_reference FROM")){const pat=p[0],re=new RegExp("^"+pat.replaceAll("%",".*")+"$");return [rows.filter(r=>re.test(r.source_reference)).slice(0,1)];}
-   if(sql.startsWith("SELECT")&&sql.includes("source_reference LIKE ?")){const pat=p[0].slice(0,-1);return [rows.filter(r=>r.source_reference.startsWith(pat))];}
+   if(sql.startsWith("SELECT")&&sql.includes("source_reference LIKE ?")&&!sql.startsWith("SELECT id FROM sms_log WHERE source_reference")&&!sql.startsWith("SELECT id,recipient_phone")){const pat=p[0].slice(0,-1);return [rows.filter(r=>r.source_reference.startsWith(pat))];}
    if(sql.startsWith("INSERT INTO sms_log")){
     insertCalls++;if(failInsert===insertCalls)throw Error("Simulated transaction interruption");
     for(const v of p[0])rows.push({id:rows.length+1,branch_id:v[0],recipient_phone:v[1],message:v[2],status:v[4],provider:v[5],sender_id:v[6],source_reference:v[9],status_reason:v[11],created_at:new Date()});
     return [{affectedRows:p[0].length}];
    }
    if(sql.startsWith("UPDATE sms_log SET status='delivery_unknown'")){
-    for(const r of rows)if(r.status==="pending"&&r.status_reason===CLAIMED&&r.old){r.status="delivery_unknown";r.status_reason="Interrupted background SMS submission";}
+    for(const r of rows)if(r.source_reference.startsWith(p[0].slice(0,-1))&&r.status==="pending"&&r.status_reason===CLAIMED&&r.old){r.status="delivery_unknown";r.status_reason="Interrupted background SMS submission";}
     return [{affectedRows:0}];
    }
-   if(sql.startsWith("SELECT id FROM sms_log WHERE source_reference"))return [rows.filter(r=>r.status_reason.startsWith("Bulk provider pause:"))];
-   if(sql.startsWith("SELECT id,recipient_phone"))return [rows.filter(r=>r.status==="pending"&&r.status_reason===QUEUED).slice(0,3)];
+   if(sql.startsWith("SELECT id FROM sms_log WHERE source_reference"))return [rows.filter(r=>r.source_reference.startsWith(p[0].slice(0,-1))&&r.status_reason.startsWith("Bulk provider pause:"))];
+   if(sql.startsWith("SELECT id,recipient_phone"))return [rows.filter(r=>r.source_reference.startsWith(p[1].slice(0,-1))&&r.status==="pending"&&r.status_reason===QUEUED).slice(0,3)];
    if(sql.startsWith("UPDATE sms_log SET status_reason")){
     const r=rows.find(x=>x.id===p[1]&&x.status==="pending"&&x.status_reason===p[2]);if(!r)return [{affectedRows:0}];r.status_reason=p[0];return [{affectedRows:1}];
    }
@@ -74,3 +74,5 @@ test("legacy browser batch uses the same stored references and never re-enqueues
  const initial=await enqueueCampaign(opts);assert.equal(initial.results.length,25);db.rows[0].status="accepted";db.rows[0].status_reason="Provider accepted";
  const retry=await enqueueCampaign(opts);assert.equal(retry.results.length,25);assert.equal(retry.results[0].status,"accepted");assert.equal(db.rows.length,25);
 });
+
+test("Evans dispatch consumes only new Evans campaigns and rejects inherited prefixes",async()=>{const db=fakeDb();await enqueueCampaign(input(db,2));const old=process.env.EVANS_RAILWAY_ONLY;process.env.EVANS_RAILWAY_ONLY="true";try{const c={...config,senderId:"ECobbinaTrd"},opts={...input(db,1,id2),prefix:"team-sms:evans:1:",config:c};await assert.rejects(enqueueCampaign({...opts,prefix:"team-sms:spare_parts:1:"}),/scope/);await enqueueCampaign(opts);let sent=0;await drainTeamSmsQueue({database:db,config:c,send:async()=>{sent++;return {status:"accepted"}},wait:async()=>{}});assert.equal(sent,1);assert.equal(db.rows.filter(r=>r.source_reference.startsWith("team-sms:spare_parts:")&&r.status==="pending").length,2)}finally{if(old===undefined)delete process.env.EVANS_RAILWAY_ONLY;else process.env.EVANS_RAILWAY_ONLY=old}});

@@ -7,11 +7,13 @@ const {classifySubmissionError}=require("./teamSmsPolicy");
 const QUEUED="Queued for background team SMS submission.";
 const CLAIMED="Background team SMS submission claimed; check provider history before retrying.";
 const PAUSE_PREFIX="Bulk provider pause:";
-const QUEUE_LOCK="chalin03-team-sms-dispatch-v1";
+const evans=()=>process.env.EVANS_RAILWAY_ONLY==="true";
+const queueScope=()=>evans()?"team-sms:evans:%":"team-sms:%";
+const queueLock=()=>evans()?"evans-team-sms-dispatch-v1":"chalin03-team-sms-dispatch-v1";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const getDb=()=>require("../config/db").pool;
 const refHash=phone=>crypto.createHash("sha256").update(phone).digest("hex").slice(0,24);
-function liveSms(config){return config.enabled&&Boolean(config.senderId)&&((config.provider==="arkesel"&&Boolean(config.arkeselApiKey))||(config.provider==="hubtel"&&Boolean(config.hubtelClientId&&config.hubtelClientSecret)));}
+function liveSms(config){if(evans()&&(config.provider!=="arkesel"||config.senderId!=="ECobbinaTrd"))return false;return config.enabled&&Boolean(config.senderId)&&((config.provider==="arkesel"&&Boolean(config.arkeselApiKey))||(config.provider==="hubtel"&&Boolean(config.hubtelClientId&&config.hubtelClientSecret)));}
 function validCampaignId(id){return /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);}
 function campaignRef(prefix,id,legacy=false){return prefix+(legacy?"":"q:")+id+":";}
 function summarizeCampaign(id,rows){
@@ -52,6 +54,7 @@ async function listCampaigns(prefix,database=getDb()){
 }
 async function enqueueCampaign({prefix,id,digest,recipients,message,branchId,userId,config,legacy=false,database=getDb()}){
  if(!validCampaignId(id)||!/^[a-f0-9]{64}$/.test(digest)||!recipients.length)throw Error("Invalid reviewed campaign");
+ if(evans()&&!/^team-sms:evans:\d+:$/.test(prefix))throw Error("Evans SMS campaign scope is invalid.");
  const root=campaignRef(prefix,id,legacy);
  // Keep the old per-batch lock for stale browser clients. A new whole-campaign lock is
  // workspace-wide, so simultaneous clicks with different UUIDs cannot duplicate a review.
@@ -125,15 +128,15 @@ async function drainTeamSmsQueue({database=getDb(),config=getSmsConfig(),send=se
  if(!liveSms(config))return {processed:0,paused:true};
  const conn=await database.getConnection();let held=false,processed=0;
  try{
-  const [[got]]=await conn.query("SELECT GET_LOCK(?,0) AS acquired",[QUEUE_LOCK]);held=Number(got.acquired)===1;
+  const [[got]]=await conn.query("SELECT GET_LOCK(?,0) AS acquired",[queueLock()]);held=Number(got.acquired)===1;
   if(!held)return {processed:0,paused:false};
   // A crash after the claim may have reached the provider. Never automatically resend it.
-  await conn.query("UPDATE sms_log SET status='delivery_unknown',status_reason='Interrupted background SMS submission; check provider history before retrying.',last_status_at=NOW() WHERE source_reference LIKE 'team-sms:%' AND status='pending' AND status_reason=? AND submitted_at<DATE_SUB(NOW(),INTERVAL 5 MINUTE)",[CLAIMED]);
+  await conn.query("UPDATE sms_log SET status='delivery_unknown',status_reason='Interrupted background SMS submission; check provider history before retrying.',last_status_at=NOW() WHERE source_reference LIKE ? AND status='pending' AND status_reason=? AND submitted_at<DATE_SUB(NOW(),INTERVAL 5 MINUTE)",[queueScope(),CLAIMED]);
   // Fail closed during provider problems; cooldown is stored in history, not process memory.
-  const [pauseRows]=await conn.query("SELECT id FROM sms_log WHERE source_reference LIKE 'team-sms:%' AND ((status_reason LIKE 'Bulk provider pause: configuration%' AND last_status_at>DATE_SUB(NOW(),INTERVAL 5 MINUTE)) OR (status_reason LIKE 'Bulk provider pause: temporary%' AND last_status_at>DATE_SUB(NOW(),INTERVAL 1 MINUTE))) LIMIT 1");
+  const [pauseRows]=await conn.query("SELECT id FROM sms_log WHERE source_reference LIKE ? AND ((status_reason LIKE 'Bulk provider pause: configuration%' AND last_status_at>DATE_SUB(NOW(),INTERVAL 5 MINUTE)) OR (status_reason LIKE 'Bulk provider pause: temporary%' AND last_status_at>DATE_SUB(NOW(),INTERVAL 1 MINUTE))) LIMIT 1",[queueScope()]);
   if(pauseRows.length)return {processed:0,paused:true};
   for(let wave=0;wave<maxWaves;wave++){
-   const [rows]=await conn.query("SELECT id,recipient_phone,message,provider,sender_id FROM sms_log WHERE status='pending' AND status_reason=? AND source_reference LIKE 'team-sms:%' AND archived_at IS NULL ORDER BY id LIMIT 3",[QUEUED]);
+   const [rows]=await conn.query("SELECT id,recipient_phone,message,provider,sender_id FROM sms_log WHERE status='pending' AND status_reason=? AND source_reference LIKE ? AND archived_at IS NULL ORDER BY id LIMIT 3",[QUEUED,queueScope()]);
    if(!rows.length)return {processed,paused:false};
    // At most three in flight, with a one-second pause between waves. No huge provider request.
    const results=await Promise.allSettled(rows.map(row=>dispatchOne(conn,row,{send,config})));
@@ -143,7 +146,7 @@ async function drainTeamSmsQueue({database=getDb(),config=getSmsConfig(),send=se
   }
   return {processed,paused:false};
  }finally{
-  if(held)await conn.query("SELECT RELEASE_LOCK(?)",[QUEUE_LOCK]).catch(()=>{});
+  if(held)await conn.query("SELECT RELEASE_LOCK(?)",[queueLock()]).catch(()=>{});
   conn.release();
  }
 }
@@ -159,6 +162,6 @@ function schedule(delay){
  },delay);
  timer.unref?.();
 }
-function startTeamSmsQueue(){if(started)return;started=true;schedule(1000);}
+function startTeamSmsQueue(){if(started)return;started=true;schedule(1000);if(evans())console.log("Evans reviewed manual SMS campaign worker active.");}
 function wakeTeamSmsQueue(){if(started&&!running)schedule(10);}
 module.exports={QUEUED,CLAIMED,liveSms,validCampaignId,enqueueCampaign,readCampaign,listCampaigns,drainTeamSmsQueue,startTeamSmsQueue,wakeTeamSmsQueue,summarizeCampaign,outcomeForError,outcomeForResult};

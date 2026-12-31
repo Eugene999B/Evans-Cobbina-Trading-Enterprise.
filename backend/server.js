@@ -546,7 +546,9 @@ async function startServer() {
         const alerts=require("./services/evansSmsAlerts");
         console.log("Evans SMS configuration:",JSON.stringify(alerts.info()));
         startSmsDeliveryStatusSync(); alerts.start();
-        console.log("Evans: inherited business notification schedulers remain paused.");
+        require("./services/teamSmsQueueService").startTeamSmsQueue();
+        startDebtReminderScheduler();
+        console.log("Evans: approved SMS services active; unrelated inherited schedulers remain paused.");
         return;
       }
       startSmsDeliveryStatusSync();

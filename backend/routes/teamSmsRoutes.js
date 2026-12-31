@@ -13,13 +13,17 @@ const {BOSS_NAME,hasVerifiedBossIdentity}=require("../services/saleDiscountAutho
 const handle=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
 const fail=(res,status,message)=>res.status(status).json({status:"error",message});
 // Allow routine management reporting series without disabling bulk-SMS safeguards.
-function branch(scope,req){return scope==="spare_parts"?Number(req.user.branch_id):null;}
-function prefix(scope,req){return "team-sms:"+scope+":"+(branch(scope,req)||"company")+":";}
+const evans=()=>process.env.EVANS_RAILWAY_ONLY==="true";
+function branch(scope,req){return scope==="spare_parts"?Number(req.sparePartsBranch?.id||req.user.branch_id):null;}
+function prefix(scope,req){return "team-sms:"+(evans()&&scope==="spare_parts"?"evans":scope)+":"+(branch(scope,req)||"company")+":";}
 async function audience(scope,req,target){
  if(target==="manual")return {recipients:[],invalid:0,duplicates:0,truncated:false};
  if(!["staff","customers"].includes(target))throw Error("Invalid recipient type");
  let rows,truncated=false;
- if(target==="staff"){
+ if(target==="staff"&&evans()){
+  const directory=await require("../services/evansSmsAlerts").directory(pool,branch(scope,req));
+  rows=directory.map(u=>({id:u.id,name:u.full_name||u.username,phone:u.valid_phone,category:u.role}));
+ }else if(target==="staff"){
   const where=scope==="spare_parts"?"AND (u.default_branch_id=? OR u.can_access_all_branches=1 OR EXISTS (SELECT 1 FROM user_branch_access a WHERE a.user_id=u.id AND a.branch_id=? AND a.can_access=1))":"AND EXISTS (SELECT 1 FROM user_business_access ua JOIN business_units bu ON bu.id=ua.business_unit_id WHERE ua.user_id=u.id AND ua.can_access=1 AND bu.code='equipment_hire' AND ua.access_role IN ('finance_admin','finance_manager','credit_officer','collections_officer','finance_accountant','finance_auditor','equipment_business_manager','equipment_business_accountant','equipment_business_auditor'))";
   const workspace=scope==="spare_parts"?"spare_parts":"equipment_hire";
   // Explicit communication-only exception for the verified pending administrator.
@@ -40,7 +44,7 @@ async function audience(scope,req,target){
   rows=p.customers.map(r=>({id:r.customer_id||r.id,name:r.customer_name,phone:r.phone,category:r.portfolio_status}));
  }else{
   const [customers]=await pool.query("SELECT c.id,c.name,c.phone,CASE WHEN EXISTS(SELECT 1 FROM debts d LEFT JOIN sales s ON s.id=d.sale_id AND s.branch_id=d.branch_id WHERE d.branch_id=c.branch_id AND COALESCE(s.customer_id,d.customer_id)=c.id AND d.balance>0) THEN 'owing' ELSE 'customer' END AS category FROM customers c WHERE c.branch_id=? ORDER BY c.name,c.id",[branch(scope,req)]);
-  rows=customers;
+  rows=evans()?customers.filter(c=>!(/\[DEMO\]|DEMO-EVS-/i.test(String(c.name)))):customers;
  }
  return {...uniqueRecipients(rows),truncated};
 }
@@ -61,10 +65,11 @@ function createTeamSmsRouter(scope){
   router.use(requirePermission("fleet.assets.manage"));
  }
  router.use((_req,res,next)=>{res.set("Cache-Control","no-store");next();});
+ router.get("/status",handle(async(req,res)=>{const c=getSmsConfig(),connection=evans()?await require("../services/evansArkeselConnection").checkArkeselConnection({config:c}):null;res.json({provider:c.provider,sender_id:c.senderId,live_sending:liveSms(c),background_campaigns:true,connection});}));
  router.get("/recipients",handle(async(req,res)=>{
   let data;try{data=await audience(scope,req,req.query.target||"staff");}catch(e){return fail(res,503,"Recipient directory is unavailable; check the selected workspace.");}
   const config=getSmsConfig();
-  res.json({status:"success",recipients:data.recipients.map(publicRecipient),invalid:data.invalid,duplicates:data.duplicates,truncated:data.truncated,max_batch:MAX_BATCH,live_sending:liveSms(config),background_campaigns:true,provider:config.provider});
+  res.json({status:"success",recipients:data.recipients.map(publicRecipient),invalid:data.invalid,duplicates:data.duplicates,truncated:data.truncated,max_batch:MAX_BATCH,live_sending:liveSms(config),background_campaigns:true,provider:config.provider,sender_id:config.senderId});
  }));
  router.post("/preview",handle(async(req,res)=>{
   try{

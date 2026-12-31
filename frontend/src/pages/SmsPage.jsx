@@ -1,3 +1,4 @@
+import {Link} from "react-router";
 import {useRecordOpen,useSelectedRecord} from "../workspace/RecordSearch";
 import {ModuleTools,MetricStrip} from "../workspace/ModuleTools";
 import DateRangeShortcuts from "../workspace/DateRangeShortcuts";
@@ -879,7 +880,7 @@ export default function SmsPage() {
   return (
     <div className="boss-mobile-fix sms-centre-v2" style={styles.page}>
       <MobilePageFix />
-      {canManageCampaigns&&<nav className="sms-main-tabs" aria-label="SMS Centre navigation"><button type="button" aria-pressed={smsView==="campaigns"} onClick={()=>setSmsView("campaigns")}>Staff &amp; customer messages</button><button type="button" aria-pressed={smsView==="history"} onClick={()=>{setSmsView("history");setHistoryPage(0);}}>Delivery history</button><button type="button" aria-pressed={smsView==="tools"} onClick={()=>setSmsView("tools")}>Provider, reminders &amp; other tools</button></nav>}
+      {canManageCampaigns&&<nav className="sms-main-tabs" aria-label="SMS Centre navigation"><button type="button" aria-pressed={smsView==="campaigns"} onClick={()=>setSmsView("campaigns")}>Staff &amp; customer messages</button><button type="button" aria-pressed={smsView==="history"} onClick={()=>{setSmsView("history");setHistoryPage(0);}}>Delivery history</button><button type="button" aria-pressed={smsView==="tools"} onClick={()=>setSmsView("tools")}>Provider &amp; reminders</button>{user?.role==="admin"&&<Link to="/sms-notifications" className="sms-notifications-link">Automated alert settings</Link>}</nav>}
       {canManageCampaigns&&<div className="sms-campaign-workspace" hidden={smsView!=="campaigns"}><TeamSmsCentre key={String(branchId)} contextKey={branchId} canManage={canManageCampaigns} onOpenFullHistory={()=>{setSmsView("history");setHistoryPage(0);loadSmsPageData({silent:true});}}/></div>}
       <div className="sms-legacy-tools" hidden={canManageCampaigns&&smsView!=="tools"}>
       <DebtReminderSettingsPanel key={"debt-reminders-"+String(branchId)} userRole={user?.role} currentStoreCode={currentBranchCode} currentStoreName={currentBranchName}/>

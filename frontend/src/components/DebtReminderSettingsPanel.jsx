@@ -20,9 +20,9 @@ const DEFAULT_FORM = {
   minimum_hours_between_sms: 24,
   minimum_balance: 1,
   skip_weekends: false,
-  include_payment_phone: true,
+  include_payment_phone: false,
   message_template:
-    "CHALIN03: Dear {customer_name}, your outstanding balance at {store_name} is GHS {outstanding_balance} across {debt_count} debt receipt(s). {due_sentence} Please make payment promptly.{payment_sentence} Thank you.",
+    "EVANS: Dear {customer_name}, your outstanding balance at {store_name} is GHS {outstanding_balance} across {debt_count} debt receipt(s). {due_sentence} Please make payment promptly.{payment_sentence} Thank you.",
 };
 
 function normaliseForm(settings = {}) {
@@ -316,12 +316,7 @@ export default function DebtReminderSettingsPanel({
                   checked={form.manual_whatsapp_enabled}
                   onChange={(value) => updateField("manual_whatsapp_enabled", value)}
                 />
-                <ToggleField
-                  label="Include payment phone"
-                  description="Add the configured business/owner payment contact to reminder messages."
-                  checked={form.include_payment_phone}
-                  onChange={(value) => updateField("include_payment_phone", value)}
-                />
+                <p>Payment contact numbers are excluded from automatic texts to prevent incorrect payment instructions.</p>
               </div>
             </fieldset>
 

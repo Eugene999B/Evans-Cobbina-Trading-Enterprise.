@@ -2,7 +2,7 @@
 // One-off post-listen checks against the NEW running backend. Only the prior
 // disabled release-audit account may be used, never real employees or records.
 const bcrypt=require("bcryptjs"),crypto=require("node:crypto"),{pool}=require("../config/db");
-const marker="evans_sms_release_20261231_v1";
+const marker="evans_sms_manual_release_20261231_v2";
 async function runSecurityReleaseSmoke(port){
  if(process.env.EVANS_RAILWAY_ONLY!=="true"||process.env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||process.env.DB_NAME!=="evans_business")return;
  await new Promise(resolve=>setTimeout(resolve,18000));
@@ -31,6 +31,16 @@ async function runSecurityReleaseSmoke(port){
  await req("/auth/me",401,first.token);
  const a=await login(branches[0],replacement),b=await login(branches[1],replacement);if(!verify(a.token&&b.token,"both branch sign-ins"))return;
  for(const [index,token] of [[0,a.token],[1,b.token]]){const config=await req("/settings/sms-notifications",200,token);verify(Number(config.branch_id)===Number(branches[index].id)&&config.rules?.length>=24&&config.policies?.length===config.rules?.length&&config.staff?.every(s=>!s.username?.startsWith("demo_")&&(!s.phone||s.phone.startsWith("•••• "))),"SMS settings branch isolation and recipient privacy");}
+ for(const token of [a.token,b.token]){
+  const provider=await req("/team-sms/spare-parts/status",200,token);verify(provider.live_sending===true&&provider.provider==="arkesel"&&provider.sender_id==="ECobbinaTrd","manual SMS provider live with approved sender");console.log("EVANS ARKESEL CONNECTION "+String(provider.connection?.state||"not_checked")+" HTTP "+String(provider.connection?.http_status||"none"));
+  for(const target of ["staff","customers","manual"]){const directory=await req("/team-sms/spare-parts/recipients?target="+target,200,token);verify(directory.live_sending===true&&Array.isArray(directory.recipients)&&directory.recipients.every(r=>!(/\[DEMO\]|DEMO-EVS-/i.test(r.name))),"manual SMS "+target+" directory");}
+  await req("/team-sms/spare-parts/history",200,token);await req("/team-sms/spare-parts/campaigns",200,token);
+  const preview=await req("/team-sms/spare-parts/preview",200,token,{target:"manual",mode:"manual",phone:"0240000000",message:"EVANS non-sending preview check"});verify(preview.count===1&&!!preview.fingerprint,"SMS preview / no message sent");
+  await req("/team-sms/spare-parts/campaigns",400,token,{confirmation:"",contact_eligible:false});
+  const reminders=await req("/debt-reminders/settings",200,token);verify(reminders.sms?.live_sending===true&&reminders.sms?.sender_id==="ECobbinaTrd","debt reminder live provider");
+  await req("/debt-reminders/preview",200,token);
+ }
+ await req("/team-sms/finance/status",404,b.token);
  const security=await req("/auth/account-security",200,b.token);verify(security.sessions?.some(s=>Number(s.current_session)===1),"current session identified");
  await req("/auth/account-security/sessions/revoke",403,b.token,{session_id:null,current_password:"invalid-test-password"});
  await req("/auth/account-security/sessions/revoke",200,b.token,{session_id:null,current_password:replacement});
