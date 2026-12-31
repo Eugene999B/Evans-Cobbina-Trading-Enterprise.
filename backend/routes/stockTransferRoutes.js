@@ -1,3 +1,5 @@
+const {isEvansBranch,transferStageAllowed}=require("../security/evansBranchSession");
+const {isOriginalSystemAdministrator}=require("../security/systemAdminIdentity");
 const {sameUnits}=require("../services/evansStockUnits");
 const express = require("express");
 const PDFDocument = require("pdfkit");
@@ -82,6 +84,7 @@ function getSelectedBranchId(req) {
 }
 
 function userCanAccessAllBranches(req) {
+  if(process.env.EVANS_RAILWAY_ONLY==="true")return isOriginalSystemAdministrator(req.user)||Number(req.user?.can_access_all_branches)===1;
   const role = getUserRole(req);
 
   if (role === "admin") {
@@ -491,7 +494,7 @@ function drawTransferPdf(doc, transfer) {
 async function getBranch(connection, branchId) {
   const [rows] = await connection.query(
     `
-      SELECT id, branch_code, name, location
+      SELECT id, branch_code, name, location, is_active
       FROM branches
       WHERE id = ?
       LIMIT 1
@@ -505,8 +508,8 @@ async function getBranch(connection, branchId) {
 async function requireBranch(connection, branchId, label) {
   const branch = await getBranch(connection, branchId);
 
-  if (!branch) {
-    throw new Error(`${label} store was not found.`);
+  if (!branch||(process.env.EVANS_RAILWAY_ONLY==="true"&&!isEvansBranch(branch))) {
+    throw new Error(`${label} branch is unavailable.`);
   }
 
   return branch;
@@ -778,16 +781,17 @@ router.get(
   asyncHandler(async (req, res) => {
     const [branches] = await pool.query(
       `
-        SELECT id, branch_code, name, location
+        SELECT id, branch_code, name, location, is_active
         FROM branches
+        WHERE is_active=1
         ORDER BY name ASC, id ASC
       `
     );
 
     res.json({
       status: "success",
-      count: branches.length,
-      branches,
+      count: branches.filter(b=>process.env.EVANS_RAILWAY_ONLY!=="true"||isEvansBranch(b)).length,
+      branches:branches.filter(b=>process.env.EVANS_RAILWAY_ONLY!=="true"||isEvansBranch(b)),
     });
   })
 );
@@ -1232,6 +1236,11 @@ router.post(
         throw new Error("Stock transfer was not found.");
       }
 
+      if(process.env.EVANS_RAILWAY_ONLY==="true"&&!transferStageAllowed(req.user.branch_id,transfer,"approve")){
+        await connection.rollback();
+        return res.status(403).json({status:"error",code:"TRANSFER_BRANCH_MISMATCH",message:"Sign in to the source branch to approve this stock transfer."});
+      }
+
       if (
         !assertBranchAccess(req, res, [
           transfer.from_branch_id,
@@ -1328,6 +1337,11 @@ router.post(
         throw new Error("Stock transfer was not found.");
       }
 
+      if(process.env.EVANS_RAILWAY_ONLY==="true"&&!transferStageAllowed(req.user.branch_id,transfer,"reject")){
+        await connection.rollback();
+        return res.status(403).json({status:"error",code:"TRANSFER_BRANCH_MISMATCH",message:"Sign in to the source branch to reject this stock transfer."});
+      }
+
       if (
         !assertBranchAccess(req, res, [
           transfer.from_branch_id,
@@ -1422,6 +1436,11 @@ router.post(
 
       if (!transfer) {
         throw new Error("Stock transfer was not found.");
+      }
+
+      if(process.env.EVANS_RAILWAY_ONLY==="true"&&!transferStageAllowed(req.user.branch_id,transfer,"dispatch")){
+        await connection.rollback();
+        return res.status(403).json({status:"error",code:"TRANSFER_BRANCH_MISMATCH",message:"Sign in to the source branch to dispatch this stock transfer."});
       }
 
       if (
@@ -1583,6 +1602,11 @@ router.post(
 
       if (!transfer) {
         throw new Error("Stock transfer was not found.");
+      }
+
+      if(process.env.EVANS_RAILWAY_ONLY==="true"&&!transferStageAllowed(req.user.branch_id,transfer,"receive")){
+        await connection.rollback();
+        return res.status(403).json({status:"error",code:"TRANSFER_BRANCH_MISMATCH",message:"Sign in to the destination branch to receive this stock transfer."});
       }
 
       if (

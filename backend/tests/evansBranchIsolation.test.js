@@ -39,3 +39,15 @@ test("configured Chalin03 origin cannot override Evans browser trust",()=>{
  assert.equal(f.getTrustedFrontendOrigins().has("https://evanscobbinatradingenterprise.com"),true);
  }finally{for(const [key,val] of [["EVANS_RAILWAY_ONLY",before.flag],["FRONTEND_URL",before.url],["NODE_ENV",before.node]]){if(val===undefined)delete process.env[key];else process.env[key]=val;}}
 });
+
+test("transfer approval and dispatch are source-only; receiving is destination-only",()=>{
+ const {transferStageAllowed}=require("../security/evansBranchSession");
+ for(const t of [{from_branch_id:1,to_branch_id:2},{from_branch_id:2,to_branch_id:1}]){
+  for(const stage of ["approve","reject","dispatch"]){
+   assert.equal(transferStageAllowed(t.from_branch_id,t,stage),true);
+   assert.equal(transferStageAllowed(t.to_branch_id,t,stage),false);
+  }
+  assert.equal(transferStageAllowed(t.to_branch_id,t,"receive"),true);
+  assert.equal(transferStageAllowed(t.from_branch_id,t,"receive"),false);
+ }
+});

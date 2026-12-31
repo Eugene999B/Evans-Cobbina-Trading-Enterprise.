@@ -2,7 +2,7 @@
 // One-off post-listen checks against the NEW running backend. Only the prior
 // disabled release-audit account may be used, never real employees or records.
 const bcrypt=require("bcryptjs"),crypto=require("node:crypto"),{pool}=require("../config/db");
-const marker="evans_branch_isolation_20261231_v3";
+const marker="evans_branch_isolation_20261231_v4";
 async function runSecurityReleaseSmoke(port){
  if(process.env.EVANS_RAILWAY_ONLY!=="true"||process.env.RAILWAY_PROJECT_ID!=="19f299f3-2987-4a59-9548-48b99e7a269d"||process.env.DB_NAME!=="evans_business")return;
  await new Promise(resolve=>setTimeout(resolve,18000));
@@ -17,7 +17,7 @@ async function runSecurityReleaseSmoke(port){
  const [[done]]=await c.query("SELECT COUNT(*) n FROM evans_bootstrap_progress WHERE filename=?",[marker]);if(done.n)return;
  const [[prior]]=await c.query("SELECT id,username,default_branch_id FROM users WHERE full_name='Release audit (temporary)' AND username LIKE 'evans-release-audit-%' AND is_active=0 AND phone IS NULL ORDER BY id LIMIT 1");if(!prior){console.log("EVANS SECURITY SMOKE skipped: no prior disabled audit account.");return;}account=prior;
  const [branches]=await c.query("SELECT id,name FROM branches WHERE is_active=1 ORDER BY id");const [[trade]]=await c.query("SELECT id FROM business_units WHERE code='spare_parts'");
- if(branches.length!==2||!trade)throw Error("Audit branch selection unavailable");
+ if(branches.length!==2||!trade||!branches.some(b=>b.name==="Takyikrom")||!branches.some(b=>b.name==="Besease"))throw Error("Audit branch selection unavailable");
  const secret="Ev!7-"+crypto.randomBytes(25).toString("base64url"),replacement="Ev!8-"+crypto.randomBytes(25).toString("base64url");
  await c.beginTransaction();const [locked]=await c.query("UPDATE users SET password_hash=?,is_active=1,must_change_password=1,token_version=token_version+1,failed_login_attempts=0,is_login_locked=0,locked_until=NULL WHERE id=? AND is_active=0 AND username=?",[await bcrypt.hash(secret,12),account.id,account.username]);if(locked.affectedRows!==1){await c.rollback();return}
  for(const b of branches)await c.query("UPDATE user_branch_access SET can_access=1 WHERE user_id=? AND branch_id=?",[account.id,b.id]);await c.query("UPDATE user_business_access SET can_access=1 WHERE user_id=? AND business_unit_id=?",[account.id,trade.id]);await c.commit();armed=true;

@@ -695,15 +695,15 @@ export default function StockTransfersPage() {
   }
 
   function canApprove(transfer) {
-    return String(transfer?.status) === "requested";
+    return currentBranchId===Number(transfer?.from_branch_id) && String(transfer?.status) === "requested";
   }
 
   function canDispatch(transfer) {
-    return String(transfer?.status) === "approved";
+    return currentBranchId===Number(transfer?.from_branch_id) && String(transfer?.status) === "approved";
   }
 
   function canReceive(transfer) {
-    return String(transfer?.status) === "dispatched";
+    return currentBranchId===Number(transfer?.to_branch_id) && String(transfer?.status) === "dispatched";
   }
 
   function canCancel(transfer) {
@@ -1055,7 +1055,7 @@ export default function StockTransfersPage() {
                       type="button"
                       style={styles.dangerButton}
                       disabled={
-                        actionLoading === `${selectedTransfer.id}-reject`
+                        currentBranchId!==Number(selectedTransfer.from_branch_id)||actionLoading === `${selectedTransfer.id}-reject`
                       }
                       onClick={() =>
                         runTransferAction(selectedTransfer.id, "reject")

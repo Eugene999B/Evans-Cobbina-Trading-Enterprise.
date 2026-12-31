@@ -52,9 +52,9 @@ function validatePolicy(body){
 }
 async function directory(db,branch){
  const [rows]=await db.query(`SELECT DISTINCT u.id,u.full_name,u.username,u.role,u.phone,u.login_phone_normalized,
- u.is_active FROM users u LEFT JOIN user_branch_access a ON a.user_id=u.id AND a.branch_id=? AND a.can_access=1
+ u.is_active FROM users u LEFT JOIN user_branch_access a ON a.user_id=u.id AND a.branch_id=?
  WHERE u.is_active=1 AND (u.primary_workspace_code='spare_parts' OR u.role='admin')
- AND (u.can_access_all_branches=1 OR u.default_branch_id=? OR a.user_id IS NOT NULL) ORDER BY u.full_name`,[branch,branch]);
+ AND (u.can_access_all_branches=1 OR a.can_access=1 OR (u.default_branch_id=? AND a.user_id IS NULL)) ORDER BY u.full_name`,[branch,branch]);
  return rows.filter(u=>!isDemo(u)).map(u=>({...u,valid_phone:normalizeGhanaPhone(u.login_phone_normalized||u.phone)}));
 }
 function publicDirectory(rows){return rows.map(u=>({id:u.id,name:u.full_name,username:u.username,role:u.role,phone:u.valid_phone?"•••• "+u.valid_phone.slice(-4):null,available:!!u.valid_phone}));}

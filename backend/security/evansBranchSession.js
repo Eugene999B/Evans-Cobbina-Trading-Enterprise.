@@ -22,4 +22,11 @@ function validateEvansBranchSession(claims, session, headers = {}) {
   }
   return {ok:true,branchId:id};
 }
-module.exports={branchId,isEvansBranch,hasBranchAccess,validateEvansBranchSession};
+function transferStageAllowed(selected,transfer,stage){
+ const id=branchId(selected);
+ if(!id)return false;
+ if(["approve","dispatch","reject"].includes(stage))return id===branchId(transfer?.from_branch_id);
+ if(stage==="receive")return id===branchId(transfer?.to_branch_id);
+ return id===branchId(transfer?.from_branch_id)||id===branchId(transfer?.to_branch_id);
+}
+module.exports={branchId,isEvansBranch,hasBranchAccess,validateEvansBranchSession,transferStageAllowed};
